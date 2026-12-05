@@ -2,165 +2,90 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AllAboutPet | โลกทั้งใบของน้อง</title>
-  <meta name="description" content="AllAboutPet ร้านอาหารสัตว์เลี้ยง ขนม และของเล่น สำหรับน้องหมา น้องแมว และเพื่อนตัวน้อย" />
-  <meta name="theme-color" content="#3fa9ff" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23ff7a2f'/><g fill='%23fff3e3'><ellipse cx='50' cy='62' rx='18' ry='14'/><ellipse cx='26' cy='44' rx='7' ry='9'/><ellipse cx='40' cy='30' rx='7' ry='10'/><ellipse cx='60' cy='30' rx='7' ry='10'/><ellipse cx='74' cy='44' rx='7' ry='9'/></g></svg>" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AllAboutPet | Maison de petits soins</title>
+  <meta name="description" content="AllAboutPet บูติกอาหาร ขนม และของใช้พรีเมียมสำหรับน้องหมา น้องแมว" />
+  <meta name="theme-color" content="#fbf6ee" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23f6d6de' stroke='%23c9a24b' stroke-width='3'/><text x='50' y='68' text-anchor='middle' font-size='52' font-style='italic' font-family='serif' fill='%233a1f2b'>A</text></svg>" />
 </head>
 <body>
-  <!-- ========== LOADER ========== -->
+  <a class="skip" href="#app">ข้ามไปเนื้อหา</a>
+
+  <!-- loader: monogram draws itself in gold, counter runs to 100 -->
   <div class="loader" id="loader" aria-hidden="true">
-    <div class="loader__bowl">
-      <div class="loader__fill" id="loaderFill"></div>
-      <svg viewBox="0 0 200 110"><path d="M6 8 Q100 50 194 8 Q188 96 130 104 H70 Q12 96 6 8z" fill="#13183a"/><text x="100" y="78" text-anchor="middle" font-family="'Lilita One',sans-serif" font-size="28" fill="#ffd23f" id="loaderNum">0%</text></svg>
-    </div>
-    <p class="loader__txt">กำลังเติมอาหารให้น้อง…</p>
+    <svg class="loader__mono" viewBox="0 0 120 120">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dfa2"/><stop offset=".5" stop-color="#c9a24b"/><stop offset="1" stop-color="#a87f2c"/></linearGradient></defs>
+      <circle class="ld-c" cx="60" cy="60" r="56" fill="none" stroke="url(#lg)" stroke-width="1.4"/>
+      <text class="ld-a" x="60" y="77" text-anchor="middle" font-size="52" font-style="italic" font-family="'Bodoni Moda',serif" fill="#3a1f2b">A</text>
+      <path class="ld-p" d="M32 87 q28 10 56 0" fill="none" stroke="url(#lg)" stroke-width="1.2"/>
+    </svg>
+    <p class="loader__word"><span>All</span><span>About</span><em>Pet</em></p>
+    <p class="loader__num"><b id="loaderNum">0</b><span>%</span></p>
   </div>
 
-  <div class="cursor" id="cursor" aria-hidden="true">
-    <svg viewBox="0 0 100 100"><g fill="currentColor"><ellipse cx="50" cy="64" rx="20" ry="16"/><ellipse cx="22" cy="42" rx="8" ry="11"/><ellipse cx="39" cy="26" rx="8" ry="12"/><ellipse cx="61" cy="26" rx="8" ry="12"/><ellipse cx="78" cy="42" rx="8" ry="11"/></g></svg>
-    <span id="cursorLabel"></span>
-  </div>
+  <!-- page transition curtain -->
+  <div class="curtain" id="curtain" aria-hidden="true"><div class="curtain__in"><svg viewBox="0 0 120 120" class="curtain__mono"><circle cx="60" cy="60" r="56" fill="none" stroke="#c9a24b" stroke-width="1.4"/><text x="60" y="77" text-anchor="middle" font-size="52" font-style="italic" font-family="'Bodoni Moda',serif" fill="#fbf6ee">A</text></svg></div></div>
 
-  <!-- ========== HEADER ========== -->
+  <div class="cursor" id="cursor" aria-hidden="true"><span id="cursorLabel"></span></div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+
   <header class="header" id="header">
-    <a href="#top" class="logo" aria-label="AllAboutPet หน้าแรก">
-      <span class="logo__mark"><svg viewBox="0 0 100 100"><g fill="currentColor"><ellipse cx="50" cy="62" rx="18" ry="14"/><ellipse cx="26" cy="44" rx="7" ry="9"/><ellipse cx="40" cy="30" rx="7" ry="10"/><ellipse cx="60" cy="30" rx="7" ry="10"/><ellipse cx="74" cy="44" rx="7" ry="9"/></g></svg></span>
-      <span class="logo__word">allaboutpet</span>
+    <a href="#home" class="logo" aria-label="AllAboutPet หน้าแรก">
+      <svg viewBox="0 0 120 120" class="logo__mono"><circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" stroke-width="2.4"/><text x="60" y="78" text-anchor="middle" font-size="54" font-style="italic" font-family="'Bodoni Moda',serif" fill="currentColor">A</text></svg>
+      <span class="logo__word">AllAbout<em>Pet</em></span>
     </a>
     <nav class="nav" aria-label="เมนูหลัก">
-      <a href="#bowl">สูตรของเรา</a>
-      <a href="#products">สินค้า</a>
-      <a href="#cats">หมวดหมู่</a>
-      <a href="#clips">คลิป</a>
+      <a href="#home" data-nav="home">หน้าแรก</a>
+      <a href="#shop" data-nav="shop">ร้านค้า</a>
+      <a href="#product-rose-dog" data-nav="product">สินค้าเด่น</a>
     </nav>
-    <a href="#visit" class="header__cta">สั่งเลย</a>
-    <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="เปิดเมนู"><i></i><i></i></button>
+    <div class="header__r">
+      <button class="cartbtn" id="cartBtn" aria-label="เปิดตะกร้า" data-magnetic>
+        <svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <b id="cartCount">0</b>
+      </button>
+      <button class="burger" id="burger" aria-label="เปิดเมนู" aria-expanded="false"><i></i><i></i></button>
+    </div>
   </header>
 
   <div class="menu" id="menu" aria-hidden="true">
-    <nav class="menu__links">
-      <a href="#bowl">สูตรของเรา</a>
-      <a href="#products">สินค้า</a>
-      <a href="#cats">หมวดหมู่</a>
-      <a href="#clips">คลิป</a>
-      <a href="#visit">ติดต่อ</a>
+    <nav>
+      <a href="#home"><span>01</span>หน้าแรก</a>
+      <a href="#shop"><span>02</span>ร้านค้า</a>
+      <a href="#product-rose-dog"><span>03</span>สินค้าเด่น</a>
+      <a href="#product-butter-cat"><span>04</span>สำหรับน้องแมว</a>
     </nav>
-    <div class="menu__pets" id="menuPets"></div>
+    <p class="menu__foot">LINE @allaboutpet · IG @allaboutpet</p>
   </div>
 
-  <main id="top">
-    <!-- ========== SCENE 1 · SKY ========== -->
-    <section class="hero" id="hero">
-      <div class="hero__stage" id="heroStage">
-        <canvas class="hero__sky" id="sky"></canvas>
-        <div class="hero__title-wrap" id="heroTitle">
-          <p class="hero__kicker">ร้านอาหาร ขนม และของเล่นสัตว์เลี้ยง</p>
-          <h1 class="hero__title" aria-label="All About Pet">
-            <span class="hero__row" data-chars>All About</span>
-            <span class="hero__row hero__row--big" data-chars>Pet!</span>
-          </h1>
-          <p class="hero__hand">โลกทั้งใบของน้อง อยู่ที่นี่</p>
-        </div>
-        <div class="hero__land" id="heroLand"></div>
-        <div class="hero__dog" id="heroDog"></div>
-        <div class="hero__cat" id="heroCat"></div>
-        <div class="hero__bunny" id="heroBunny"></div>
-        <div class="hero__scroll"><span>เลื่อนลงไปผจญภัย</span><i></i></div>
-      </div>
-    </section>
+  <!-- the gold line that follows the scroll; sized by JS to the whole page -->
+  <div class="trail" id="trail" aria-hidden="true">
+    <svg id="trailSvg">
+      <defs><linearGradient id="tg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000"><stop offset="0" stop-color="#e9c76d"/><stop offset=".5" stop-color="#c9a24b"/><stop offset="1" stop-color="#e58fa9"/></linearGradient></defs>
+      <path id="trailGhost" fill="none" stroke="#c9a24b" stroke-opacity=".16" stroke-width="1.2" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <path id="trailPath" fill="none" stroke="url(#tg)" stroke-width="2.4" stroke-linecap="round"/>
+      <g id="trailStamps"></g>
+    </svg>
+    <div class="trail__tip" id="trailTip"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fbf6ee" stroke="#c9a24b" stroke-width="3"/><g fill="#c9a24b" transform="translate(50 52) scale(.55) translate(-50 -50)"><ellipse cx="50" cy="64" rx="19" ry="15"/><ellipse cx="23" cy="43" rx="8" ry="10.5"/><ellipse cx="39" cy="27" rx="8" ry="11"/><ellipse cx="61" cy="27" rx="8" ry="11"/><ellipse cx="77" cy="43" rx="8" ry="10.5"/></g></svg></div>
+  </div>
 
-    <!-- ========== SCENE 2 · BUILD THE BOWL ========== -->
-    <section class="bowl" id="bowl">
-      <div class="bowl__stage" id="bowlStage">
-        <div class="bowl__bg" id="bowlBg"></div>
-        <div class="bowl__rays" aria-hidden="true"></div>
-        <div class="bowl__head">
-          <p class="bowl__kicker">สูตรของเรา</p>
-          <h2 class="bowl__title">ใส่อะไร<br />ในชามน้อง?</h2>
-          <div class="bowl__count"><b id="bowlNum">01</b><span>/05</span></div>
-        </div>
-        <div class="bowl__labels" id="bowlLabels"></div>
-        <div class="bowl__pot" id="bowlPot">
-          <div class="bowl__ings" id="bowlIngs"></div>
-        </div>
-        <div class="bowl__final" id="bowlFinal">
-          <span>ครบทุกคุณค่า</span>
-          <span>ในชามเดียว!</span>
-        </div>
-        <canvas class="bowl__burst" id="burst"></canvas>
-      </div>
-    </section>
+  <main id="app" tabindex="-1"></main>
 
-    <!-- ========== MARQUEE ========== -->
-    <section class="ticker" aria-hidden="true">
-      <div class="ticker__row ticker__row--a" data-ticker="-1"><div class="ticker__in">ส่งไวทั่วไทย ✦ ของแท้ทุกชิ้น ✦ เช็กวันหมดอายุทุกล็อต ✦ ปรึกษาเรื่องอาหารฟรี ✦&nbsp;</div></div>
-      <div class="ticker__row ticker__row--b" data-ticker="1"><div class="ticker__in">WOOF ✦ MEOW ✦ SQUEAK ✦ CRUNCH ✦ PURR ✦ HOP ✦&nbsp;</div></div>
-    </section>
-
-    <!-- ========== SCENE 3 · PRODUCTS ========== -->
-    <section class="shop" id="products">
-      <div class="shop__pin" id="shopPin">
-        <div class="shop__head">
-          <p class="kicker">สินค้าแนะนำ</p>
-          <h2 class="h2">ของโปรด<br />ของน้อง</h2>
-          <div class="shop__nav">
-            <button class="round" id="shopPrev" aria-label="สินค้าก่อนหน้า">←</button>
-            <button class="round" id="shopNext" aria-label="สินค้าถัดไป">→</button>
-          </div>
-        </div>
-        <div class="shop__vp" id="shopVp">
-          <div class="shop__track" id="shopTrack"></div>
-        </div>
-        <div class="shop__bar"><i id="shopBar"></i></div>
+  <aside class="cart" id="cart" aria-hidden="true" aria-label="ตะกร้าสินค้า">
+    <div class="cart__veil" data-close></div>
+    <div class="cart__panel">
+      <div class="cart__head"><h2>ตะกร้า <em id="cartHeadCount">(0)</em></h2><button class="x" data-close aria-label="ปิดตะกร้า">×</button></div>
+      <div class="cart__list" id="cartList"></div>
+      <div class="cart__foot">
+        <div class="cart__row"><span>ยอดรวม</span><b id="cartSub">฿0</b></div>
+        <p class="tiny">ค่าจัดส่งคำนวณตอนชำระเงิน · ร้านตัวอย่าง ยังไม่รับชำระจริง</p>
+        <button class="btn btn--ink btn--block" id="checkout"><span>ชำระเงิน</span></button>
       </div>
-    </section>
+    </div>
+  </aside>
 
-    <!-- ========== SCENE 4 · LIQUID STATEMENT ========== -->
-    <section class="family" id="family">
-      <canvas class="family__gl" id="liquid"></canvas>
-      <div class="family__text">
-        <p class="family__line" data-drift="-1">เพราะเขา</p>
-        <p class="family__line family__line--hand" data-drift="1">ไม่ใช่แค่สัตว์เลี้ยง</p>
-        <p class="family__line" data-drift="-1">แต่คือ<em>ครอบครัว</em></p>
-      </div>
-      <p class="family__note">เราเลือกของทุกชิ้นราวกับจะเอาไปให้น้องที่บ้านเราเอง อ่านฉลาก เทียบสูตร และชิมด้วยใจ (ส่วนน้องชิมด้วยปาก)</p>
-    </section>
-
-    <!-- ========== CATEGORIES ========== -->
-    <section class="cats" id="cats">
-      <div class="cats__head">
-        <p class="kicker">เลือกตามน้อง</p>
-        <h2 class="h2">น้องที่บ้าน<br />เป็นสายไหน?</h2>
-      </div>
-      <div class="cats__grid" id="catsGrid"></div>
-    </section>
-
-    <!-- ========== CLIPS ========== -->
-    <section class="clips" id="clips">
-      <div class="clips__head">
-        <p class="kicker kicker--light">คลิป</p>
-        <h2 class="h2">วันนี้น้องๆ<br />ทำอะไรกัน?</h2>
-      </div>
-      <div class="clips__row" id="clipsRow"></div>
-    </section>
-
-    <!-- ========== NIGHT / FOOTER ========== -->
-    <section class="night" id="visit">
-      <canvas class="night__sky" id="nightSky"></canvas>
-      <div class="night__moon" aria-hidden="true"><div class="night__sleeper" id="sleeper"></div><span class="zzz">z</span><span class="zzz">z</span><span class="zzz">z</span></div>
-      <div class="night__body">
-        <h2 class="night__big"><span>แวะมาหา</span><span>เรานะ!</span></h2>
-        <div class="night__cols">
-          <div><h3>สั่งออนไลน์</h3><a href="#">LINE @allaboutpet</a><a href="#">Instagram @allaboutpet</a><a href="#">Shopee · Lazada</a></div>
-          <div><h3>หน้าร้าน</h3><p>เปิดทุกวัน 10:00–20:00</p><p class="muted">ใส่ที่อยู่ร้านตรงนี้</p></div>
-          <div><h3>ติดต่อ</h3><p>hello@allaboutpet.shop</p><p class="muted">โทร 0X-XXX-XXXX</p></div>
-        </div>
-        <footer class="footer"><span>© 2026 AllAboutPet</span><span>ทำด้วยความรัก และขนมหมาหนึ่งถุง</span></footer>
-      </div>
-    </section>
-  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="grain" aria-hidden="true"></div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

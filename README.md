@@ -1,33 +1,46 @@
-# AllAboutPet: เว็บร้านอาหารสัตว์เลี้ยง (v2)
+# AllAboutPet v3 (Luxe)
 
-สไตล์ Awwwards แบบ storybook ทำด้วย **Vite + GSAP ScrollTrigger + Lenis + Canvas + WebGL** ภาพทั้งหมดวาดด้วยโค้ด (v1 ธีมชมพู-เหลืองอยู่ใน git history: commit `9be6233`)
-ดูผลการแกะเว็บต้นแบบได้ที่ [`research/README.md`](research/README.md)
+A high-end pet-shop website. The palette is blush pink, butter yellow and gold, with sage, lilac and plum as supporting colors. It has 3 pages in one site:
 
-## วิธีรัน
+- **Home (`#home`)**: a long-scroll page:
+  1. Gold monogram loader
+  2. Hero with an arch, floating gold dust and mouse parallax
+  3. Running marquee
+  4. Story text that lights up word by word
+  5. Pinned collection that swaps through 3 products
+  6. Horizontally scrolling ingredients
+  7. 3 stacked cards
+  8. Bestsellers
+  9. Silk banner (WebGL)
+  10. Pet gallery moving in parallax
+  11. Newsletter signup
+  12. Footer
+- **Shop (`#shop`)**: filter by category, search, sort by price or name. Hovering a card shows the product with a pet.
+- **Product page (`#product-<id>`)**:
+  - 3-view gallery (front / back / with a pet), with hover zoom on desktop, swipe on phones
+  - Choose size and flavor, and the price updates
+  - Quantity stepper and add-to-cart
+  - Ingredients, feeding table and nutrition bars
+  - Related products
+  - Sticky buy bar on phones
+- **Gold line that follows the scroll** on every page, led by a paw charm that leaves paw prints along the way.
+- **Cart** (saved in the browser), page transitions with a curtain, custom cursor and magnetic buttons.
+
+## Run
 ```bash
 npm install
-npm run dev       # เปิด http://localhost:5173
-npm run build     # สร้างไฟล์สำหรับขึ้นเว็บไว้ใน dist/
+npm run dev      # development
+npm run build    # output in dist/
 ```
-ขึ้นเว็บจริง: เชื่อม repo นี้กับ Vercel หรือ Netlify ตั้ง build command เป็น `npm run build` และ output เป็น `dist`
 
-## ฉากต่างๆ
-1. **ท้องฟ้า** (`src/sky.js`): canvas เมฆเคลื่อน ขนมลอยหลบเมาส์ ฟ้าเปลี่ยนเป็นแสงเย็นตามการเลื่อน หมา แมว กระต่ายกะพริบตาและมองตามเมาส์
-2. **ประกอบชามอาหาร:** วัตถุดิบ 5 อย่างลอยลงชามทีละอย่าง พื้นหลังเปลี่ยนสี จบด้วยขนมระเบิดกระจาย
-3. **ข้อความวิ่ง 2 แถว:** ความเร็วตามการเลื่อน
-4. **สินค้า:** จอคอมเลื่อนแนวนอนแบบปักจอ มือถือปัดและมีปุ่ม ← →
-5. **"แต่คือครอบครัว":** พื้นหลังสีไหลด้วย WebGL shader (`src/liquid.js`)
-6. **หมวดหมู่:** การ์ดเอียง 3D ตามเมาส์
-7. **คลิป:** reels ที่เป็นแอนิเมชัน CSS เล่นเองเมื่ออยู่บนจอ
-8. **ท้องฟ้ากลางคืน:** ดาวระยิบ ดาวตก แมวหลับบนดวงจันทร์
-
-## เปลี่ยนเป็นของจริง
-| อยากเปลี่ยน | แก้ที่ |
+## Where to edit
+| What | File |
 |---|---|
-| สินค้า ชื่อ ราคา | `src/art.js` → `PRODUCTS` (เปลี่ยน `svg:` เป็น `` `<img src="./img/xxx.png" alt="">` `` ได้เลย) |
-| วัตถุดิบในชาม | `src/main.js` → `STEPS` |
-| คลิป | `src/main.js` → `REELS` (เปลี่ยน `scene` เป็น `<video src="./videos/xxx.mp4" autoplay muted loop playsinline>`) |
-| สี | `src/style.css` → `:root` (`--sky`, `--orange`, `--pink`, `--violet`, `--mint`, `--butter` …) |
-| ข้อความ / ติดต่อ | `index.html` |
+| Products, prices, sizes, flavors, ingredients | `src/data.js` (all sample data) |
+| Page copy | `src/views.js` |
+| Product art, pets, ingredients (SVG) | `src/art.js` |
+| Colors and fonts | `:root` at the top of `src/style.css` |
+| Animations, gold line, cart, page switching | `src/main.js` |
+| Silk background (shader) | `src/silk.js` |
 
-ฟอนต์: Lilita One + Mitr (หัวข้อ), Sriracha (ลายมือ), Anuphan (เนื้อหา) ทั้งหมดเป็นฟอนต์ฟรี
+Stack: Vite, GSAP (ScrollTrigger), Lenis, and the fonts Bodoni Moda, Trirong and Anuphan.
