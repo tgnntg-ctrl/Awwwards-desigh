@@ -313,7 +313,7 @@ export const product = (p) => {
     <div class="ps-hero__art" id="psArt">
       <span class="ps-hero__shelf"></span>
       <div class="ps-hero__bdgs">${badges(p)}</div>
-      ${views.map(([v], i) => `<div class="ps-view${i ? "" : " on"}" data-v="${i}">${productArt(p, v)}</div>`).join("")}
+      <div class="ps-stage">${views.map(([v], i) => `<div class="ps-view${i ? "" : " on"}" data-v="${i}"${i ? ' aria-hidden="true"' : ""}>${productArt(p, v)}</div>`).join("")}</div>
       <div class="ps-views" role="tablist" aria-label="มุมมองสินค้า">${views.map(([, t], i) => `<button class="${i ? "" : "on"}" data-v="${i}" role="tab" aria-selected="${!i}">${t}</button>`).join("")}</div>
     </div>
     <div class="ps-hero__txt">
