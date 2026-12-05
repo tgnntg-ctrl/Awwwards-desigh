@@ -192,7 +192,7 @@ menu.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false
 const disposers = [];
 function reveals() {
   const els = $$(".head, .card, .deal, .cat, .set, .snap, .coupon, .acc details, .news__box, .polaroid, .word__info, .terms, .pair__item", app)
-    .filter((e) => !e.closest(".build, .pd__info"));
+    .filter((e) => !e.closest(".build, .pd__info, .finder__grid"));
   gsap.set(els, { opacity: 0, y: 50 });
   ScrollTrigger.batch(els, {
     start: "top 90%", once: true,
@@ -292,8 +292,44 @@ function footBalls() {
   return () => { cancelAnimationFrame(raf); io.disconnect(); removeEventListener("resize", size); };
 }
 
+/* =================== help bubble =================== */
+const helpEl = $("#help"), helpBtn = $("#helpBtn"), helpPanel = $("#helpPanel");
+function closeHelp() { helpEl.classList.remove("open"); helpBtn.setAttribute("aria-expanded", "false"); helpPanel.setAttribute("aria-hidden", "true"); }
+helpBtn.addEventListener("click", () => {
+  const on = !helpEl.classList.contains("open");
+  helpEl.classList.toggle("open", on); helpBtn.setAttribute("aria-expanded", on); helpPanel.setAttribute("aria-hidden", !on);
+  if (on) gsap.fromTo(".help__a", { y: 14, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, duration: 0.4, ease: "back.out(2)" });
+});
+helpPanel.addEventListener("click", (e) => {
+  if (e.target.closest("[data-help=line]")) { toast("ใส่ลิงก์ LINE OA ของร้านจริงตรงนี้ (ตอนนี้เป็นตัวอย่าง)"); return; }
+  if (e.target.closest("a")) closeHelp();
+});
+document.addEventListener("click", (e) => { if (!e.target.closest("#help")) closeHelp(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeHelp(); });
+
 /* =================== HOME =================== */
+function initFinder() {
+  const box = $("#finder", app); if (!box) return;
+  const sel = { pet: "dog", kind: "all" }, cells = $$(".finder__cell", box), more = $("#finderMore", box);
+  const PET = { dog: "น้องหมา", cat: "น้องแมว" };
+  const apply = (anim) => {
+    let n = 0; const shown = [];
+    cells.forEach((c) => { const ok = c.dataset.pets.split(" ").includes(sel.pet) && (sel.kind === "all" || c.dataset.kind === sel.kind); c.hidden = !ok; if (ok) { n++; shown.push(c); } });
+    $("#finderCount", box).innerHTML = n ? `เจอ <b>${n} ชิ้น</b> สำหรับ${PET[sel.pet]}` : "";
+    $("#finderEmpty", box).hidden = !!n;
+    more.href = "#shop-" + sel.pet; $("span", more).textContent = `ดูของ${PET[sel.pet]}ทั้งหมด →`;
+    if (anim && shown.length) gsap.fromTo(shown, { y: 24, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, duration: 0.45, ease: "back.out(1.6)", clearProps: "transform,opacity" });
+    ScrollTrigger.refresh();
+  };
+  $$("[data-fq]", box).forEach((g) => g.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    $$("button", g).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+    sel[g.dataset.fq] = b.dataset.v; apply(true);
+  }));
+  apply(false);
+}
 function initHome() {
+  initFinder();
   // hero product switcher (auto-rotates, pauses while hovered)
   const prods = $$(".hero__prod", app), tabs = $$(".htab", app), hps = $$(".hp", app), hss = $$(".hs", app), disc = $("#heroDisc");
   const colors = prods.map((p, i) => tabs[i].style.getPropertyValue("--c"));
@@ -315,16 +351,32 @@ function initHome() {
   const bstage = $("#buildStage"), scene = $(".build__scene", app), drops = $$(".drop", app), kibs = $$(".kib", app), lis = $$(".build__list li", app);
   const offs = [-34, 28, -8, 44, -22];
   const tl = gsap.timeline({
-    scrollTrigger: { trigger: bstage, pin: true, start: "top top", end: () => "+=" + innerHeight * 2.4, scrub: 0.6, invalidateOnRefresh: true,
+    scrollTrigger: { trigger: bstage, pin: true, start: "top top", end: () => "+=" + innerHeight * 1.9, scrub: 0.6, invalidateOnRefresh: true,
       onUpdate: (s) => { const t = s.progress * tl.duration(); lis.forEach((li, i) => li.classList.toggle("on", t >= i + 0.25)); } },
   });
+  // geometry helpers (scene-relative px, recomputed on refresh)
+  const W = () => scene.clientWidth, H = () => scene.clientHeight;
+  const rimY = () => H() - 0.04 * H() - 0.3575 * W();
+  const kc = (el) => { const x = +el.dataset.x, y = +el.dataset.y, kw = 0.14 * 0.56 * W(); return [0.22 * W() + x * 0.56 * W(), H() - (0.04 * H() + 0.33 * W() + y * 0.15 * W()) - kw / 2]; };
+  const bagC = () => [0.5 * W(), 0.02 * H() + 0.27 * W()];
   drops.forEach((d, i) => {
-    tl.fromTo(d, { x: offs[i] * 2, y: -80, opacity: 0, rotation: -40, scale: 1 }, { x: offs[i], y: () => scene.clientHeight * 0.58, opacity: 1, rotation: 30, duration: 0.8, ease: "power2.in" }, i)
-      .to(d, { scale: 0.2, opacity: 0, duration: 0.2 }, i + 0.8)
-      .fromTo(kibs.slice(i * 3, i * 3 + 3), { opacity: 0, y: -40, scale: 0.4 }, { opacity: 1, y: (k) => -(k * 6 + i * 3), scale: 1, stagger: 0.05, duration: 0.3, ease: "back.out(2)" }, i + 0.8);
+    const g = kibs.filter((k) => +k.dataset.g === i);
+    const hit = () => [0.5 * W() + offs[i], rimY()];
+    tl.fromTo(d, { x: offs[i] * 2, y: -80, opacity: 0, rotation: -40, scale: 1, scaleY: 1 }, { x: offs[i], y: () => rimY() - 0.12 * W(), opacity: 1, rotation: 30, duration: 0.75, ease: "power2.in" }, i)
+      .to(d, { scaleY: 0.45, scaleX: 1.35, opacity: 0, duration: 0.15, ease: "power1.out" }, i + 0.72)
+      // the ingredient bursts into kibble of its own colour + shape, which bounce onto the pile
+      .fromTo(g, { x: (k, el) => hit()[0] - kc(el)[0], scale: 0.2, opacity: 0 }, { x: 0, scale: 1, opacity: 1, duration: 0.5, ease: "power2.out", stagger: 0.04 }, i + 0.75)
+      .fromTo(g, { y: (k, el) => hit()[1] - kc(el)[1] - 40 }, { y: 0, duration: 0.5, ease: "bounce.out", stagger: 0.04, immediateRender: false }, i + 0.75);
   });
-  tl.fromTo(".build__pack", { opacity: 0, yPercent: 70, scale: 0.4, rotation: -20 }, { opacity: 1, yPercent: 0, scale: 1, rotation: 0, duration: 1, ease: "back.out(1.7)" }, 5.1)
-    .fromTo(".build__eq", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2)" }, 5.7)
+  // then the whole bowl of kibble swirls up into the bag, which fills from the bottom
+  tl.fromTo(".build__pack", { opacity: 0, scale: 0.6, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: "back.out(1.7)" }, 5.0)
+    .to(".build__bowl", { keyframes: { rotation: [0, -3, 3, -2, 0] }, duration: 0.5, ease: "none" }, 5.0)
+    .to(kibs, { x: (k, el) => bagC()[0] - kc(el)[0], y: (k, el) => bagC()[1] - kc(el)[1], scale: 0.25, rotation: "+=300", opacity: 0, duration: 0.55, ease: "power2.in", stagger: { each: 0.025, from: "random" } }, 5.3)
+    .fromTo(".build__fill", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.15, ease: "none" }, 5.4)
+    .to(".build__pack", { scale: 1.12, duration: 0.15, ease: "power2.out" }, 6.55)
+    .to(".build__pack", { scale: 1, duration: 0.4, ease: "elastic.out(1, .4)" }, 6.7)
+    .fromTo(".build__puff i", { x: 0, opacity: 1, scale: 1 }, { x: () => 0.2 * W(), opacity: 0, scale: 0.4, duration: 0.5, ease: "power2.out", immediateRender: false }, 6.55)
+    .fromTo(".build__eq", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2)" }, 6.8)
     .to({}, { duration: 0.6 });
 
   // shelf: every product, swipe on touch, drag / wheel / arrows on desktop
@@ -493,8 +545,8 @@ function initCheckout() {
   const calc = () => {
     const T = totals(state.items, state.code);
     const d = DELIVERY.find((x) => x.id === (form.deliv.value || "std")), p = PAY.find((x) => x.id === (form.pay.value || "qr"));
-    const extra = (d.add || 0) + (p.add || 0);
-    const label = [d.add ? d.name : "", p.add ? "เก็บเงินปลายทาง" : ""].filter(Boolean).join(" + ");
+    const extra = (d.pickup ? -T.ship : d.add || 0) + (p.add || 0);
+    const label = [d.pickup && T.ship ? "รับที่สาขา (ไม่คิดค่าส่ง)" : d.add ? d.name : "", p.add ? "เก็บเงินปลายทาง" : ""].filter(Boolean).join(" + ");
     return { T, extra, label, d, p };
   };
   const upd = () => {
@@ -502,7 +554,11 @@ function initCheckout() {
     $("#payNote").innerHTML = NOTE[p.id] || "";
     const sum = $("#coSum").innerHTML.replace(/<dt class="tot">[\s\S]*$/, "");
     const row = (k, v, c = "") => `<dt class="${c}">${k}</dt><dd class="${c}">${v}</dd>`;
-    $("#coSum").innerHTML = sum.replace(/<dt class="xtra">[\s\S]*?<\/dd>/, "") + (extra ? row(label, "+" + baht(extra), "xtra") : "") + row("ยอดชำระ", baht(T.total + extra), "tot");
+    $("#coSum").innerHTML = sum.replace(/<dt class="xtra[^"]*">[\s\S]*?<\/dd>/, "") + (extra ? row(label, extra < 0 ? "−" + baht(-extra) : "+" + baht(extra), extra < 0 ? "xtra neg" : "xtra") : "") + row("ยอดชำระ", baht(T.total + extra), "tot");
+    const pk = form.deliv.value === "pickup";
+    $("#pickBr").hidden = !pk;
+    ["addr", "zip"].forEach((id) => { const f = $("#" + id, form).closest(".fld"); f.style.opacity = pk ? ".45" : ""; });
+    $("#prov", form).closest(".fld").style.opacity = pk ? ".45" : "";
     $("#coTotal").textContent = baht(T.total + extra);
   };
   form.addEventListener("change", upd); upd();
@@ -514,15 +570,15 @@ function initCheckout() {
       ["name", val("name").length >= 2, "กรอกชื่อผู้รับด้วยนะ"],
       ["phone", store.phoneOk(val("phone")), "เบอร์โทร 9–10 หลัก ขึ้นต้นด้วย 0"],
       ["email", user || !val("email") || store.emailOk(val("email")), "อีเมลไม่ถูกต้อง"],
-      ["addr", val("addr").length >= 8, "กรอกที่อยู่ให้ครบ เพื่อให้ไปส่งถูกบ้าน"],
-      ["zip", /^\d{5}$/.test(val("zip")), "รหัสไปรษณีย์ 5 หลัก"],
+      ["addr", form.deliv.value === "pickup" || val("addr").length >= 8, "กรอกที่อยู่ให้ครบ เพื่อให้ไปส่งถูกบ้าน"],
+      ["zip", form.deliv.value === "pickup" || /^\d{5}$/.test(val("zip")), "รหัสไปรษณีย์ 5 หลัก"],
       ["agree", $("#agree", form).checked, "ติ๊กยอมรับเงื่อนไขก่อนนะ"],
     ]);
     if (!ok) return;
     const { T, extra, label, d, p } = calc();
     const addr = { name: val("name"), phone: val("phone"), addr: val("addr"), prov: $("#prov", form).value, zip: val("zip") };
-    if (user && $("#saveAddr", form) && $("#saveAddr", form).checked) store.updateUser({ address: addr });
-    const order = store.placeOrder({ items: state.items.map((i) => ({ ...i })), T: { ...T, code: state.code }, code: state.code, total: T.total + extra, extra, extraLabel: label, addr, deliv: d.id, pay: p.id, note: val("note"), email: user ? user.email : val("email") });
+    if (user && !d.pickup && $("#saveAddr", form) && $("#saveAddr", form).checked) store.updateUser({ address: addr });
+    const order = store.placeOrder({ items: state.items.map((i) => ({ ...i })), T: { ...T, code: state.code }, code: state.code, total: T.total + extra, extra, extraLabel: label, addr, deliv: d.id, pay: p.id, note: val("note"), branch: d.pickup ? $("#branch", form).value : "", email: user ? user.email : val("email") });
     state = { items: [], code: "" }; save(); renderCart();
     location.hash = "#order-" + order.id;
   });
@@ -551,7 +607,7 @@ function initAuth() {
     const v = e.target.value; let sc = 0;
     if (v.length >= 8) sc++; if (/\d/.test(v)) sc++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) sc++; if (/[^A-Za-z0-9]/.test(v)) sc++;
     $("#pwBar").style.width = [8, 30, 55, 80, 100][sc] + "%";
-    $("#pwBar").style.background = ["#e0567f", "#e0567f", "#ffb36b", "#7fd8b4", "#3fbf8a"][sc];
+    $("#pwBar").style.background = ["#c4527a", "#c4527a", "#ffcc99", "#a9e5cb", "#3fbf8a"][sc];
     $("#pwTip").textContent = ["อย่างน้อย 8 ตัว", "ยังสั้นไปนิด", "พอใช้ ลองเติมตัวเลขหรือตัวพิมพ์ใหญ่", "ดีมาก!", "แข็งแรงสุดๆ 💪"][sc];
   });
   form.addEventListener("submit", async (e) => {
@@ -595,6 +651,7 @@ function initAccount() {
 function parse(hash = location.hash) {
   const h = hash.replace(/^#/, "");
   if (!h || h === "home" || h === "top") return { name: "home", key: "home" };
+  if (h === "branches" || h === "faq" || h === "finder") return { name: "home", key: "home", anchor: h };
   if (h === "shop") return { name: "shop", key: "shop", cat: "all" };
   if (h === "promo") return { name: "promo", key: "promo" };
   const sc = h.match(/^shop-([a-z]+)$/);
@@ -625,7 +682,8 @@ function render(r) {
   $("#acctBtn").setAttribute("aria-label", user ? `บัญชีของ ${user.name}` : "เข้าสู่ระบบ / บัญชีของฉัน");
   app.innerHTML = html + footer();
   current = r.key;
-  $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === r.name));
+  $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.anchor === "branches" ? "branches" : r.name)));
+  document.body.dataset.page = r.name;
   const TT = { shop: "ร้านค้า", promo: "โปรโมชัน", checkout: "ชำระเงิน", order: "ออเดอร์ของฉัน", auth: r.mode === "signup" ? "สมัครสมาชิก" : "เข้าสู่ระบบ", account: "บัญชีของฉัน" };
   document.title = r.name === "product" ? `${r.p.name} | AllAboutPet` : TT[r.name] ? `${TT[r.name]} | AllAboutPet` : "AllAboutPet | ทุกอย่างเพื่อน้อง";
   lenis.scrollTo(0, { immediate: true, force: true });
@@ -646,6 +704,12 @@ function render(r) {
   magnetic(app);
   tickCd(); renderCart();
   ScrollTrigger.refresh();
+  if (r.anchor) { toAnchor(r.anchor, true); requestAnimationFrame(() => toAnchor(r.anchor, true)); }
+}
+function toAnchor(id, now) {
+  const el = $("#" + id, app); if (!el) return;
+  const off = -(($("#header").offsetHeight || 70) + 40);
+  now ? lenis.scrollTo(el, { offset: off, immediate: true, force: true }) : lenis.scrollTo(el, { offset: off, duration: 1.2 });
 }
 async function go(r) {
   if (busy) return; busy = true;
@@ -658,6 +722,7 @@ async function go(r) {
   heroIn(0.2);
   await gsap.to(cols, { scaleY: 0, transformOrigin: "50% 0%", duration: 0.5, stagger: 0.06, ease: "power3.out" });
   gsap.set(w, { visibility: "hidden" });
+  if (r.anchor) toAnchor(r.anchor, true);
   busy = false;
   app.focus({ preventScroll: true });
 }
@@ -666,7 +731,7 @@ function refresh() { const y = lenis.scroll; render(parse() || parse("#home")); 
 document.addEventListener("click", (e) => {
   const a = e.target.closest('a[href^="#"]'); if (!a || a.closest(".foot__balls")) return;
   const r = parse(a.getAttribute("href"));
-  if (r && r.key === current) { e.preventDefault(); setMenu(false); openCart(false); lenis.scrollTo(0, { duration: 1.2 }); }
+  if (r && r.key === current) { e.preventDefault(); setMenu(false); openCart(false); closeHelp(); r.anchor ? (history.replaceState(null, "", "#" + r.anchor), toAnchor(r.anchor)) : lenis.scrollTo(0, { duration: 1.2 }); }
 });
 
 /* =================== boot =================== */

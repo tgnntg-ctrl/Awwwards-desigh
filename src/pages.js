@@ -1,4 +1,4 @@
-import { COUPONS, byId, baht, priceOf } from "./data.js";
+import { COUPONS, BRANCHES, byId, baht, priceOf } from "./data.js";
 import { productArt, dog, cat, paw, sticker, tape } from "./toon.js";
 import { card } from "./views.js";
 
@@ -6,6 +6,7 @@ export const PROVINCES = ["กรุงเทพมหานคร", "นนท�
 export const DELIVERY = [
   { id: "std", name: "ส่งธรรมดา", note: "2–3 วันทำการ", add: 0 },
   { id: "exp", name: "ส่งด่วน", note: "ถึงพรุ่งนี้ (กทม. และปริมณฑล)", add: 60 },
+  { id: "pickup", name: "รับที่สาขา", note: "พร้อมรับใน 2 ชม. · ไม่มีค่าส่ง", pickup: true },
 ];
 export const PAY = [
   { id: "qr", name: "พร้อมเพย์ QR", note: "สแกนจ่ายผ่านแอปธนาคาร", icon: "📱" },
@@ -48,7 +49,7 @@ const sumRows = (T, extra = 0, extraLabel = "") => {
     T.deal ? row("ซื้อ 2 แถม 1", "−" + baht(T.deal), "neg") : "",
     T.coupon ? row(`โค้ด ${T.code || ""}`, "−" + baht(T.coupon), "neg") : "",
     row("ค่าจัดส่ง", T.ship ? baht(T.ship) : "ฟรี"),
-    extra ? row(extraLabel, baht(extra)) : "",
+    extra ? row(extraLabel, extra < 0 ? "−" + baht(-extra) : baht(extra), extra < 0 ? "neg" : "") : "",
     row("ยอดชำระ", baht(T.total + extra), "tot"),
   ].join("");
 };
@@ -85,7 +86,8 @@ export const checkout = (items, T, code, user) => {
       ${user ? `<label class="chk"><input type="checkbox" id="saveAddr" checked /> บันทึกที่อยู่นี้ไว้ใช้ครั้งหน้า</label>` : ""}
     </fieldset>
     <fieldset class="box"><legend><i>2</i> การจัดส่ง</legend>
-      <div class="opts">${DELIVERY.map((d, i) => `<label class="optc"><input type="radio" name="deliv" value="${d.id}"${i ? "" : " checked"} /><span class="optc__b"><b>${d.name}</b><small>${d.note}</small></span><em>${d.add ? "+" + baht(d.add) : T.ship ? baht(T.ship) : "ฟรี"}</em></label>`).join("")}</div>
+      <div class="opts">${DELIVERY.map((d, i) => `<label class="optc"><input type="radio" name="deliv" value="${d.id}"${i ? "" : " checked"} /><span class="optc__b"><b>${d.name}</b><small>${d.note}</small></span><em>${d.pickup ? "ฟรี" : d.add ? "+" + baht(d.add) : T.ship ? baht(T.ship) : "ฟรี"}</em></label>`).join("")}</div>
+      <label class="fld fld--full pickbr" id="pickBr" hidden><span>เลือกสาขาที่จะไปรับ</span><select id="branch" name="branch">${BRANCHES.map((b) => `<option value="${b.id}">${b.name} (${b.area}) · ${String(b.open[0]).padStart(2, "0")}:00–${b.open[1]}:00</option>`).join("")}</select></label>
     </fieldset>
     <fieldset class="box"><legend><i>3</i> วิธีชำระเงิน</legend>
       <div class="opts">${PAY.map((p, i) => `<label class="optc"><input type="radio" name="pay" value="${p.id}"${i ? "" : " checked"} /><span class="optc__i">${p.icon}</span><span class="optc__b"><b>${p.name}</b><small>${p.note}</small></span></label>`).join("")}</div>
@@ -111,7 +113,7 @@ export const orderPage = (o) => {
   const si = stIdx(o.status), pay = PAY.find((p) => p.id === o.pay) || PAY[0], deliv = DELIVERY.find((d) => d.id === o.deliv) || DELIVERY[0];
   return `
 <section class="pagehead pagehead--sm ok">
-  <div class="ok__burst" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i};--c:${["#ff8fb8", "#ffd84d", "#7fd8b4", "#8fc8ff", "#c3a6ff"][i % 5]}">${paw()}</i>`).join("")}</div>
+  <div class="ok__burst" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i};--c:${["#ffb3cb", "#ffe28a", "#a9e5cb", "#b4d9ff", "#d7c6ff"][i % 5]}">${paw()}</i>`).join("")}</div>
   <p class="kick">ออเดอร์ #${o.id}</p>
   <h1 class="h1"><span data-hero>${o.status === "pending" ? "อีกนิดเดียว!" : "สั่งซื้อสำเร็จ"}</span> <span data-hero class="hl">${o.status === "pending" ? "รอชำระเงิน" : "ขอบคุณนะ!"}</span></h1>
   <ol class="steps"><li class="done">ตะกร้า</li><li class="done">ที่อยู่ & ชำระเงิน</li><li class="${o.status === "pending" ? "on" : "done"}">สำเร็จ</li></ol>
@@ -130,7 +132,7 @@ export const orderPage = (o) => {
       ${o.status !== "pending" && o.status !== "done" ? `<button class="linkb" id="mockNext" data-oid="${o.id}">จำลองสถานะถัดไป →</button>` : ""}
     </div>
     <div class="box od__info">
-      <div><h3>จัดส่งถึง</h3><p><b>${esc(o.addr.name)}</b> · ${esc(o.addr.phone)}<br />${esc(o.addr.addr)} ${esc(o.addr.prov)} ${esc(o.addr.zip)}</p>${o.note ? `<p class="tiny">หมายเหตุ: ${esc(o.note)}</p>` : ""}</div>
+      <div><h3>${o.branch ? "ผู้รับ" : "จัดส่งถึง"}</h3><p><b>${esc(o.addr.name)}</b> · ${esc(o.addr.phone)}<br />${o.branch ? `รับที่ <b>${esc((BRANCHES.find((b) => b.id === o.branch) || {}).name || "")}</b>` : `${esc(o.addr.addr)} ${esc(o.addr.prov)} ${esc(o.addr.zip)}`}</p>${o.note ? `<p class="tiny">หมายเหตุ: ${esc(o.note)}</p>` : ""}</div>
       <div><h3>การจัดส่ง</h3><p>${deliv.name} · ${deliv.note}</p></div>
       <div><h3>ชำระด้วย</h3><p>${pay.icon} ${pay.name}</p></div>
       <div><h3>วันที่สั่ง</h3><p>${new Date(o.at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p></div>
@@ -151,11 +153,11 @@ export const auth = (mode, next = "") => {
   return `
 <section class="auth">
   <div class="auth__art" aria-hidden="true">
-    ${tape("#ffd84d", -10)}
-    <div class="auth__pets">${up ? dog("#fff6e9", "#c9803f", "#ff8fb8") : cat("#ffb36b", "#e08a3c", "#7fd8b4")}</div>
+    ${tape("#ffe28a", -10)}
+    <div class="auth__pets">${up ? dog("#fff6e9", "#c9803f", "#ffb3cb") : cat("#ffcc99", "#e08a3c", "#a9e5cb")}</div>
     <h2>${up ? "เป็นสมาชิก<br/>รับ ฿100 ทันที" : "ยินดีต้อนรับ<br/>กลับมานะ!"}</h2>
     <ul>${["เก็บที่อยู่ไว้ สั่งครั้งหน้าเร็วขึ้น", "ดูสถานะออเดอร์ได้ตลอด", "บันทึกของที่ชอบไว้ในรายการโปรด", "รับโค้ดลับเฉพาะสมาชิก"].map((t) => `<li>${t}</li>`).join("")}</ul>
-    <div class="auth__stk">${sticker(up ? "฿100" : "HI!", up ? "#ff8fb8" : "#ffd84d", 12)}</div>
+    <div class="auth__stk">${sticker(up ? "฿100" : "HI!", up ? "#ffb3cb" : "#ffe28a", 12)}</div>
   </div>
   <form class="auth__form box" id="authForm" data-mode="${mode}" data-next="${esc(next)}" novalidate>
     <div class="auth__tabs" role="tablist"><a href="#login${next ? "?" + next : ""}" class="${up ? "" : "on"}" role="tab" aria-selected="${!up}">เข้าสู่ระบบ</a><a href="#signup${next ? "?" + next : ""}" class="${up ? "on" : ""}" role="tab" aria-selected="${up}">สมัครสมาชิก</a></div>

@@ -20,8 +20,8 @@ export const CATS = [
 */
 export const PRODUCTS = [
   {
-    id: "rose-dog", art: "pouch", cat: "dog", name: "Happy Kibble", th: "อาหารเม็ดสุนัขโต สูตรไก่และแซลมอน",
-    c: "#ff8fb8", c2: "#ffd84d", off: 15, badge: "ขายดี",
+    id: "rose-dog", pets: ["dog"], art: "pouch", cat: "dog", name: "Happy Kibble", th: "อาหารเม็ดสุนัขโต สูตรไก่และแซลมอน",
+    c: "#ffb3cb", c2: "#ffe28a", off: 15, badge: "ขายดี",
     sizes: [{ s: "1.5 กก.", p: 690 }, { s: "3 กก.", p: 1190 }, { s: "7 กก.", p: 2490 }],
     flavors: ["ไก่ & แซลมอน", "เนื้อแกะ & ฟักทอง"],
     short: "เม็ดกรอบหอม ไม่มีธัญพืช โปรตีนจากไก่และแซลมอนเป็นส่วนผสมแรก",
@@ -31,8 +31,8 @@ export const PRODUCTS = [
     feed: [["2–5 กก.", "60–110 ก."], ["5–10 กก.", "110–180 ก."], ["10–20 กก.", "180–300 ก."], ["20–35 กก.", "300–450 ก."]],
   },
   {
-    id: "butter-cat", art: "pouch", cat: "cat", name: "Tuna Party", th: "อาหารเม็ดแมว สูตรทูน่าและไก่",
-    c: "#ffd84d", c2: "#8fc8ff", off: 20, flash: true, sold: 72,
+    id: "butter-cat", pets: ["cat"], art: "pouch", cat: "cat", name: "Tuna Party", th: "อาหารเม็ดแมว สูตรทูน่าและไก่",
+    c: "#ffe28a", c2: "#b4d9ff", off: 20, flash: true, sold: 72,
     sizes: [{ s: "1 กก.", p: 520 }, { s: "2.5 กก.", p: 1090 }],
     flavors: ["ทูน่า & ไก่", "แซลมอน & กุ้ง"],
     short: "หอมทูน่าจนน้องวิ่งมาหา เม็ดกรอบเบา ช่วยเรื่องก้อนขนและทางเดินปัสสาวะ",
@@ -42,8 +42,8 @@ export const PRODUCTS = [
     feed: [["2–3 กก.", "30–45 ก."], ["3–5 กก.", "45–65 ก."], ["5–7 กก.", "65–85 ก."]],
   },
   {
-    id: "silk-coat", art: "bottle", cat: "care", name: "Bubble Bath", th: "แชมพูสูตรอ่อนโยน กลิ่นพีช",
-    c: "#7fd8b4", c2: "#ff8fb8",
+    id: "silk-coat", pets: ["dog","cat"], art: "bottle", cat: "care", name: "Bubble Bath", th: "แชมพูสูตรอ่อนโยน กลิ่นพีช",
+    c: "#a9e5cb", c2: "#ffb3cb",
     sizes: [{ s: "250 มล.", p: 450 }, { s: "500 มล.", p: 790 }],
     flavors: ["พีช", "ไม่มีกลิ่น"],
     short: "ฟองนุ่ม ล้างออกง่าย ขนฟูหอมพีชไปทั้งวัน",
@@ -54,8 +54,8 @@ export const PRODUCTS = [
     feedTitle: "ปริมาณที่ใช้ต่อครั้ง",
   },
   {
-    id: "honey-bites", art: "jar", cat: "treat", name: "Honey Cookies", th: "คุกกี้อบกรอบ ข้าวโอ๊ตและน้ำผึ้ง",
-    c: "#ffb36b", c2: "#ff8fb8", off: 10,
+    id: "honey-bites", pets: ["dog"], art: "jar", cat: "treat", name: "Honey Cookies", th: "คุกกี้อบกรอบ ข้าวโอ๊ตและน้ำผึ้ง",
+    c: "#ffcc99", c2: "#ffb3cb", off: 10,
     sizes: [{ s: "180 ก.", p: 259 }, { s: "400 ก.", p: 490 }],
     flavors: ["น้ำผึ้ง & โอ๊ต", "เนยถั่ว"],
     short: "คุกกี้อบทีละถาด กรอบนอกนุ่มใน หักแบ่งง่าย เหมาะเป็นรางวัลตอนฝึก",
@@ -66,8 +66,8 @@ export const PRODUCTS = [
     feedTitle: "ปริมาณที่แนะนำ",
   },
   {
-    id: "petal-pate", art: "tin", cat: "cat", name: "Fishy Pâté", th: "อาหารเปียกแมว แซลมอนบดละเอียด",
-    c: "#8fc8ff", c2: "#ffd84d", deal: "b2g1",
+    id: "petal-pate", pets: ["cat"], art: "tin", cat: "cat", name: "Fishy Pâté", th: "อาหารเปียกแมว แซลมอนบดละเอียด",
+    c: "#b4d9ff", c2: "#ffe28a", deal: "b2g1",
     sizes: [{ s: "85 ก.", p: 59 }, { s: "แพ็ก 12", p: 649 }],
     flavors: ["แซลมอน", "ไก่ & ฟักทอง", "ทูน่า & กุ้ง"],
     short: "เนื้อปาเต้เนียนนุ่ม ให้ความชุ่มชื้น เสิร์ฟคู่กับอาหารเม็ดได้",
@@ -77,8 +77,8 @@ export const PRODUCTS = [
     feed: [["2–3 กก.", "1–1.5 กระป๋อง/วัน"], ["3–5 กก.", "1.5–2 กระป๋อง/วัน"], ["5–7 กก.", "2–3 กระป๋อง/วัน"]],
   },
   {
-    id: "cloud-bone", art: "bone", cat: "toy", name: "Squeaky Bone", th: "ตุ๊กตากระดูกผ้านุ่ม มีเสียงบีบ",
-    c: "#c3a6ff", c2: "#ffd84d", badge: "ใหม่",
+    id: "cloud-bone", pets: ["dog"], art: "bone", cat: "toy", name: "Squeaky Bone", th: "ตุ๊กตากระดูกผ้านุ่ม มีเสียงบีบ",
+    c: "#d7c6ff", c2: "#ffe28a", badge: "ใหม่",
     sizes: [{ s: "S", p: 290 }, { s: "M", p: 390 }, { s: "L", p: 490 }],
     flavors: ["ม่วงลาเวนเดอร์", "เหลืองกล้วย"],
     short: "ผ้านุ่มเย็บสองชั้น บีบแล้วมีเสียง น้องเห่าตอบทุกครั้ง",
@@ -89,8 +89,8 @@ export const PRODUCTS = [
     feedTitle: "ขนาดที่เหมาะสม",
   },
   {
-    id: "lamb-pouch", art: "pouch", cat: "dog", name: "Puppy Start", th: "อาหารลูกสุนัข สูตรเนื้อแกะ",
-    c: "#c3a6ff", c2: "#7fd8b4",
+    id: "lamb-pouch", pets: ["dog"], art: "pouch", cat: "dog", name: "Puppy Start", th: "อาหารลูกสุนัข สูตรเนื้อแกะ",
+    c: "#d7c6ff", c2: "#a9e5cb",
     sizes: [{ s: "1.5 กก.", p: 720 }, { s: "3 กก.", p: 1290 }],
     flavors: ["เนื้อแกะ & ข้าว"],
     short: "เม็ดเล็กสำหรับลูกสุนัข มี DHA ช่วยพัฒนาการ ย่อยง่าย",
@@ -100,8 +100,8 @@ export const PRODUCTS = [
     feed: [["2–3 เดือน", "90–150 ก."], ["4–6 เดือน", "150–230 ก."], ["7–12 เดือน", "200–300 ก."]],
   },
   {
-    id: "dream-ball", art: "ball", cat: "toy", name: "Yarn Ball", th: "ลูกบอลไหมพรมสำหรับน้องแมว",
-    c: "#ff8fb8", c2: "#7fd8b4", off: 25, flash: true, sold: 48,
+    id: "dream-ball", pets: ["cat"], art: "ball", cat: "toy", name: "Yarn Ball", th: "ลูกบอลไหมพรมสำหรับน้องแมว",
+    c: "#ffb3cb", c2: "#a9e5cb", off: 25, flash: true, sold: 48,
     sizes: [{ s: "ชิ้นเดียว", p: 159 }, { s: "เซ็ต 3", p: 390 }],
     flavors: ["ชมพู", "เหลือง", "ผสม"],
     short: "ไหมพรมพันมือ มีกระดิ่งเล็กด้านใน กลิ้งได้ไม่ดังรบกวน",
@@ -112,8 +112,8 @@ export const PRODUCTS = [
     feedTitle: "ในกล่องมีอะไร",
   },
   {
-    id: "puppy-box", art: "box", cat: "set", name: "Puppy Box", th: "เซ็ตลูกหมามาใหม่: อาหาร + คุกกี้ + ของเล่น",
-    c: "#ffd84d", c2: "#ff8fb8", bundle: ["lamb-pouch", "honey-bites", "cloud-bone"], badge: "คุ้มสุด",
+    id: "puppy-box", pets: ["dog"], art: "box", cat: "set", name: "Puppy Box", th: "เซ็ตลูกหมามาใหม่: อาหาร + คุกกี้ + ของเล่น",
+    c: "#ffe28a", c2: "#ffb3cb", bundle: ["lamb-pouch", "honey-bites", "cloud-bone"], badge: "คุ้มสุด",
     sizes: [{ s: "เซ็ต", p: 1190 }],
     flavors: ["คละตามสต็อก"],
     short: "ทุกอย่างที่ลูกหมาบ้านใหม่ต้องมีในกล่องเดียว ถูกกว่าซื้อแยก",
@@ -124,8 +124,8 @@ export const PRODUCTS = [
     feedTitle: "ในกล่องมีอะไร",
   },
   {
-    id: "kitty-box", art: "box", cat: "set", name: "Kitty Box", th: "เซ็ตแมวสายกิน: อาหารเม็ด + ปาเต้ + บอลไหมพรม",
-    c: "#8fc8ff", c2: "#ffd84d", bundle: ["butter-cat", "petal-pate", "dream-ball"],
+    id: "kitty-box", pets: ["cat"], art: "box", cat: "set", name: "Kitty Box", th: "เซ็ตแมวสายกิน: อาหารเม็ด + ปาเต้ + บอลไหมพรม",
+    c: "#b4d9ff", c2: "#ffe28a", bundle: ["butter-cat", "petal-pate", "dream-ball"],
     sizes: [{ s: "เซ็ต", p: 990 }],
     flavors: ["คละตามสต็อก"],
     short: "เซ็ตเอาใจน้องแมว กินอิ่ม เล่นสนุก ในราคาเดียว",
@@ -138,9 +138,9 @@ export const PRODUCTS = [
 ];
 
 export const COUPONS = [
-  { code: "HELLOPET", th: "ลด ฿100 เมื่อช้อปครบ ฿500", type: "amt", v: 100, min: 500, c: "#ffd84d" },
-  { code: "PAWLOVE10", th: "ลด 10% ทุกออเดอร์ (สูงสุด ฿300)", type: "pct", v: 10, max: 300, min: 0, c: "#ff8fb8" },
-  { code: "FREESHIP", th: "ส่งฟรีทุกออเดอร์", type: "ship", v: 0, min: 0, c: "#7fd8b4" },
+  { code: "HELLOPET", th: "ลด ฿100 เมื่อช้อปครบ ฿500", type: "amt", v: 100, min: 500, c: "#ffe28a" },
+  { code: "PAWLOVE10", th: "ลด 10% ทุกออเดอร์ (สูงสุด ฿300)", type: "pct", v: 10, max: 300, min: 0, c: "#ffb3cb" },
+  { code: "FREESHIP", th: "ส่งฟรีทุกออเดอร์", type: "ship", v: 0, min: 0, c: "#a9e5cb" },
 ];
 export const SHIP = { fee: 50, free: 990 };
 
@@ -173,4 +173,19 @@ export function totals(items, code) {
   const freeShip = (cp && cp.type === "ship" && !note) || goods >= SHIP.free || !items.length;
   const ship = freeShip ? 0 : SHIP.fee;
   return { full, sub, saleSave: full - sub, deal, coupon, note, ship, total: goods + ship, toFree: Math.max(0, SHIP.free - goods), goods };
+}
+
+/* "shop by pet" finder: what kind of thing each product is */
+export const kindOf = (p) => (p.cat === "dog" || p.cat === "cat" ? "food" : p.cat);
+
+/* Sample branches: names, addresses, phones and hours are placeholders for the owner to replace. */
+export const BRANCHES = [
+  { id: "ari", name: "สาขาอารีย์", area: "กรุงเทพฯ", addr: "ซอยอารีย์ 1 ถนนพหลโยธิน (ที่อยู่ตัวอย่าง)", tel: "02-000-0001", open: [10, 20], days: "ทุกวัน", services: ["อาบน้ำ-ตัดขน", "รับของที่สาขา", "ที่จอดรถ"], c: "#ffb3cb", pin: [62, 40] },
+  { id: "bangna", name: "สาขาบางนา", area: "กรุงเทพฯ", addr: "ถนนบางนา-ตราด กม.3 (ที่อยู่ตัวอย่าง)", tel: "02-000-0002", open: [10, 21], days: "ทุกวัน", services: ["รับของที่สาขา", "คลินิกฉีดวัคซีน", "ที่จอดรถ"], c: "#ffe28a", pin: [70, 64] },
+  { id: "nimman", name: "สาขานิมมาน", area: "เชียงใหม่", addr: "ถนนนิมมานเหมินท์ ซอย 9 (ที่อยู่ตัวอย่าง)", tel: "053-000-003", open: [11, 20], days: "ปิดวันพุธ", closed: [3], services: ["อาบน้ำ-ตัดขน", "รับของที่สาขา"], c: "#a9e5cb", pin: [36, 30] },
+];
+export function branchOpen(b, d = new Date()) {
+  if (b.closed && b.closed.includes(d.getDay())) return false;
+  const h = d.getHours() + d.getMinutes() / 60;
+  return h >= b.open[0] && h < b.open[1];
 }

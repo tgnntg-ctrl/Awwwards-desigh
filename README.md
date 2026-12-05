@@ -9,25 +9,29 @@ A playful pet-shop site that mixes several styles together:
 - A pinned scroll scene where ingredients pour into a bowl (burger-craving style)
 - A footer like sweet-tape: arched-top paper, big links whose letters roll on hover, a giant wordmark set on an arc, and product balls you can drag and throw
 
-The palette is pink and yellow (the shop colours) plus mint, sky blue, lilac and tangerine.
+The palette is soft pastel pink and yellow (the shop colours) plus mint, sky blue, lilac and peach, kept gentle on the eyes.
 
 Backgrounds are static CSS: there is no WebGL and no animated canvas, so scrolling stays smooth on phones.
 
 ## Pages
 - `#home`, the home page:
-  1. Hero with 3 featured products that switch automatically
+  1. Hero with 3 featured products that switch automatically (staged intro)
   2. Running promo band
-  3. 3 deal cards
-  4. Categories
-  5. Big words: กิน / เล่น / หอม
-  6. Bowl-filling scene
-  7. Flash sale with countdown
-  8. Conveyor shelf
-  9. Bundle sets
-  10. Ordering steps
-  11. Pet gallery
-  12. FAQ
-  13. Newsletter signup that gives a coupon code
+  3. Service bar: free shipping, fast delivery, genuine products, 7-day returns, branch pick-up, chat hours
+  4. 3 deal cards
+  5. Categories
+  6. Shop by pet: choose dog/cat + what you need, see matching products
+  7. Big words: กิน / เล่น / หอม
+  8. Bowl scene: each ingredient bursts into kibble of its own colour and shape, then it all swirls into the bag
+  9. Flash sale with countdown
+  10. Conveyor shelf (swipe/drag, every product)
+  11. Bundle sets
+  12. Ordering steps
+  13. Branches (`#branches`): open-now status, hours, services, directions, call (sample data in `BRANCHES`, `src/data.js`)
+  14. Pet gallery
+  15. FAQ (`#faq`)
+  16. Newsletter signup that gives a coupon code
+- A floating help button on every page: chat, track order, find a branch, FAQ, call
 - `#shop`, `#shop-dog`, `#shop-cat`, … for the shop:
   - Filter by category, including on sale and bundle sets
   - Search

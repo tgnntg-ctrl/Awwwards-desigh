@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>AllAboutPet | ทุกอย่างเพื่อน้อง</title>
   <meta name="description" content="AllAboutPet ร้านอาหาร ขนม ของเล่น และของใช้สำหรับน้องหมาน้องแมว โปรแน่นทุกวัน" />
-  <meta name="theme-color" content="#ffd84d" />
+  <meta name="theme-color" content="#ffe28a" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23ff8fb8' stroke='%232a1a2e' stroke-width='6'/><g fill='%232a1a2e'><ellipse cx='50' cy='62' rx='15' ry='12'/><ellipse cx='30' cy='46' rx='6' ry='8'/><ellipse cx='42' cy='33' rx='6' ry='8'/><ellipse cx='58' cy='33' rx='6' ry='8'/><ellipse cx='70' cy='46' rx='6' ry='8'/></g></svg>" />
 </head>
 <body>
@@ -32,6 +32,7 @@
       <a href="#home" data-nav="home">[ หน้าแรก ]</a>
       <a href="#shop" data-nav="shop">[ ร้านค้า ]</a>
       <a href="#promo" data-nav="promo" class="nav__hot">[ โปรโมชัน ]</a>
+      <a href="#branches" data-nav="branches">[ สาขา ]</a>
     </nav>
     <div class="header__r">
       <a class="acctbtn" id="acctBtn" href="#account" aria-label="บัญชีของฉัน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-4 4.2-6 7.5-6s6.3 2 7.5 6" stroke-linecap="round"/></svg></a>
@@ -46,12 +47,13 @@
 
   <div class="menu" id="menu" aria-hidden="true">
     <nav>
-      <a href="#home" style="--c:#ffd84d">หน้าแรก</a>
-      <a href="#shop" style="--c:#8fc8ff">ร้านค้า</a>
-      <a href="#promo" style="--c:#ff8fb8">โปรโมชัน 🔥</a>
-      <a href="#shop-dog" style="--c:#7fd8b4">น้องหมา</a>
-      <a href="#shop-cat" style="--c:#c3a6ff">น้องแมว</a>
-      <a href="#account" style="--c:#ffb36b">บัญชีของฉัน</a>
+      <a href="#home" style="--c:#ffe28a">หน้าแรก</a>
+      <a href="#shop" style="--c:#b4d9ff">ร้านค้า</a>
+      <a href="#promo" style="--c:#ffb3cb">โปรโมชัน 🔥</a>
+      <a href="#shop-dog" style="--c:#a9e5cb">น้องหมา</a>
+      <a href="#shop-cat" style="--c:#d7c6ff">น้องแมว</a>
+      <a href="#branches" style="--c:#ffe28a">สาขา</a>
+      <a href="#account" style="--c:#ffcc99">บัญชีของฉัน</a>
     </nav>
     <p class="menu__foot">LINE @allaboutpet · IG @allaboutpet</p>
   </div>
@@ -73,6 +75,18 @@
       </div>
     </div>
   </aside>
+
+  <div class="help" id="help">
+    <div class="help__panel" id="helpPanel" role="dialog" aria-label="ช่วยเหลือ" aria-hidden="true">
+      <p class="help__hi">สวัสดีค่ะ 👋 ให้ช่วยอะไรดี?</p>
+      <button class="help__a" data-help="line"><i style="background:#06c755;color:#fff">L</i><span><b>ทักแชท LINE</b><small>ตอบทุกวัน 10:00–20:00</small></span></button>
+      <a class="help__a" href="#account"><i>📦</i><span><b>ติดตามออเดอร์</b><small>ดูสถานะการจัดส่ง</small></span></a>
+      <a class="help__a" href="#branches"><i>🏪</i><span><b>หาสาขาใกล้ฉัน</b><small>เวลาเปิด–ปิด นำทาง</small></span></a>
+      <a class="help__a" href="#faq"><i>❓</i><span><b>คำถามที่พบบ่อย</b><small>ส่งฟรี คืนสินค้า โค้ด</small></span></a>
+      <a class="help__a" href="tel:020000001"><i>📞</i><span><b>โทรหาร้าน</b><small>02-000-0001 (เบอร์ตัวอย่าง)</small></span></a>
+    </div>
+    <button class="help__btn" id="helpBtn" aria-expanded="false" aria-controls="helpPanel"><span class="help__ic">💬</span><span class="help__lb">ช่วยเหลือ</span></button>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="cursor" id="cursor" aria-hidden="true"><span id="cursorLabel"></span></div>
