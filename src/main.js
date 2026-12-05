@@ -261,7 +261,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-opencart]")) { e.preventDefault(); openCart(true); return; }
   const soc = e.target.closest("[data-social]");
   if (soc) { e.preventDefault(); toast(`ล็อกอินด้วย <b>${soc.dataset.social}</b> จะเปิดใช้ตอนเชื่อมระบบจริง`); return; }
-  if (e.target.closest("[data-forgot]")) { e.preventDefault(); toast("ตอนเปิดจริง ระบบจะส่งลิงก์ตั้งรหัสใหม่ไปทางอีเมล"); return; }
+  if (e.target.closest("[data-forgot]")) { e.preventDefault(); toast("ตอนเปิดจริง ระบบจะส่งรหัส OTP ทาง SMS ไปที่เบอร์ของคุณเพื่อตั้งรหัสใหม่"); return; }
   const cp = e.target.closest("[data-coupon]");
   if (cp && !cp.closest("#couponChips")) { e.preventDefault(); applyCoupon(cp.dataset.coupon); }
   else if (cp) { e.preventDefault(); applyCoupon(cp.dataset.coupon, true); }
@@ -726,29 +726,28 @@ function initAuth() {
   const val = (id) => (($("#" + id, form) || {}).value || "").trim();
   $("[data-eye]", form).addEventListener("click", (e) => { const i = $("#pw", form); i.type = i.type === "password" ? "text" : "password"; e.currentTarget.textContent = i.type === "password" ? "👁" : "🙈"; });
   if (up) $("#pw", form).addEventListener("input", (e) => {
-    const v = e.target.value; let sc = 0;
-    if (v.length >= 8) sc++; if (/\d/.test(v)) sc++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) sc++; if (/[^A-Za-z0-9]/.test(v)) sc++;
-    $("#pwBar").style.width = [8, 30, 55, 80, 100][sc] + "%";
-    $("#pwBar").style.background = ["#c4527a", "#c4527a", "#ffcc99", "#a9e5cb", "#3fbf8a"][sc];
-    $("#pwTip").textContent = ["อย่างน้อย 8 ตัว", "ยังสั้นไปนิด", "พอใช้ ลองเติมตัวเลขหรือตัวพิมพ์ใหญ่", "ดีมาก!", "แข็งแรงสุดๆ 💪"][sc];
+    const lv = store.pwStrength(e.target.value);
+    const L = [["", "ตั้งได้ตามสะดวก ยาวขึ้นและผสมตัวอักษรจะปลอดภัยขึ้น", "#ddd", 0], ["weak", "ไม่ค่อยปลอดภัย · ใช้ได้ แต่เดาง่าย", "#e07a7a", 33], ["mid", "ปลอดภัยปานกลาง", "#f2b35c", 66], ["ok", "ปลอดภัยดี 👍", "#3fbf8a", 100]][lv];
+    $("#pwBar").style.width = L[3] + "%"; $("#pwBar").style.background = L[2];
+    const t = $("#pwTip"); t.textContent = L[1]; t.dataset.lv = L[0];
   });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const checks = up ? [
-      ["name", val("name").length >= 2, "กรอกชื่อด้วยนะ"],
-      ["email", store.emailOk(val("email")), "อีเมลไม่ถูกต้อง"],
+      ["name", val("name").length >= 1, "กรอกชื่อด้วยนะ"],
       ["phone", store.phoneOk(val("phone")), "เบอร์โทร 9–10 หลัก ขึ้นต้นด้วย 0"],
-      ["pw", $("#pw", form).value.length >= 8, "รหัสผ่านอย่างน้อย 8 ตัว"],
+      ["email", !val("email") || store.emailOk(val("email")), "อีเมลไม่ถูกต้อง (หรือเว้นว่างไว้ก็ได้)"],
+      ["pw", $("#pw", form).value.length > 0, "ตั้งรหัสผ่านด้วยนะ"],
       ["agree", $("#agree", form).checked, "ติ๊กยอมรับเงื่อนไขก่อนนะ"],
     ] : [
-      ["email", store.emailOk(val("email")), "อีเมลไม่ถูกต้อง"],
+      ["phone", store.phoneOk(val("phone")), "เบอร์โทร 9–10 หลัก ขึ้นต้นด้วย 0"],
       ["pw", $("#pw", form).value.length > 0, "กรอกรหัสผ่านด้วยนะ"],
     ];
     if (!formErrors(form, checks)) return;
     const btn = $("button[type=submit]", form); btn.disabled = true;
-    const res = up ? await store.signup({ name: val("name"), email: val("email"), phone: val("phone"), pw: $("#pw", form).value }) : await store.login({ email: val("email"), pw: $("#pw", form).value });
+    const res = up ? await store.signup({ name: val("name"), email: val("email"), phone: val("phone"), pw: $("#pw", form).value }) : await store.login({ phone: val("phone"), pw: $("#pw", form).value });
     btn.disabled = false;
-    if (res.error) { formErrors(form, [["email", false, res.error]]); return; }
+    if (res.error) { formErrors(form, [["phone", false, res.error]]); return; }
     if (up) { applyCoupon("HELLOPET", true); toast(`ยินดีต้อนรับ <b>${res.user.name}</b>! ใส่โค้ด HELLOPET ในตะกร้าให้แล้ว 🎁`); }
     else toast(`สวัสดีอีกครั้ง <b>${res.user.name}</b> 👋`);
     location.hash = "#" + (next || "account");

@@ -163,12 +163,12 @@ export const auth = (mode, next = "") => {
     <div class="auth__tabs" role="tablist"><a href="#login${next ? "?" + next : ""}" class="${up ? "" : "on"}" role="tab" aria-selected="${!up}">เข้าสู่ระบบ</a><a href="#signup${next ? "?" + next : ""}" class="${up ? "on" : ""}" role="tab" aria-selected="${up}">สมัครสมาชิก</a></div>
     <h1 class="auth__h"><span data-hero>${up ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</span></h1>
     ${up ? field("name", "ชื่อเล่น หรือ ชื่อ–นามสกุล", 'autocomplete="name" required', "", true) : ""}
-    ${field("email", "อีเมล", 'type="email" autocomplete="email" required', "", true)}
-    ${up ? field("phone", "เบอร์โทร", 'type="tel" inputmode="tel" autocomplete="tel" placeholder="08x-xxx-xxxx" required', "", true) : ""}
-    <label class="fld fld--full"><span>รหัสผ่าน</span><span class="pw"><input id="pw" name="pw" type="password" autocomplete="${up ? "new-password" : "current-password"}" required ${up ? 'minlength="8"' : ""} /><button type="button" class="pw__eye" data-eye aria-label="แสดงรหัสผ่าน">👁</button></span><em class="fld__err" data-err="pw"></em></label>
-    ${up ? `<div class="pwmeter" aria-hidden="true"><i id="pwBar"></i></div><p class="tiny" id="pwTip">อย่างน้อย 8 ตัว ผสมตัวเลขจะปลอดภัยขึ้น</p>
-    <label class="chk"><input type="checkbox" id="agree" /> ยอมรับ <a href="#terms">ข้อกำหนด</a> และ <a href="#privacy">นโยบายความเป็นส่วนตัว</a></label><em class="fld__err" data-err="agree"></em>
-    <label class="chk"><input type="checkbox" id="news" /> รับโปรและโค้ดลับทางอีเมล</label>` : `<div class="auth__row"><label class="chk"><input type="checkbox" checked /> จำฉันไว้</label><button type="button" class="linkb" data-forgot>ลืมรหัสผ่าน?</button></div>`}
+    ${field("phone", "เบอร์โทร", 'type="tel" inputmode="tel" autocomplete="tel" placeholder="08x-xxx-xxxx" required', "", true)}
+    ${up ? field("email", "อีเมล <small>(ไม่บังคับ)</small>", 'type="email" autocomplete="email" placeholder="ไว้รับใบเสร็จและโปร"', "", true) : ""}
+    <label class="fld fld--full"><span>รหัสผ่าน</span><span class="pw"><input id="pw" name="pw" type="password" autocomplete="${up ? "new-password" : "current-password"}" required /><button type="button" class="pw__eye" data-eye aria-label="แสดงรหัสผ่าน">👁</button></span><em class="fld__err" data-err="pw"></em></label>
+    ${up ? `<div class="pwmeter" aria-hidden="true"><i id="pwBar"></i></div><p class="pwtip" id="pwTip" aria-live="polite">ตั้งได้ตามสะดวก ยาวขึ้นและผสมตัวอักษรจะปลอดภัยขึ้น</p>
+    <label class="chk"><input type="checkbox" id="agree" /> <span>ยอมรับ <a href="#terms">ข้อกำหนด</a> และ <a href="#privacy">นโยบายความเป็นส่วนตัว</a></span></label><em class="fld__err" data-err="agree"></em>
+    <label class="chk"><input type="checkbox" id="news" /> รับโปรและโค้ดลับทาง SMS / อีเมล</label>` : `<div class="auth__row"><label class="chk"><input type="checkbox" checked /> จำฉันไว้</label><button type="button" class="linkb" data-forgot>ลืมรหัสผ่าน?</button></div>`}
     <button class="btn btn--pink btn--block" type="submit"><span>${up ? "สมัครเลย รับ ฿100" : "เข้าสู่ระบบ"}</span></button>
     <div class="auth__or"><span>หรือ</span></div>
     <div class="auth__social"><button type="button" class="btn btn--line btn--block" data-social="LINE"><span><b class="line-dot">L</b> ต่อด้วย LINE</span></button><button type="button" class="btn btn--line btn--block" data-social="Google"><span><b class="g-dot">G</b> ต่อด้วย Google</span></button></div>
@@ -201,7 +201,7 @@ export const account = (user, orders, wish, tab = "orders") => {
   <div class="acct__me">
     <span class="acct__av">${user ? esc(user.name.slice(0, 1).toUpperCase()) : paw()}</span>
     <div><p class="kick">${user ? "สมาชิก AllAboutPet" : "ผู้มาเยือน"}</p><h1 class="h1"><span data-hero>${user ? `สวัสดี ${esc(user.name)}` : "บัญชีของฉัน"}</span></h1>
-    ${user ? `<p class="acct__mail">${esc(user.email)} · <button class="linkb" id="logout">ออกจากระบบ</button></p>` : `<p class="acct__mail">เข้าสู่ระบบเพื่อเก็บออเดอร์และที่อยู่ไว้ในบัญชี</p><div class="hero__cta"><a class="btn btn--pink btn--sm" href="#login?account"><span>เข้าสู่ระบบ</span></a><a class="btn btn--line btn--sm" href="#signup?account"><span>สมัครสมาชิก รับ ฿100</span></a></div>`}</div>
+    ${user ? `<p class="acct__mail">${esc(user.phone)}${user.email ? " · " + esc(user.email) : ""} · <button class="linkb" id="logout">ออกจากระบบ</button></p>` : `<p class="acct__mail">เข้าสู่ระบบเพื่อเก็บออเดอร์และที่อยู่ไว้ในบัญชี</p><div class="hero__cta"><a class="btn btn--pink btn--sm" href="#login?account"><span>เข้าสู่ระบบ</span></a><a class="btn btn--line btn--sm" href="#signup?account"><span>สมัครสมาชิก รับ ฿100</span></a></div>`}</div>
   </div>
   <div class="acct__stats"><div><b>${orders.length}</b><span>ออเดอร์</span></div><div><b>${wish.length}</b><span>ของที่ชอบ</span></div><div><b>${baht(orders.reduce((a, o) => a + o.total, 0))}</b><span>ยอดสั่งซื้อ</span></div></div>
 </section>

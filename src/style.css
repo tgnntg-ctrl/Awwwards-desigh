@@ -1347,3 +1347,12 @@ body.ck-open .help, body.ck-open .cmptray { visibility: hidden; }
 /* circle page transition from the phone menu */
 .circ { position: fixed; inset: 0; z-index: 300; visibility: hidden; pointer-events: none; display: grid; place-items: center; clip-path: circle(0px at 50% 50%); }
 .circ svg { width: 64px; height: 64px; color: var(--ink); opacity: .85; }
+/* phone-first signup: password strength is advice only */
+.fld span small { font-weight: 400; opacity: .55; font-size: .85em; }
+.pwtip { font-size: 13px; margin: 8px 0 4px; opacity: .7; }
+.pwtip[data-lv="weak"] { color: #b4473f; opacity: 1; }
+.pwtip[data-lv="mid"] { color: #a86a12; opacity: 1; }
+.pwtip[data-lv="ok"] { color: #2c7a59; opacity: 1; }
+.pwmeter i { transition: width .3s var(--ease), background .3s; }
+.chk a { text-decoration: underline; text-underline-offset: 3px; }
+body[data-page="auth"] .help { display: none; }

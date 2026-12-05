@@ -6,7 +6,7 @@ const mem = {};
 const read = (k, d) => (k in mem ? mem[k] : (mem[k] = get(k, d)));
 const write = (k, v) => { mem[k] = v; set(k, v); };
 
-const K = { users: "aap-users-v1", session: "aap-session-v1", orders: "aap-orders-v1", wish: "aap-wish-v1" };
+const K = { users: "aap-users-v2", session: "aap-session-v2", orders: "aap-orders-v1", wish: "aap-wish-v1" };
 
 async function hash(pw) {
   // passwords are never stored as typed, even in the demo
@@ -19,28 +19,41 @@ async function hash(pw) {
 }
 
 export const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
-export const phoneOk = (p) => /^0\d{8,9}$/.test(p.replace(/[\s-]/g, ""));
+export const normPhone = (p = "") => p.replace(/\D/g, "").replace(/^66(?=\d{9}$)/, "0");
+export const phoneOk = (p) => /^0\d{8,9}$/.test(normPhone(p));
+/* password strength is only advice: any password is accepted */
+export function pwStrength(pw = "") {
+  if (!pw) return 0;
+  let sc = 0;
+  if (pw.length >= 8) sc++;
+  if (pw.length >= 12) sc++;
+  if (/\d/.test(pw) && /[a-zA-Zก-๙]/.test(pw)) sc++;
+  if (/[^A-Za-z0-9ก-๙]/.test(pw) || (/[a-z]/.test(pw) && /[A-Z]/.test(pw))) sc++;
+  if (/^(\d)\1*$|^(?:0?123456789?|12345|1234|password|qwerty)/i.test(pw)) sc = 0;
+  return sc <= 1 ? 1 : sc === 2 ? 2 : 3; // 1 weak, 2 medium, 3 strong
+}
 
 /* ---------- accounts ---------- */
+/* accounts are keyed by phone number; email is optional */
 export function currentUser() {
-  const email = read(K.session, ""); if (!email) return null;
-  const u = read(K.users, {})[email]; return u ? { email, ...u } : null;
+  const id = read(K.session, ""); if (!id) return null;
+  const u = read(K.users, {})[id]; return u ? { id, phone: id, ...u } : null;
 }
-export async function signup({ name, email, phone, pw }) {
-  email = email.trim().toLowerCase();
+export async function signup({ name, email = "", phone, pw }) {
+  const id = normPhone(phone);
   const users = read(K.users, {});
-  if (users[email]) return { error: "อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบแทนนะ" };
-  users[email] = { name: name.trim(), phone: phone.trim(), hash: await hash(pw), created: Date.now(), address: null };
-  write(K.users, users); write(K.session, email);
-  claimGuestOrders(email);
+  if (users[id]) return { error: "เบอร์นี้สมัครไว้แล้ว ลองเข้าสู่ระบบแทนนะ" };
+  users[id] = { name: name.trim(), email: email.trim().toLowerCase(), hash: await hash(pw), created: Date.now(), address: null };
+  write(K.users, users); write(K.session, id);
+  claimGuestOrders(id);
   return { user: currentUser() };
 }
-export async function login({ email, pw }) {
-  email = email.trim().toLowerCase();
-  const u = read(K.users, {})[email];
-  if (!u || u.hash !== (await hash(pw))) return { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" };
-  write(K.session, email);
-  claimGuestOrders(email);
+export async function login({ phone, pw }) {
+  const id = normPhone(phone);
+  const u = read(K.users, {})[id];
+  if (!u || u.hash !== (await hash(pw))) return { error: "เบอร์โทรหรือรหัสผ่านไม่ถูกต้อง" };
+  write(K.session, id);
+  claimGuestOrders(id);
   return { user: currentUser() };
 }
 export const logout = () => write(K.session, "");
@@ -65,9 +78,9 @@ export function setOrderStatus(id, status) {
   const orders = read(K.orders, []); const o = orders.find((x) => x.id === id);
   if (o) { o.status = status; write(K.orders, orders); }
 }
-function claimGuestOrders(email) {
+function claimGuestOrders(id) {
   const orders = read(K.orders, []); let n = 0;
-  orders.forEach((o) => { if (o.owner === "guest") { o.owner = email; n++; } });
+  orders.forEach((o) => { if (o.owner === "guest") { o.owner = id; n++; } });
   if (n) write(K.orders, orders);
 }
 
