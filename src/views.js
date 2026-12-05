@@ -1,5 +1,5 @@
 import { PRODUCTS, CATS, COUPONS, SHIP, byId, baht, priceOf } from "./data.js";
-import { productArt, dog, cat, INGS, bowl, kibble, paw, squiggle, sticker, tape } from "./toon.js";
+import { productArt, dog, cat, INGS, bowl, kibble, paw, squiggle, sticker, tape, star } from "./toon.js";
 
 const catTh = (c) => (CATS.find((x) => x.id === c) || {}).th || "";
 
@@ -47,6 +47,16 @@ const FLASH = PRODUCTS.filter((p) => p.flash);
 export const home = () => `
 <section class="hero" id="top">
   <div class="hero__dots" aria-hidden="true"></div>
+  <div class="deco" aria-hidden="true">
+    <i style="--x:84%;--y:13%;--s:42px;--d:0s;color:var(--pink)">${paw()}</i>
+    <i style="--x:4%;--y:10%;--s:34px;--d:-1.2s">${kibble("#e0a35a")}</i>
+    <i style="--x:93%;--y:4%;--s:40px;--d:-2s">${kibble("#c9803f")}</i>
+    <i style="--x:38%;--y:88%;--s:54px;--d:-.6s;color:var(--mint)">${paw()}</i>
+    <i style="--x:2%;--y:92%;--s:44px;--d:-2.6s"><svg viewBox="0 0 120 120">${star(60, 60, 54, "#ffd84d")}</svg></i>
+    <i style="--x:58%;--y:2%;--s:36px;--d:-1.8s"><svg viewBox="0 0 120 120">${star(60, 60, 54, "#8fc8ff")}</svg></i>
+    <i style="--x:90%;--y:94%;--s:38px;--d:-3s">${kibble("#e0a35a")}</i>
+    <i class="deco__sq" style="--x:66%;--y:91%;--s:120px;--d:-1s">${squiggle("#e0567f")}</i>
+  </div>
   <div class="hero__copy">
     <p class="hero__kicker"><span class="dotlive"></span>ร้านของน้อง ส่งทั่วไทย</p>
     <h1 class="hero__title">
@@ -95,7 +105,7 @@ export const home = () => `
     return `<div class="word word--${i}" style="--c:${c}">
       <h2 class="word__big"><span>${a}</span><em>${b}</em></h2>
       <a class="polaroid" href="#product-${id}" style="--r:${[6, -7, 5][i]}deg" data-cursor="ดูเลย">${tape(["#ffd84d", "#8fc8ff", "#ff8fb8"][i], [-12, 8, -6][i])}<div class="polaroid__img" style="--c:${p.c}">${productArt(p)}</div><p class="hand">${note}</p></a>
-      <div class="word__info"><p class="card__cat">${catTh(p.cat)}</p><h3>${p.name}</h3>${priceHtml(p)}<button class="btn btn--ink btn--sm" data-add="${p.id}"><span>ใส่ตะกร้า</span></button></div>
+      <div class="word__info"><div class="word__bdg">${badges(p)}</div><p class="card__cat">${catTh(p.cat)}</p><h3>${p.name}</h3><p class="word__short">${p.short}</p><ul class="word__hl">${(p.highlights || []).slice(0, 3).map((h) => `<li>${h}</li>`).join("")}</ul>${priceHtml(p)}<div class="word__cta"><button class="btn btn--ink btn--sm" data-add="${p.id}"><span>ใส่ตะกร้า</span></button><a class="word__more" href="#product-${p.id}">ดูรายละเอียด →</a></div><span class="word__paw">${paw()}</span></div>
     </div>`;
   }).join("")}
 </section>
