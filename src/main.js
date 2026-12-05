@@ -15,6 +15,8 @@ import Lenis from "lenis";
 import { PRODUCTS, COUPONS, SHIP, byId, baht, priceOf, totals } from "./data.js";
 import { productArt, dog, cat } from "./toon.js";
 import { home, shop, promo, product, footer, card } from "./views.js";
+import { checkout, orderPage, auth, account, PAY, DELIVERY, STATUS } from "./pages.js";
+import * as store from "./store.js";
 
 gsap.registerPlugin(ScrollTrigger);
 const $ = (s, r = document) => r.querySelector(s);
@@ -151,11 +153,24 @@ cartEl.addEventListener("click", (e) => {
   if (e.target.closest(".citem__img")) openCart(false);
 });
 $("#couponForm").addEventListener("submit", (e) => { e.preventDefault(); applyCoupon($("#couponCode").value); $("#couponCode").value = ""; });
-$("#checkout").addEventListener("click", () => toast(state.items.length ? "นี่คือร้านตัวอย่าง <b>ยังไม่เปิดชำระเงินจริง</b>" : "ตะกร้ายังว่างอยู่"));
+$("#checkout").addEventListener("click", () => { if (!state.items.length) return toast("ตะกร้ายังว่างอยู่"); openCart(false); location.hash = "#checkout"; });
 // delegated: quick-add buttons and coupon buttons anywhere
 document.addEventListener("click", (e) => {
   const add = e.target.closest("[data-add]");
   if (add) { e.preventDefault(); const card = add.closest(".card, .word, .item"); addToCart(add.dataset.add, 0, 0, 1, (card && $(".card__art--a, .polaroid__img, .item__art", card)) || add); }
+  const wb = e.target.closest("[data-wish]");
+  if (wb) {
+    e.preventDefault();
+    const on = store.toggleWish(wb.dataset.wish);
+    $$(`[data-wish="${wb.dataset.wish}"]`).forEach((b) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); });
+    toast(on ? `เก็บ <b>${byId(wb.dataset.wish).name}</b> ในรายการโปรดแล้ว ♥ <a href="#account-wish" style="text-decoration:underline">ดู</a>` : "เอาออกจากรายการโปรดแล้ว");
+    if (!on && current === "account-wish") setTimeout(refresh, 300);
+    return;
+  }
+  if (e.target.closest("[data-opencart]")) { e.preventDefault(); openCart(true); return; }
+  const soc = e.target.closest("[data-social]");
+  if (soc) { e.preventDefault(); toast(`ล็อกอินด้วย <b>${soc.dataset.social}</b> จะเปิดใช้ตอนเชื่อมระบบจริง`); return; }
+  if (e.target.closest("[data-forgot]")) { e.preventDefault(); toast("ตอนเปิดจริง ระบบจะส่งลิงก์ตั้งรหัสใหม่ไปทางอีเมล"); return; }
   const cp = e.target.closest("[data-coupon]");
   if (cp && !cp.closest("#couponChips")) { e.preventDefault(); applyCoupon(cp.dataset.coupon); }
   else if (cp) { e.preventDefault(); applyCoupon(cp.dataset.coupon, true); }
@@ -186,10 +201,26 @@ function reveals() {
 }
 function heroIn(delay = 0) {
   const tl = gsap.timeline({ delay });
-  tl.to($$("[data-hero]", app), { yPercent: 0, rotation: 0, duration: 0.9, stagger: 0.07, ease: "back.out(1.6)" }, 0);
-  if ($(".hero", app)) tl.from(".hero__stage", { scale: 0.6, rotation: -12, opacity: 0, duration: 1, ease: "back.out(1.4)" }, 0.15)
-    .from(".hero__pet", { yPercent: 60, opacity: 0, stagger: 0.12, duration: 0.8, ease: "back.out(1.8)" }, 0.5)
-    .from(".hero__kicker, .hero__lede, .hero__cta, .hero__note", { y: 24, opacity: 0, stagger: 0.08, duration: 0.6, ease: "power3.out" }, 0.3);
+  const heads = $$("[data-hero]", app);
+  if (!$(".hero", app)) { tl.to(heads, { yPercent: 0, rotation: 0, duration: 0.9, stagger: 0.09, ease: "back.out(1.6)" }, 0); return tl; }
+  // home: one beat at a time — copy builds first, then the stage assembles piece by piece
+  const cp = { clearProps: "transform,opacity" };
+  tl.from(".hero__kicker", { scale: 0.4, opacity: 0, duration: 0.5, ease: "back.out(2.2)", ...cp }, 0)
+    .to(heads, { yPercent: 0, rotation: 0, duration: 0.8, stagger: 0.16, ease: "back.out(1.7)" }, 0.15)
+    .to(".hero__thai", { opacity: 1, duration: 0.15 }, 0.15 + 0.16 * (heads.length - 1))
+    .from(".hero__lede", { y: 24, opacity: 0, duration: 0.6, ease: "power3.out", ...cp }, 0.8)
+    .from(".hero__cta .btn", { y: 30, opacity: 0, scale: 0.8, stagger: 0.1, duration: 0.6, ease: "back.out(2)", ...cp }, 0.95)
+    .from(".hero__note", { x: -20, rotation: -8, opacity: 0, duration: 0.6, ease: "back.out(2)", ...cp }, 1.15)
+    .from(".hero__disc", { scale: 0, duration: 0.8, ease: "back.out(1.5)", ...cp }, 0.55)
+    .from(".hero__ring", { opacity: 0, duration: 0.7, clearProps: "opacity" }, 0.9)
+    .from(".hero__prods", { y: -180, opacity: 0, duration: 1, ease: "bounce.out", ...cp }, 0.85)
+    .from(".hero__price", { x: 90, opacity: 0, duration: 0.6, ease: "back.out(1.8)", ...cp }, 1.3)
+    .from(".hero__stk", { scale: 0, rotation: -180, duration: 0.7, ease: "back.out(1.8)", ...cp }, 1.4)
+    .from(".hero__pet--dog", { xPercent: -70, yPercent: 30, opacity: 0, duration: 0.7, ease: "back.out(1.8)", ...cp }, 1.5)
+    .from(".hero__pet--cat", { xPercent: 70, yPercent: 30, opacity: 0, duration: 0.7, ease: "back.out(1.8)", ...cp }, 1.65)
+    .from(".hero__tabs", { yPercent: 80, opacity: 0, duration: 0.6, ease: "back.out(2)", clearProps: "opacity" }, 1.8)
+    .from(".band", { xPercent: -105, duration: 0.9, ease: "power3.out", ...cp }, 1.75)
+    .fromTo(".deco i", { "--k": 0 }, { "--k": 1, duration: 0.5, stagger: { each: 0.07, from: "random" }, ease: "back.out(2.5)" }, 1.9);
   return tl;
 }
 
@@ -432,6 +463,134 @@ function initProduct(p) {
   ScrollTrigger.create({ trigger: "#buy", start: "bottom top+=90", endTrigger: ".related", end: "top bottom", onToggle: (s) => mbar.classList.toggle("on", s.isActive) });
 }
 
+/* =================== CHECKOUT (demo) =================== */
+function formErrors(form, checks) {
+  $$(".fld", form).forEach((f) => f.classList.remove("bad"));
+  $$("[data-err]", form).forEach((e) => (e.textContent = ""));
+  let first = null;
+  for (const [id, ok, msg] of checks) {
+    if (ok) continue;
+    const el = $("#" + id, form), err = $(`[data-err="${id}"]`, form);
+    if (err) err.textContent = msg;
+    if (el && el.closest(".fld")) el.closest(".fld").classList.add("bad");
+    first = first || el;
+  }
+  if (first) { first.focus({ preventScroll: true }); lenis.scrollTo(first, { offset: -160, duration: 0.8 }); gsap.fromTo(form, { x: -8 }, { x: 0, duration: 0.5, ease: "elastic.out(1,.3)" }); }
+  return !first;
+}
+// clear a field's error as soon as the person fixes it
+document.addEventListener("input", (e) => { const f = e.target.closest(".fld.bad"); if (f) { f.classList.remove("bad"); const er = $("[data-err]", f); if (er) er.textContent = ""; } });
+document.addEventListener("change", (e) => { if (e.target.id === "agree") { const er = $('[data-err="agree"]', app); if (er) er.textContent = ""; } });
+function initCheckout() {
+  const form = $("#coForm"); if (!form) return;
+  const val = (id) => (($("#" + id, form) || {}).value || "").trim();
+  const NOTE = {
+    qr: "กดยืนยันแล้วจะแสดง QR พร้อมเพย์ให้สแกนจ่าย (ในโหมดทดลองเป็นภาพตัวอย่าง)",
+    card: "ตอนเปิดร้านจริงจะเชื่อมระบบรับบัตร เช่น Omise หรือ Stripe หน้านี้จึง <b>ไม่ขอเลขบัตร</b>",
+    bank: "กดยืนยันแล้วจะแสดงเลขบัญชี โอนแล้วแนบสลิปได้ในบัญชีของฉัน",
+    cod: "จ่ายเงินสดกับพนักงานส่งของ มีค่าบริการ ฿20",
+  };
+  const calc = () => {
+    const T = totals(state.items, state.code);
+    const d = DELIVERY.find((x) => x.id === (form.deliv.value || "std")), p = PAY.find((x) => x.id === (form.pay.value || "qr"));
+    const extra = (d.add || 0) + (p.add || 0);
+    const label = [d.add ? d.name : "", p.add ? "เก็บเงินปลายทาง" : ""].filter(Boolean).join(" + ");
+    return { T, extra, label, d, p };
+  };
+  const upd = () => {
+    const { T, extra, label, p } = calc();
+    $("#payNote").innerHTML = NOTE[p.id] || "";
+    const sum = $("#coSum").innerHTML.replace(/<dt class="tot">[\s\S]*$/, "");
+    const row = (k, v, c = "") => `<dt class="${c}">${k}</dt><dd class="${c}">${v}</dd>`;
+    $("#coSum").innerHTML = sum.replace(/<dt class="xtra">[\s\S]*?<\/dd>/, "") + (extra ? row(label, "+" + baht(extra), "xtra") : "") + row("ยอดชำระ", baht(T.total + extra), "tot");
+    $("#coTotal").textContent = baht(T.total + extra);
+  };
+  form.addEventListener("change", upd); upd();
+  const zip = $("#zip", form); zip.addEventListener("input", () => (zip.value = zip.value.replace(/\D/g, "").slice(0, 5)));
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const user = store.currentUser();
+    const ok = formErrors(form, [
+      ["name", val("name").length >= 2, "กรอกชื่อผู้รับด้วยนะ"],
+      ["phone", store.phoneOk(val("phone")), "เบอร์โทร 9–10 หลัก ขึ้นต้นด้วย 0"],
+      ["email", user || !val("email") || store.emailOk(val("email")), "อีเมลไม่ถูกต้อง"],
+      ["addr", val("addr").length >= 8, "กรอกที่อยู่ให้ครบ เพื่อให้ไปส่งถูกบ้าน"],
+      ["zip", /^\d{5}$/.test(val("zip")), "รหัสไปรษณีย์ 5 หลัก"],
+      ["agree", $("#agree", form).checked, "ติ๊กยอมรับเงื่อนไขก่อนนะ"],
+    ]);
+    if (!ok) return;
+    const { T, extra, label, d, p } = calc();
+    const addr = { name: val("name"), phone: val("phone"), addr: val("addr"), prov: $("#prov", form).value, zip: val("zip") };
+    if (user && $("#saveAddr", form) && $("#saveAddr", form).checked) store.updateUser({ address: addr });
+    const order = store.placeOrder({ items: state.items.map((i) => ({ ...i })), T: { ...T, code: state.code }, code: state.code, total: T.total + extra, extra, extraLabel: label, addr, deliv: d.id, pay: p.id, note: val("note"), email: user ? user.email : val("email") });
+    state = { items: [], code: "" }; save(); renderCart();
+    location.hash = "#order-" + order.id;
+  });
+}
+function initOrder(id) {
+  const burst = $$(".ok__burst i", app);
+  if (burst.length && !reduce) burst.forEach((el, i) => {
+    const a = (i / burst.length) * Math.PI * 2, r = 160 + Math.random() * 260;
+    gsap.fromTo(el, { x: 0, y: 0, opacity: 1, scale: 0.4, rotation: 0 }, { x: Math.cos(a) * r * 1.6, y: Math.sin(a) * r * 0.7, scale: 1, rotation: Math.random() * 360 - 180, opacity: 0, duration: 1.6, delay: 0.5, ease: "power3.out" });
+  });
+  const paid = $("#mockPaid"), next = $("#mockNext");
+  if (paid) paid.addEventListener("click", () => { store.setOrderStatus(id, "paid"); toast("ได้รับชำระเงินแล้ว (จำลอง) 🎉"); refresh(); });
+  if (next) next.addEventListener("click", () => {
+    const o = store.orderById(id), i = STATUS.findIndex((s) => s.id === o.status);
+    store.setOrderStatus(id, STATUS[Math.min(STATUS.length - 1, i + 1)].id); refresh();
+  });
+}
+
+/* =================== LOGIN / SIGNUP (demo) =================== */
+function initAuth() {
+  const form = $("#authForm"); if (!form) return;
+  const up = form.dataset.mode === "signup", next = form.dataset.next;
+  const val = (id) => (($("#" + id, form) || {}).value || "").trim();
+  $("[data-eye]", form).addEventListener("click", (e) => { const i = $("#pw", form); i.type = i.type === "password" ? "text" : "password"; e.currentTarget.textContent = i.type === "password" ? "👁" : "🙈"; });
+  if (up) $("#pw", form).addEventListener("input", (e) => {
+    const v = e.target.value; let sc = 0;
+    if (v.length >= 8) sc++; if (/\d/.test(v)) sc++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) sc++; if (/[^A-Za-z0-9]/.test(v)) sc++;
+    $("#pwBar").style.width = [8, 30, 55, 80, 100][sc] + "%";
+    $("#pwBar").style.background = ["#e0567f", "#e0567f", "#ffb36b", "#7fd8b4", "#3fbf8a"][sc];
+    $("#pwTip").textContent = ["อย่างน้อย 8 ตัว", "ยังสั้นไปนิด", "พอใช้ ลองเติมตัวเลขหรือตัวพิมพ์ใหญ่", "ดีมาก!", "แข็งแรงสุดๆ 💪"][sc];
+  });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const checks = up ? [
+      ["name", val("name").length >= 2, "กรอกชื่อด้วยนะ"],
+      ["email", store.emailOk(val("email")), "อีเมลไม่ถูกต้อง"],
+      ["phone", store.phoneOk(val("phone")), "เบอร์โทร 9–10 หลัก ขึ้นต้นด้วย 0"],
+      ["pw", $("#pw", form).value.length >= 8, "รหัสผ่านอย่างน้อย 8 ตัว"],
+      ["agree", $("#agree", form).checked, "ติ๊กยอมรับเงื่อนไขก่อนนะ"],
+    ] : [
+      ["email", store.emailOk(val("email")), "อีเมลไม่ถูกต้อง"],
+      ["pw", $("#pw", form).value.length > 0, "กรอกรหัสผ่านด้วยนะ"],
+    ];
+    if (!formErrors(form, checks)) return;
+    const btn = $("button[type=submit]", form); btn.disabled = true;
+    const res = up ? await store.signup({ name: val("name"), email: val("email"), phone: val("phone"), pw: $("#pw", form).value }) : await store.login({ email: val("email"), pw: $("#pw", form).value });
+    btn.disabled = false;
+    if (res.error) { formErrors(form, [["email", false, res.error]]); return; }
+    if (up) { applyCoupon("HELLOPET", true); toast(`ยินดีต้อนรับ <b>${res.user.name}</b>! ใส่โค้ด HELLOPET ในตะกร้าให้แล้ว 🎁`); }
+    else toast(`สวัสดีอีกครั้ง <b>${res.user.name}</b> 👋`);
+    location.hash = "#" + (next || "account");
+  });
+}
+
+/* =================== ACCOUNT (demo) =================== */
+function initAccount() {
+  const lo = $("#logout");
+  if (lo) lo.addEventListener("click", () => { store.logout(); toast("ออกจากระบบแล้ว แล้วเจอกันนะ 👋"); refresh(); });
+  const af = $("#addrForm");
+  if (af) af.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = (id) => $("#" + id, af).value.trim();
+    store.updateUser({ address: { name: v("name"), phone: v("phone"), addr: v("addr"), prov: v("prov"), zip: v("zip") } });
+    toast("บันทึกที่อยู่แล้ว ✓");
+  });
+  gsap.from(".orow, .acct__stats div", { y: 30, opacity: 0, stagger: 0.06, duration: 0.6, ease: "back.out(1.6)", delay: 0.3, clearProps: "transform,opacity" });
+}
+
 /* =================== router + transitions =================== */
 function parse(hash = location.hash) {
   const h = hash.replace(/^#/, "");
@@ -440,6 +599,12 @@ function parse(hash = location.hash) {
   if (h === "promo") return { name: "promo", key: "promo" };
   const sc = h.match(/^shop-([a-z]+)$/);
   if (sc) return { name: "shop", key: "shop-" + sc[1], cat: sc[1] };
+  const [base, q = ""] = h.split("?");
+  if (base === "checkout") return { name: "checkout", key: "checkout" };
+  if (base === "login" || base === "signup") return { name: "auth", key: base + "?" + q, mode: base, next: q };
+  if (base === "account" || base === "account-wish" || base === "account-addr") return { name: "account", key: base, tab: base === "account" ? "orders" : base.slice(8) };
+  const om = base.match(/^order-([A-Z0-9-]+)$/);
+  if (om) return { name: "order", key: "order-" + om[1], id: om[1] };
   const m = h.match(/^product-([a-z-]+)$/);
   if (m) { const p = byId(m[1]); return p ? { name: "product", key: "product-" + p.id, p } : { name: "shop", key: "shop", cat: "all" }; }
   return null;
@@ -449,18 +614,32 @@ function render(r) {
   ctx && ctx.revert();
   disposers.splice(0).forEach((f) => f && f());
   updShipHint = () => {};
-  const html = r.name === "product" ? product(r.p) : r.name === "shop" ? shop(r.cat) : r.name === "promo" ? promo() : home();
+  const user = store.currentUser();
+  const html = r.name === "product" ? product(r.p) : r.name === "shop" ? shop(r.cat) : r.name === "promo" ? promo()
+    : r.name === "checkout" ? checkout(state.items, totals(state.items, state.code), state.code, user)
+    : r.name === "order" ? orderPage(store.orderById(r.id))
+    : r.name === "auth" ? auth(r.mode, r.next)
+    : r.name === "account" ? account(user, store.myOrders(), store.wishlist(), r.tab)
+    : home();
+  $("#acctBtn").classList.toggle("in", !!user);
+  $("#acctBtn").setAttribute("aria-label", user ? `บัญชีของ ${user.name}` : "เข้าสู่ระบบ / บัญชีของฉัน");
   app.innerHTML = html + footer();
   current = r.key;
   $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === r.name));
-  document.title = r.name === "product" ? `${r.p.name} | AllAboutPet` : r.name === "shop" ? "ร้านค้า | AllAboutPet" : r.name === "promo" ? "โปรโมชัน | AllAboutPet" : "AllAboutPet | ทุกอย่างเพื่อน้อง";
+  const TT = { shop: "ร้านค้า", promo: "โปรโมชัน", checkout: "ชำระเงิน", order: "ออเดอร์ของฉัน", auth: r.mode === "signup" ? "สมัครสมาชิก" : "เข้าสู่ระบบ", account: "บัญชีของฉัน" };
+  document.title = r.name === "product" ? `${r.p.name} | AllAboutPet` : TT[r.name] ? `${TT[r.name]} | AllAboutPet` : "AllAboutPet | ทุกอย่างเพื่อน้อง";
   lenis.scrollTo(0, { immediate: true, force: true });
   document.body.classList.remove("hide-head");
   ctx = gsap.context(() => {
     gsap.set($$("[data-hero]", app), { yPercent: 110, rotation: 6 });
+    gsap.set($$(".hero__thai", app), { opacity: 0 });
     if (r.name === "home") initHome();
     if (r.name === "shop") initShop(r.cat);
     if (r.name === "product") initProduct(r.p);
+    if (r.name === "checkout") initCheckout();
+    if (r.name === "order") initOrder(r.id);
+    if (r.name === "auth") initAuth();
+    if (r.name === "account") initAccount();
     reveals();
   }, app);
   disposers.push(footBalls());
@@ -483,6 +662,7 @@ async function go(r) {
   app.focus({ preventScroll: true });
 }
 addEventListener("hashchange", () => { const r = parse(); if (r && r.key !== current) go(r); });
+function refresh() { const y = lenis.scroll; render(parse() || parse("#home")); heroIn(0); lenis.scrollTo(y, { immediate: true, force: true }); }
 document.addEventListener("click", (e) => {
   const a = e.target.closest('a[href^="#"]'); if (!a || a.closest(".foot__balls")) return;
   const r = parse(a.getAttribute("href"));
@@ -503,7 +683,7 @@ addEventListener("load", () => ScrollTrigger.refresh());
     document.fonts ? document.fonts.ready : null,
   ]);
   ScrollTrigger.refresh();
-  heroIn(0.25);
+  heroIn(0.45);
   await gsap.to(L, { yPercent: -100, duration: 0.7, ease: "power3.inOut", delay: 0.1 });
   L.remove(); lenis.start();
 })();

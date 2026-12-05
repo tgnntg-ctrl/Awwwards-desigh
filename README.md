@@ -48,6 +48,13 @@ Backgrounds are static CSS: there is no WebGL and no animated canvas, so scrolli
   - Related products
   - Sticky buy bar on phones
 
+- `#checkout`: checkout with address, delivery (standard or express) and payment (PromptPay QR, card, bank transfer, cash on delivery), field validation and an order summary
+- `#order-<id>`: order result with a sample QR, status tracker and "simulate next status" buttons
+- `#login`, `#signup`: password show/hide, strength meter, new members get the HELLOPET coupon
+- `#account`, `#account-wish`, `#account-addr`: orders, wishlist (♥ on every product) and saved address
+
+> **Demo mode:** accounts, orders and the wishlist live only in this browser's localStorage (`src/store.js`), passwords are stored as SHA-256 hashes, no money is charged, and the QR is a sample that cannot be paid. For the real shop, swap the functions in `src/store.js` for API calls.
+
 ## Promotions (all sample data in `src/data.js`)
 - `off`: percent off every size of a product
 - `flash: true`: part of the flash sale, which resets at midnight
@@ -65,6 +72,21 @@ npm run dev
 npm run build   # dist/
 ```
 
+## Deploying to Vercel
+1. Push this repo to GitHub, then in Vercel choose **Add New → Project** and pick the repo.
+2. Vercel detects Vite automatically: build command `npm run build`, output folder `dist`. `vercel.json` already sets this up.
+3. Pages use `#hash` routes, so no extra rewrites are needed.
+
+## Before opening for real (suggested)
+- Backend for accounts, orders and stock, e.g. Supabase or Firebase, plus email login and LINE login
+- Real payments: Omise, 2C2P or Stripe (PromptPay + cards), with a webhook that marks orders paid
+- Admin pages for products, orders, coupons and stock
+- Notify the shop and customers when an order is placed or ships (LINE OA / email), with tracking numbers
+- Reviews only from real buyers
+- Membership points, food subscription (auto-reorder), pet profiles with age-based food suggestions
+- PDPA: cookie notice, privacy policy, terms
+- SEO: move from #hash to real paths, per-page meta and sitemap, analytics (GA4 / Meta Pixel)
+
 ## Files
 | What | File |
 |---|---|
@@ -72,4 +94,6 @@ npm run build   # dist/
 | Page copy and layout | `src/views.js` |
 | Product art, pets, ingredients (SVG) | `src/toon.js` |
 | Colors and fonts | `:root` in `src/style.css` |
+| Checkout, order, login/signup and account pages | `src/pages.js` |
+| Demo data store (accounts, orders, wishlist) | `src/store.js` |
 | Animations, cart, footer physics, page switching | `src/main.js` |

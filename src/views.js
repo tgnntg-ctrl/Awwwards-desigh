@@ -1,4 +1,5 @@
 import { PRODUCTS, CATS, COUPONS, SHIP, byId, baht, priceOf } from "./data.js";
+import { inWish } from "./store.js";
 import { productArt, dog, cat, INGS, bowl, kibble, paw, squiggle, sticker, tape, star } from "./toon.js";
 
 const catTh = (c) => (CATS.find((x) => x.id === c) || {}).th || "";
@@ -14,8 +15,11 @@ export const priceHtml = (p, s = 0, cls = "price") => {
   return `<span class="${cls}"><b>${p.sizes.length > 1 && cls === "price" ? `<small>เริ่ม</small> ` : ""}${baht(now)}</b>${now < was ? `<s>${baht(was)}</s>` : ""}</span>`;
 };
 
+export const heart = (p, cls = "") => `<button class="heart ${cls}${inWish(p.id) ? " on" : ""}" data-wish="${p.id}" aria-pressed="${inWish(p.id)}" aria-label="เพิ่ม ${p.name} ในรายการโปรด"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></button>`;
+
 export const card = (p) => `
 <article class="card" style="--c:${p.c};--c2:${p.c2}">
+  ${heart(p)}
   <a class="card__media" href="#product-${p.id}" data-cursor="ดูเลย" aria-label="${p.name}">
     <div class="card__bdgs">${badges(p)}</div>
     <div class="card__art card__art--a">${productArt(p)}</div>
@@ -74,7 +78,7 @@ export const home = () => `
   <div class="hero__stage" id="heroStage">
     <div class="hero__disc" id="heroDisc"></div>
     <div class="hero__ring" aria-hidden="true">${[..."FRESH • TASTY • HAPPY PETS • ส่งไว • "].map((c, i, a) => `<span style="--i:${i};--n:${a.length}">${c}</span>`).join("")}</div>
-    ${HERO.map((p, i) => `<a class="hero__prod${i ? "" : " on"}" href="#product-${p.id}" data-i="${i}" data-cursor="ดูเลย">${productArt(p)}</a>`).join("")}
+    <div class="hero__prods">${HERO.map((p, i) => `<a class="hero__prod${i ? "" : " on"}" href="#product-${p.id}" data-i="${i}" data-cursor="ดูเลย">${productArt(p)}</a>`).join("")}</div>
     <div class="hero__pet hero__pet--dog">${dog()}</div>
     <div class="hero__pet hero__pet--cat">${cat()}</div>
     <div class="hero__price">${HERO.map((p, i) => `<div class="hp${i ? "" : " on"}" data-i="${i}"><p>${p.name}</p>${priceHtml(p, 0, "price price--lg")}</div>`).join("")}</div>
@@ -271,6 +275,7 @@ export const product = (p) => {
       <div class="opt"><p class="opt__t">${p.cat === "toy" ? "สี" : p.cat === "care" ? "กลิ่น" : "รสชาติ"}</p><div class="pills" data-opt="flavor">${p.flavors.map((f, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${f}</button>`).join("")}</div></div>
       <div class="buy" id="buy">
         <div class="qty"><button id="qMinus" aria-label="ลดจำนวน">−</button><output id="qVal">1</output><button id="qPlus" aria-label="เพิ่มจำนวน">+</button></div>
+        ${heart(p, "heart--lg")}
         <button class="btn btn--pink btn--grow" id="addCart" data-magnetic><span>ใส่ตะกร้า · <b id="pdTotal">${baht(priceOf(p))}</b></span></button>
       </div>
       <button class="btn btn--ink btn--block" id="buyNow"><span>ซื้อเลย</span></button>
@@ -309,7 +314,7 @@ const BALLS = [
 export const footer = () => `
 <footer class="foot" id="foot">
   <nav class="foot__nav" aria-label="ลิงก์ท้ายเว็บ"><ul>
-    ${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["น้องหมา", "#shop-dog"], ["น้องแมว", "#shop-cat"]].map(([t, h]) => `<li><a class="foot__link" href="${h}"><i class="foot__dot"></i><span class="foot__label">${rollChars(t)}</span></a></li>`).join("")}
+    ${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["น้องหมา", "#shop-dog"], ["บัญชีของฉัน", "#account"]].map(([t, h]) => `<li><a class="foot__link" href="${h}"><i class="foot__dot"></i><span class="foot__label">${rollChars(t)}</span></a></li>`).join("")}
   </ul></nav>
   <div class="foot__bottom" id="footBottom">
     <div class="foot__mark">${paw()}</div>
