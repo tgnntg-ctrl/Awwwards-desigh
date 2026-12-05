@@ -284,7 +284,7 @@ menu.addEventListener("click", (e) => { if (e.target.closest("a") && !(circ && !
 const disposers = [];
 function reveals() {
   const els = $$(".head, .card, .deal, .cat, .set, .snap, .coupon, .acc details, .news__box, .polaroid, .word__info, .terms, .pair__item", app)
-    .filter((e) => !e.closest(".build, .pd__info, .finder__grid"));
+    .filter((e) => !e.closest(".build, .pd__info, .ps-hero, .finder__grid"));
   gsap.set(els, { opacity: 0, y: 50 });
   ScrollTrigger.batch(els, {
     start: "top 90%", once: true,
@@ -548,7 +548,7 @@ function initStory() {
   gsap.from(".ps-plate__stk", { scale: 0, rotation: -40, stagger: 0.15, duration: 0.7, ease: "back.out(2)", scrollTrigger: { trigger: ".ps-plate", start: "top 70%" } });
   $$("[data-count]", ps).forEach((b) => { const o = { v: 0 }, t = +b.dataset.count; gsap.to(o, { v: t, duration: 1.2, ease: "power2.out", scrollTrigger: { trigger: b, start: "top 85%" }, onUpdate: () => { b.textContent = Math.round(o.v) + "%"; } }); });
   gsap.fromTo(".ps-ground span", { y: 30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.1, duration: 0.6, ease: "back.out(2)", scrollTrigger: { trigger: ".ps-ground", start: "top 92%" } });
-  gsap.to(".ps-hero__art svg", { yPercent: -8, ease: "none", scrollTrigger: { trigger: ".ps-hero", start: "top bottom", end: "bottom top", scrub: true } });
+  gsap.to(".ps-hero__shelf", { yPercent: 12, ease: "none", scrollTrigger: { trigger: ".ps-hero", start: "top bottom", end: "bottom top", scrub: true } });
 }
 
 /* =================== SHOP =================== */
@@ -609,21 +609,10 @@ function initProduct(p) {
       toast("ขอบคุณสำหรับรีวิว ♥"); refresh();
     });
   }
-  const main = $("#pdMain"), slides = $$(".pd__slide", main), thumbs = $$(".pd__thumb", app);
+  const main = $("#psArt", app), slides = $$(".ps-view", main), tabs = $$(".ps-views button", main);
   let v = 0;
-  const go = (n) => { v = (n + 3) % 3; slides.forEach((s, i) => s.classList.toggle("on", i === v)); thumbs.forEach((t, i) => { t.classList.toggle("on", i === v); t.setAttribute("aria-selected", i === v); }); main.classList.remove("zoom"); };
-  thumbs.forEach((t, i) => t.addEventListener("click", () => go(i)));
-  $$(".pd__arrows button", main).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); go(v + +b.dataset.step); }));
-  if (fine) {
-    main.addEventListener("pointerenter", () => main.classList.add("zoom"));
-    main.addEventListener("pointerleave", () => main.classList.remove("zoom"));
-    main.addEventListener("pointermove", (e) => {
-      if (e.target.closest(".pd__arrows")) { main.classList.remove("zoom"); return; }
-      main.classList.add("zoom");
-      const z = $(".pd__slide.on .pd__zoom", main), r = main.getBoundingClientRect();
-      z.style.transformOrigin = `${((e.clientX - r.left - z.offsetLeft) / z.offsetWidth) * 100}% ${((e.clientY - r.top - z.offsetTop) / z.offsetHeight) * 100}%`;
-    });
-  } else main.addEventListener("click", (e) => { if (!e.target.closest(".pd__arrows")) main.classList.toggle("zoom"); });
+  const go = (n) => { v = (n + 3) % 3; slides.forEach((s, i) => s.classList.toggle("on", i === v)); tabs.forEach((t, i) => { t.classList.toggle("on", i === v); t.setAttribute("aria-selected", i === v); }); };
+  tabs.forEach((t, i) => t.addEventListener("click", () => go(i)));
   let sx = null;
   main.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
   main.addEventListener("touchend", (e) => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) go(v + (dx < 0 ? 1 : -1)); sx = null; });
@@ -653,7 +642,7 @@ function initProduct(p) {
   }));
   $("#qMinus").addEventListener("click", () => { sel.q = Math.max(1, sel.q - 1); upd(); });
   $("#qPlus").addEventListener("click", () => { sel.q = Math.min(30, sel.q + 1); upd(); });
-  const art = () => $(".pd__slide.on .pd__zoom", main);
+  const art = () => $(".ps-view.on", main);
   $("#addCart").addEventListener("click", () => addToCart(p.id, sel.s, sel.f, sel.q, art()));
   $("#mbarAdd").addEventListener("click", () => addToCart(p.id, sel.s, sel.f, sel.q, art()));
   $("#buyNow").addEventListener("click", () => { addToCart(p.id, sel.s, sel.f, sel.q); openCart(true); });
@@ -672,8 +661,10 @@ function initProduct(p) {
     const bs = $$(".bar i b", d); if (d.open && bs.length) gsap.fromTo(bs, { scaleX: 0 }, { scaleX: 1, duration: 0.9, stagger: 0.08, ease: "back.out(1.4)" });
     ScrollTrigger.refresh();
   }));
-  gsap.from(".pd__info > *:not(.pd__name)", { y: 26, opacity: 0, duration: 0.6, stagger: 0.04, ease: "power3.out", delay: 0.3, clearProps: "transform,opacity" });
-  gsap.from(".pd__main", { scale: 0.85, rotation: -4, opacity: 0, duration: 0.9, ease: "back.out(1.5)", delay: 0.15, clearProps: "transform,opacity" });
+  if (!reduce) {
+    gsap.from(".ps-hero__txt > *:not(.ps-hero__en)", { y: 26, opacity: 0, duration: 0.6, stagger: 0.04, ease: "power3.out", delay: 0.3, clearProps: "transform,opacity" });
+    gsap.from(".ps-hero__art", { scale: 0.85, rotation: -4, opacity: 0, duration: 0.9, ease: "back.out(1.5)", delay: 0.15, clearProps: "transform,opacity" });
+  }
   const mbar = $("#mbar");
   ScrollTrigger.create({ trigger: "#buy", start: "bottom top+=90", endTrigger: $("#psBuy") ? "#psBuy" : ".related", end: "top bottom", onToggle: (s) => mbar.classList.toggle("on", s.isActive) });
 }

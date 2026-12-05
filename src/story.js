@@ -19,7 +19,7 @@ const forWho = (p) => {
   return { kind, age, en: p.pets.length > 1 ? "Dogs & Cats" : p.pets[0] === "cat" ? "Cats" : "Dogs" };
 };
 
-export function story(p) {
+export function story(p, top = "") {
   const food = !!p.nutrition;
   const who = forWho(p);
   const keys = [...new Set(p.ingredients.map(ingKey).filter(Boolean))];
@@ -34,15 +34,7 @@ export function story(p) {
 
   return `
 <section class="ps" id="story" style="--c:${p.c};--c2:${p.c2}">
-  <div class="ps-hero">
-    <div class="ps-hero__art" data-rv><span class="ps-hero__shelf"></span>${productArt(p, "front")}</div>
-    <div class="ps-hero__txt" data-rv>
-      <p class="ps-hero__en">${p.name}</p>
-      <p class="ps-hero__sub">${p.th}</p>
-      <p class="ps-ribbon"><span>${p.highlights[0]}</span></p>
-      <p class="ps-hero__short">${p.short}</p>
-    </div>
-  </div>
+${top}
 
   <div class="ps-for" data-rv>
     <span class="ps-for__pet">${p.pets[0] === "cat" && p.pets.length === 1 ? cat() : dog()}</span>

@@ -306,48 +306,39 @@ export const product = (p) => {
   const rel = PRODUCTS.filter((x) => x.id !== p.id).sort((a, b) => (b.cat === p.cat) - (a.cat === p.cat)).slice(0, 4);
   const pair = (p.bundle ? p.bundle.map(byId) : PRODUCTS.filter((x) => x.id !== p.id && !x.bundle && (x.cat === p.cat || x.cat === "treat" || x.cat === "toy"))).slice(0, p.bundle ? 3 : 2);
   const views = [["front", "ด้านหน้า"], ["back", "ด้านหลัง"], ["life", "กับน้อง"]];
-  return `
-<section class="pd" style="--c:${p.c};--c2:${p.c2}">
-  <nav class="crumb"><a href="#home">หน้าแรก</a><span>/</span><a href="#shop">ร้านค้า</a><span>/</span><a href="#shop-${p.cat}">${catTh(p.cat)}</a><span>/</span>${p.name}</nav>
-  <div class="pd__grid">
-    <div class="pd__gallery">
-      <div class="pd__main" id="pdMain" data-cursor="ซูม">
-        <div class="pd__bdgs">${badges(p)}</div>
-        ${views.map(([v], i) => `<div class="pd__slide${i ? "" : " on"}" data-v="${i}"><div class="pd__zoom">${productArt(p, v)}</div></div>`).join("")}
-        <div class="pd__arrows"><button data-step="-1" aria-label="รูปก่อนหน้า">←</button><button data-step="1" aria-label="รูปถัดไป">→</button></div>
-      </div>
-      <div class="pd__thumbs" role="tablist" aria-label="มุมมองสินค้า">${views.map(([v, t], i) => `<button class="pd__thumb${i ? "" : " on"}" data-v="${i}" role="tab" aria-selected="${!i}">${productArt(p, v)}<span>${t}</span></button>`).join("")}</div>
+  const rv = [...myReviews(p.id), ...sampleReviews(p)];
+  const top = `
+  <div class="ps-hero ps-hero--buy">
+    <nav class="crumb ps-crumb"><a href="#home">หน้าแรก</a><span>/</span><a href="#shop">ร้านค้า</a><span>/</span><a href="#shop-${p.cat}">${catTh(p.cat)}</a><span>/</span>${p.name}</nav>
+    <div class="ps-hero__art" id="psArt">
+      <span class="ps-hero__shelf"></span>
+      <div class="ps-hero__bdgs">${badges(p)}</div>
+      ${views.map(([v], i) => `<div class="ps-view${i ? "" : " on"}" data-v="${i}">${productArt(p, v)}</div>`).join("")}
+      <div class="ps-views" role="tablist" aria-label="มุมมองสินค้า">${views.map(([, t], i) => `<button class="${i ? "" : "on"}" data-v="${i}" role="tab" aria-selected="${!i}">${t}</button>`).join("")}</div>
     </div>
-    <div class="pd__info">
-      <p class="card__cat">${catTh(p.cat)}</p>
-      <h1 class="pd__name"><span data-hero>${p.name}</span></h1>
-      <p class="pd__th">${p.th}</p>
-      <a class="pd__rate" href="#reviews">${stars(ratingOf([...myReviews(p.id), ...sampleReviews(p)]))}<span>${ratingOf([...myReviews(p.id), ...sampleReviews(p)]).toFixed(1)} · ${myReviews(p.id).length + sampleReviews(p).length} รีวิว <small>(มีรีวิวตัวอย่าง)</small></span></a>
+    <div class="ps-hero__txt">
+      <p class="ps-hero__cat">${catTh(p.cat)}</p>
+      <h1 class="ps-hero__en"><span data-hero>${p.name}</span></h1>
+      <p class="ps-hero__sub">${p.th}</p>
+      <a class="pd__rate" href="#reviews">${stars(ratingOf(rv))}<span>${ratingOf(rv).toFixed(1)} · ${rv.length} รีวิว <small>(มีรีวิวตัวอย่าง)</small></span></a>
       <div class="pd__price"><b id="pdPrice">${baht(priceOf(p))}</b><s id="pdWas"${p.off ? "" : " hidden"}>${baht(p.sizes[0].p)}</s><span class="save" id="pdSave"${p.off ? "" : " hidden"}>ประหยัด ${baht(p.sizes[0].p - priceOf(p))}</span></div>
-      ${p.flash ? `<div class="pd__flash"><span>⚡ แฟลชเซล หมดเขตใน ${cd(false)}</span><div class="stock"><i style="--v:${p.sold}%"></i><span>ขายแล้ว ${p.sold}%</span></div></div>` : ""}
-      ${p.deal === "b2g1" ? `<div class="pd__deal">🐟 <b>ซื้อ 2 แถม 1</b> ใส่ 3 ชิ้น (คละรสได้) ลดชิ้นที่ถูกสุดให้อัตโนมัติ</div>` : ""}
-      <p class="pd__short">${p.short}</p>
+      ${p.flash ? `<p class="ps-tag ps-tag--flash">⚡ แฟลชเซล หมดใน ${cd(false)} · ขายแล้ว ${p.sold}%</p>` : ""}
+      ${p.deal === "b2g1" ? `<p class="ps-tag ps-tag--deal">🐟 <b>ซื้อ 2 แถม 1</b> คละรสได้ ลดชิ้นถูกสุดให้อัตโนมัติ</p>` : ""}
       ${stockNote(p, notifyFor(p.id))}
-      <div class="opt"><p class="opt__t">${p.bundle ? "แบบ" : "ขนาด"}</p><div class="pills" data-opt="size">${p.sizes.map((s, i) => `<button class="pill2${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}"><b>${s.s}</b><span>${baht(priceOf(p, i))}</span></button>`).join("")}</div></div>
-      <div class="opt"><p class="opt__t">${p.cat === "toy" ? "สี" : p.cat === "care" ? "กลิ่น" : "รสชาติ"}</p><div class="pills" data-opt="flavor">${p.flavors.map((f, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${f}</button>`).join("")}</div></div>
+      <div class="ps-opt"><span>${p.bundle ? "แบบ" : "ขนาด"}</span><div class="pills" data-opt="size">${p.sizes.map((s, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${s.s}</button>`).join("")}</div></div>
+      <div class="ps-opt"><span>${p.cat === "toy" ? "สี" : p.cat === "care" ? "กลิ่น" : "รสชาติ"}</span><div class="pills" data-opt="flavor">${p.flavors.map((f, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${f}</button>`).join("")}</div></div>
       <div class="buy" id="buy">
         <div class="qty"><button id="qMinus" aria-label="ลดจำนวน">−</button><output id="qVal">1</output><button id="qPlus" aria-label="เพิ่มจำนวน">+</button></div>
+        <button class="btn btn--pink btn--grow" id="addCart" data-magnetic${p.stock === 0 ? " disabled" : ""}><span>${p.stock === 0 ? "สินค้าหมดชั่วคราว" : `ใส่ตะกร้า<em class="pd__tot"> · <b id="pdTotal">${baht(priceOf(p))}</b></em>`}</span></button>
         ${heart(p, "heart--lg")}
-        <button class="btn btn--pink btn--grow" id="addCart" data-magnetic${p.stock === 0 ? " disabled" : ""}><span>${p.stock === 0 ? "สินค้าหมดชั่วคราว" : `ใส่ตะกร้า · <b id="pdTotal">${baht(priceOf(p))}</b>`}</span></button>
       </div>
       <button class="btn btn--ink btn--block" id="buyNow"${p.stock === 0 ? " disabled" : ""}><span>ซื้อเลย</span></button>
-      ${cmpBtn(p, inCompare(p.id), "cmpb--pd")}
-      <div class="pd__ship" id="pdShip"></div>
-      <div class="pd__coupons">${COUPONS.slice(0, 2).map((c) => `<button class="pchip pchip--sm" data-coupon="${c.code}" style="--c:${c.c}"><b>${c.code}</b><span>${c.th}</span></button>`).join("")}</div>
-      <ul class="pd__hl">${p.highlights.map((h) => `<li>${h}</li>`).join("")}</ul>
-      <a class="pd__more" href="#story" data-to-story><span>${p.bundle ? "ดูของในเซ็ต" : p.nutrition ? "ส่วนผสม · โภชนาการ · วิธีให้" : "รายละเอียดและวิธีใช้"}</span><i>↓</i></a>
-      <div class="acc">
-        <details><summary>การจัดส่ง & คืนสินค้า</summary><div class="acc__b"><p>กรุงเทพฯ 1 วัน ต่างจังหวัด 2–3 วัน ส่งฟรีเมื่อครบ ${baht(SHIP.free)} เปลี่ยนได้ใน 7 วันถ้ายังไม่เปิดใช้ (ข้อมูลตัวอย่าง)</p></div></details>
-      </div>
+      <p class="ps-meta"><span id="pdShip"></span>${cmpBtn(p, inCompare(p.id), "cmpb--pd")}</p>
+      <a class="ps-down" href="#story" data-to-story>${p.bundle ? "ดูของในเซ็ต" : p.nutrition ? "ส่วนผสม · โภชนาการ · วิธีให้" : "รายละเอียดและวิธีใช้"} <i>↓</i></a>
     </div>
-  </div>
-</section>
-${story(p)}
+  </div>`;
+  return `
+${story(p, top)}
 ${reviewsBlock(p, myReviews(p.id), hasBought(p.id))}
 ${pair.length ? `<section class="pair">
   <div class="head"><p class="kick">${p.bundle ? "ในเซ็ตนี้" : "ซื้อคู่กัน"}</p><h2 class="h2">${p.bundle ? `ซื้อแยก<span class="hl">ก็ได้</span>` : `น้องชอบ<span class="hl">คู่กัน</span>`}</h2></div>
