@@ -155,7 +155,7 @@ $("#checkout").addEventListener("click", () => toast(state.items.length ? "à¸™à¸
 // delegated: quick-add buttons and coupon buttons anywhere
 document.addEventListener("click", (e) => {
   const add = e.target.closest("[data-add]");
-  if (add) { e.preventDefault(); const card = add.closest(".card, .word"); addToCart(add.dataset.add, 0, 0, 1, (card && $(".card__art--a, .polaroid__img", card)) || add); }
+  if (add) { e.preventDefault(); const card = add.closest(".card, .word, .item"); addToCart(add.dataset.add, 0, 0, 1, (card && $(".card__art--a, .polaroid__img, .item__art", card)) || add); }
   const cp = e.target.closest("[data-coupon]");
   if (cp && !cp.closest("#couponChips")) { e.preventDefault(); applyCoupon(cp.dataset.coupon); }
   else if (cp) { e.preventDefault(); applyCoupon(cp.dataset.coupon, true); }
@@ -296,9 +296,30 @@ function initHome() {
     .fromTo(".build__eq", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2)" }, 5.7)
     .to({}, { duration: 0.6 });
 
-  // shelf conveyor (agrumea-style belt) drifts with scroll
-  const track = $("#shelfTrack");
-  gsap.fromTo(track, { x: 0 }, { x: () => -Math.max(0, track.scrollWidth - innerWidth), ease: "none", scrollTrigger: { trigger: ".shelf", start: "top bottom", end: "bottom top", scrub: 0.6, invalidateOnRefresh: true } });
+  // shelf: every product, swipe on touch, drag / wheel / arrows on desktop
+  const belt = $("#shelfBelt"), prog = $("#shelfProg"), prev = $("#shelfPrev"), next = $("#shelfNext");
+  if (belt) {
+    const upd = () => {
+      const max = belt.scrollWidth - belt.clientWidth, p = max > 0 ? belt.scrollLeft / max : 1;
+      const vis = belt.clientWidth / belt.scrollWidth;
+      prog.style.transform = `translateX(${p * (1 - vis) * 100}%) scaleX(${vis})`;
+      prev.disabled = belt.scrollLeft < 4; next.disabled = belt.scrollLeft > max - 4;
+    };
+    const step = () => { const it = $(".item", belt); return it ? (it.offsetWidth + 40) * 2 : 400; };
+    prev.onclick = () => belt.scrollBy({ left: -step(), behavior: "smooth" });
+    next.onclick = () => belt.scrollBy({ left: step(), behavior: "smooth" });
+    belt.addEventListener("scroll", upd, { passive: true });
+    belt.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") next.onclick(); if (e.key === "ArrowLeft") prev.onclick(); });
+    // vertical mouse wheel over the shelf keeps scrolling the page; horizontal (trackpad) moves the shelf natively
+    let down = null, moved = false;
+    belt.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest("button")) return; down = { x: e.clientX, l: belt.scrollLeft }; moved = false; });
+    const mv = (e) => { if (!down) return; const dx = e.clientX - down.x; if (!moved && Math.abs(dx) > 6) { moved = true; belt.classList.add("drag"); } if (moved) belt.scrollLeft = down.l - dx; };
+    const up = () => { if (!down) return; down = null; requestAnimationFrame(() => belt.classList.remove("drag")); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up);
+    belt.addEventListener("click", (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    addEventListener("resize", upd); upd();
+    disposers.push(() => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("resize", upd); });
+  }
 
   // journey: serpentine path draws, a dog walks it
   const map = $("#journeyMap"), jp = $("#jPath"), jg = $("#jGhost"), jdog = $("#jDog");

@@ -129,7 +129,9 @@ export const home = () => `
 
 <section class="shelf" id="shelf">
   <div class="head head--row"><div><p class="kick">ชั้นวางของเรา</p><h2 class="h2">ของมันต้องมี <span class="hl">ทุกชิ้น</span></h2></div><a class="btn btn--line" href="#shop" data-magnetic><span>ดูทั้งหมด</span></a></div>
-  <div class="shelf__belt"><div class="shelf__track" id="shelfTrack">${PRODUCTS.filter((p) => !p.bundle).map((p, i) => `<a class="item" href="#product-${p.id}" style="--c:${p.c}" data-cursor="ดูเลย"><div class="item__art">${productArt(p)}</div><span class="tag" style="--r:${[-6, 5, -3, 7][i % 4]}deg">${p.name}<b>${baht(priceOf(p))}</b></span></a>`).join("")}</div><div class="shelf__plank"></div></div>
+  <div class="shelf__bar"><p class="shelf__hint">👆 ปัด หรือลาก ดูสินค้าทั้งร้าน <b>${PRODUCTS.length} ชิ้น</b></p><div class="shelf__nav"><button class="arw" id="shelfPrev" aria-label="เลื่อนซ้าย">←</button><button class="arw" id="shelfNext" aria-label="เลื่อนขวา">→</button></div></div>
+  <div class="shelf__belt" id="shelfBelt" data-lenis-prevent tabindex="0" aria-label="ชั้นวางสินค้าทั้งหมด เลื่อนซ้ายขวาได้"><div class="shelf__inner"><div class="shelf__track" id="shelfTrack">${PRODUCTS.map((p, i) => `<div class="item" style="--c:${p.c}"><a href="#product-${p.id}" class="item__link" data-cursor="ดูเลย" draggable="false"><div class="item__art">${productArt(p)}</div><span class="tag" style="--r:${[-6, 5, -3, 7][i % 4]}deg">${p.name}<b>${baht(priceOf(p))}${p.off ? ` <s>${baht(p.sizes[0].p)}</s>` : ""}</b></span>${p.off ? `<span class="item__off">-${p.off}%</span>` : p.deal === "b2g1" ? `<span class="item__off">2 แถม 1</span>` : p.bundle ? `<span class="item__off">เซ็ต</span>` : ""}</a><button class="qadd item__add" data-add="${p.id}" aria-label="ใส่ ${p.name} ลงตะกร้า">+</button></div>`).join("")}</div><div class="shelf__plank"></div></div></div>
+  <div class="shelf__prog" aria-hidden="true"><i id="shelfProg"></i></div>
 </section>
 
 <section class="sets">
