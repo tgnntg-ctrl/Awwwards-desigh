@@ -2,6 +2,7 @@
    Demo only: everything (photos included, resized small) is stored in this browser's localStorage. */
 import { PRODUCTS, byId, baht } from "./data.js";
 import * as store from "./store.js";
+import { productArt, tape } from "./toon.js";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const THEMES = [["#b4d9ff", "ฟ้า"], ["#ffb3cb", "ชมพู"], ["#ffe28a", "เหลือง"], ["#a9e5cb", "มิ้นต์"], ["#d7c6ff", "ม่วง"], ["#ffcc99", "พีช"]];
@@ -35,36 +36,45 @@ const petFace = (p) => (p.photo ? `<img src="${p.photo}" alt="" />` : `<em>${p.e
 export const profileHead = (u, orders, wish) => {
   const P = prof(u), spent = orders.reduce((a, o) => a + o.total, 0), fav = byId(P.fav);
   const chips = [
-    P.line && `<span class="pchip2">${ic.line}<span>${esc(P.line)}</span></span>`,
-    P.ig && `<span class="pchip2">${ic.ig}<span>${esc(P.ig)}</span></span>`,
-    P.fb && `<span class="pchip2">${ic.fb}<span>${esc(P.fb)}</span></span>`,
-    (P.mood || fav) && `${fav ? `<a class="pchip2" href="#product-${fav.id}">` : `<span class="pchip2">`}${ic.heart}<span><b>กำลังอินช่วงนี้:</b> ${esc(P.mood || fav.name)}${P.mood && fav ? ` · ${esc(fav.name)}` : ""}</span>${fav ? "</a>" : "</span>"}`,
+    P.line && `<span class="pst" style="--c:#c8f0d8;--r:-2deg">${ic.line}<span>${esc(P.line)}</span></span>`,
+    P.ig && `<span class="pst" style="--c:#ffd6e4;--r:1.5deg">${ic.ig}<span>${esc(P.ig)}</span></span>`,
+    P.fb && `<span class="pst" style="--c:#d6e8ff;--r:-1deg">${ic.fb}<span>${esc(P.fb)}</span></span>`,
   ].filter(Boolean);
+  const into = P.mood || fav;
   return `
 <section class="prof" style="--pc:${esc(P.theme)}">
   <div class="prof__card">
-    <div class="prof__top">
-      <button class="prof__av" data-prof-edit aria-label="แก้ไขรูปโปรไฟล์"><span class="prof__ring"><span class="prof__img">${avatar(u, P)}</span></span><i class="prof__plus">${ic.plus}</i></button>
-      <div class="prof__main">
+    <div class="prof__grid">
+      <div class="prof__pol">
+        ${tape("#ffe28a", -7)}
+        <button class="prof__photo" data-prof-edit aria-label="เปลี่ยนรูปโปรไฟล์">${avatar(u, P)}<i class="prof__cam">${ic.cam}</i></button>
+        <p class="prof__cap">${P.pets.length ? `ทาสของ ${esc(P.pets.map((p) => p.name).slice(0, 2).join(" & "))}` : "ทาสน้อง ๆ"} ♥</p>
+      </div>
+      <div class="prof__info">
+        <p class="kick">บัตรสมาชิก · ${tierOf(spent)}</p>
         <h1 class="prof__name"><span data-hero>${esc(u.name)}</span></h1>
-        <div class="prof__stats">
-          <a href="#account"><b>${orders.length}</b><span>ออเดอร์</span></a>
-          <a href="#account-wish"><b>${wish.length}</b><span>ของที่ชอบ</span></a>
-          <span><b>${P.pets.length}</b><span>น้อง ๆ</span></span>
+        ${P.bio ? `<p class="prof__note">${esc(P.bio)}</p>` : `<button class="prof__note prof__note--empty" data-prof-edit>✎ เขียนอะไรเกี่ยวกับคุณกับน้อง ๆ หน่อย…</button>`}
+        ${chips.length ? `<div class="prof__chips">${chips.join("")}</div>` : ""}
+        ${into ? `${fav ? `<a class="prof__into" href="#product-${fav.id}" style="--c:${fav.c}">` : `<p class="prof__into" style="--c:#ffe28a">`}<em>กำลังอินช่วงนี้</em><b>${esc(P.mood || fav.name)}</b>${fav ? `<span class="prof__into-art">${productArt(fav)}</span></a>` : "</p>"}` : ""}
+        <div class="prof__btns">
+          <button class="btn btn--ink btn--sm" data-prof-edit><span>แก้ไขโปรไฟล์</span></button>
+          <button class="btn btn--line btn--sm" data-prof-share><span>แชร์การ์ด</span></button>
+          <button class="linkb prof__out" id="logout">ออกจากระบบ</button>
         </div>
       </div>
     </div>
-    <p class="prof__tier">${tierOf(spent)} · ยอดสั่งซื้อ ${baht(spent)}</p>
-    ${P.bio ? `<p class="prof__bio">${esc(P.bio)}</p>` : `<button class="prof__bio prof__bio--empty" data-prof-edit>+ เขียนไบโอสั้น ๆ เกี่ยวกับคุณและน้อง ๆ</button>`}
-    <div class="prof__chips">${chips.join("")}<button class="pchip2 pchip2--add" data-prof-edit>${ic.plus}<span>เพิ่ม</span></button></div>
-    <div class="prof__btns">
-      <button class="pbtn" data-prof-edit>แก้ไขโปรไฟล์</button>
-      <button class="pbtn" data-prof-share>แชร์โปรไฟล์</button>
-      <button class="pbtn pbtn--ic" id="logout" aria-label="ออกจากระบบ" title="ออกจากระบบ">${ic.out}</button>
+    <div class="prof__stats">
+      <a href="#account" style="--c:#ffe28a;--r:-2deg"><b>${orders.length}</b><span>ออเดอร์</span></a>
+      <a href="#account-wish" style="--c:#ffb3cb;--r:1.5deg"><b>${wish.length}</b><span>ของที่ชอบ</span></a>
+      <span style="--c:#a9e5cb;--r:-1deg"><b>${P.pets.length}</b><span>น้อง ๆ</span></span>
+      <span style="--c:#b4d9ff;--r:2deg"><b>${baht(spent)}</b><span>ยอดช้อป</span></span>
     </div>
+  </div>
+  <div class="prof__petsec">
+    <h2 class="h3">น้อง ๆ ใน<span class="hl">บ้าน</span></h2>
     <div class="prof__pets" data-lenis-prevent>
-      <button class="phl phl--new" data-pet-new><span>${ic.plus}</span><small>เพิ่มน้อง</small></button>
-      ${P.pets.map((p) => `<button class="phl" data-pet="${p.id}" style="--c:${p.c}"><span>${petFace(p)}</span><small>${esc(p.name)}</small></button>`).join("")}
+      ${P.pets.map((p, i) => `<button class="ppet" data-pet="${p.id}" style="--c:${p.c};--r:${[-2.5, 2, -1.5, 2.5][i % 4]}deg">${tape(["#ffb3cb", "#a9e5cb", "#b4d9ff", "#ffe28a"][i % 4], [6, -5, 4, -6][i % 4])}<span class="ppet__face">${petFace(p)}</span><b>${esc(p.name)}</b><small>${p.kind === "cat" ? "น้องแมว" : p.kind === "dog" ? "น้องหมา" : "น้อง"}${petAge(p.bday) ? " · " + petAge(p.bday) : ""}</small>${p.note ? `<em>${esc(p.note)}</em>` : ""}</button>`).join("")}
+      <button class="ppet ppet--new" data-pet-new><span class="ppet__face">${ic.plus}</span><b>เพิ่มน้อง</b><small>ใส่รูป ชื่อ วันเกิด</small></button>
     </div>
   </div>
 </section>
@@ -76,9 +86,9 @@ const profModal = (u, P) => `
 <div class="pmodal" id="profModal" hidden>
   <div class="pmodal__bg" data-pm-close></div>
   <form class="pmodal__box" id="profForm" role="dialog" aria-modal="true" aria-labelledby="pfTitle" novalidate data-lenis-prevent>
-    <div class="pmodal__head"><button type="button" class="linkb" data-pm-close>ยกเลิก</button><h2 id="pfTitle">แก้ไขโปรไฟล์</h2><button class="linkb linkb--b" type="submit">บันทึก</button></div>
+    <div class="pmodal__head"><h2 id="pfTitle">แต่งโปรไฟล์ ✎</h2><button type="button" class="pmodal__x" data-pm-close aria-label="ปิด">×</button></div>
     <div class="pf__photo">
-      <span class="prof__ring"><span class="prof__img" id="pfPreview">${avatar(u, P)}</span></span>
+      <span class="prof__photo prof__photo--sm" id="pfPreview">${avatar(u, P)}</span>
       <div><label class="btn btn--line btn--sm pf__up">${ic.cam}<span>เปลี่ยนรูป</span><input type="file" id="pfPhoto" accept="image/*" hidden /></label>
       <button type="button" class="linkb" id="pfRm"${P.avatar ? "" : " hidden"}>ลบรูป</button><p class="tiny">รูปถูกย่อและเก็บไว้ในเครื่องนี้เท่านั้น</p></div>
     </div>
@@ -92,6 +102,7 @@ const profModal = (u, P) => `
     <label class="fld fld--full"><span>กำลังอินช่วงนี้</span><input id="pfMood" maxlength="40" value="${esc(P.mood)}" placeholder="พาน้องไปว่ายน้ำ, ขนมใหม่..." /></label>
     <label class="fld fld--full"><span>ของชิ้นโปรดของน้อง</span><select id="pfFav"><option value="">— ไม่เลือก —</option>${PRODUCTS.map((p) => `<option value="${p.id}"${P.fav === p.id ? " selected" : ""}>${p.name} · ${p.th}</option>`).join("")}</select></label>
     <fieldset class="pf__themes"><legend>สีพื้นหลังโปรไฟล์</legend>${THEMES.map(([c, t]) => `<label style="--c:${c}"><input type="radio" name="pfTheme" value="${c}"${P.theme === c ? " checked" : ""} /><span aria-hidden="true"></span><small>${t}</small></label>`).join("")}</fieldset>
+    <div class="pmodal__acts"><button type="button" class="btn btn--line" data-pm-close><span>ยกเลิก</span></button><button class="btn btn--pink" type="submit"><span>บันทึก</span></button></div>
   </form>
 </div>`;
 
@@ -100,10 +111,10 @@ export const petForm = (p) => {
   return `
   <div class="pmodal__bg" data-pm-close></div>
   <form class="pmodal__box" id="petForm" role="dialog" aria-modal="true" aria-labelledby="ptTitle" novalidate data-lenis-prevent data-id="${p.id || ""}">
-    <div class="pmodal__head"><button type="button" class="linkb" data-pm-close>ยกเลิก</button><h2 id="ptTitle">${isNew ? "เพิ่มน้อง" : esc(p.name)}</h2><button class="linkb linkb--b" type="submit">บันทึก</button></div>
+    <div class="pmodal__head"><h2 id="ptTitle">${isNew ? "เพิ่มน้องในบ้าน 🐾" : esc(p.name)}</h2><button type="button" class="pmodal__x" data-pm-close aria-label="ปิด">×</button></div>
     ${!isNew && petAge(p.bday) ? `<p class="pt__age">อายุ ${petAge(p.bday)} · <a href="#shop-${p.kind === "cat" ? "cat" : p.kind === "dog" ? "dog" : "toy"}">ดูของที่เหมาะกับ${esc(p.name)}</a></p>` : ""}
     <div class="pf__photo">
-      <span class="phl phl--big" style="--c:${p.c || PET_C[0]}"><span id="ptPreview">${petFace(p)}</span></span>
+      <span class="ppet__face ppet__face--big" id="ptPreview" style="--c:${p.c || PET_C[0]}">${petFace(p)}</span>
       <div><label class="btn btn--line btn--sm pf__up">${ic.cam}<span>ใส่รูปน้อง</span><input type="file" id="ptPhoto" accept="image/*" hidden /></label>
       <button type="button" class="linkb" id="ptRm"${p.photo ? "" : " hidden"}>ใช้อีโมจิแทน</button></div>
     </div>
@@ -114,6 +125,7 @@ export const petForm = (p) => {
       <label class="fld"><span>เดือน/ปีเกิด <small>(ไม่บังคับ)</small></span><input id="ptBday" type="month" value="${esc(p.bday)}" /></label>
     </div>
     <label class="fld fld--full"><span>โน้ต <small>(แพ้อะไร ชอบอะไร)</small></span><input id="ptNote" maxlength="60" value="${esc(p.note)}" placeholder="แพ้ไก่ ชอบขนมปลา" /></label>
+    <div class="pmodal__acts"><button type="button" class="btn btn--line" data-pm-close><span>ยกเลิก</span></button><button class="btn btn--pink" type="submit"><span>${isNew ? "เพิ่มน้อง" : "บันทึก"}</span></button></div>
     ${isNew ? "" : `<button type="button" class="pt__del" id="ptDel">ลบ${esc(p.name)}ออกจากโปรไฟล์</button>`}
   </form>`;
 };

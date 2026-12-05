@@ -208,7 +208,7 @@ ${user ? profileHead(user, orders, wish) : `<section class="pagehead pagehead--s
 </section>
 `}
 <section class="acct">
-  <nav class="ptabs" aria-label="เมนูบัญชี">${T.map(([id, t, ic]) => `<a class="ptab${tab === id ? " on" : ""}" href="#account${id === "orders" ? "" : "-" + id}"${tab === id ? ' aria-current="page"' : ""}><i aria-hidden="true">${ic}</i><span>${t}</span></a>`).join("")}</nav>
+  <nav class="chips acct__tabs" aria-label="เมนูบัญชี">${T.map(([id, t, ic]) => `<a class="chip${tab === id ? " on" : ""}" href="#account${id === "orders" ? "" : "-" + id}"${tab === id ? ' aria-current="page"' : ""}>${ic} ${t}</a>`).join("")}</nav>
   <div class="acct__body">${body}</div>
   <p class="demo">🧪 โหมดทดลอง ข้อมูลบัญชี ออเดอร์ และรายการโปรด เก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>
 </section>`;
