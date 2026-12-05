@@ -85,8 +85,6 @@ section { position: relative; padding: clamp(70px, 10vw, 140px) var(--pad); }
 .topbar b { color: var(--yellow); font-weight: 600; }
 @keyframes tick { to { transform: translateX(-50%); } }
 .header { position: fixed; left: 0; right: 0; top: var(--tb); z-index: 100; height: var(--hh); padding: 0 var(--pad); display: flex; align-items: center; justify-content: space-between; background: var(--cream); border-bottom: var(--b); transition: transform .4s var(--ease); }
-body.hide-head .header { transform: translateY(calc(-100% - var(--tb))); }
-body.hide-head .topbar { transform: translateY(-100%); }
 .logo { display: flex; align-items: center; gap: 10px; }
 .logo__paw { width: 42px; height: 42px; border-radius: 50%; background: var(--pink); border: var(--b); display: grid; place-items: center; transition: transform .5s var(--pop); }
 .logo:hover .logo__paw { transform: rotate(-20deg) scale(1.08); }

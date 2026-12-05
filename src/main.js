@@ -29,14 +29,11 @@ lenis.on("scroll", ScrollTrigger.update);
 gsap.ticker.add((t) => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
 const leashLine = $("#leashLine"), leashPaw = $("#leashPaw");
-let lastY = 0, headHold = 0;
-const showHead = () => { headHold = performance.now() + 1500; document.body.classList.remove("hide-head"); };
+const showHead = () => {}; // header always visible
 lenis.on("scroll", ({ scroll, limit }) => {
   const p = limit > 0 ? Math.min(1, scroll / limit) : 0;
   leashLine.style.transform = `scaleX(${p})`;
   leashPaw.style.left = p * 100 + "%";
-  if (Math.abs(scroll - lastY) > 6 && performance.now() > headHold) document.body.classList.toggle("hide-head", scroll > lastY && scroll > 320 && !menuOpen);
-  lastY = scroll;
 });
 
 /* =================== cursor + magnetic =================== */
