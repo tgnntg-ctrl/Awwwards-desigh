@@ -30,12 +30,28 @@ const lenis = new Lenis({ lerp: reduce ? 1 : 0.1 });
 lenis.on("scroll", ScrollTrigger.update);
 gsap.ticker.add((t) => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
-const leashLine = $("#leashLine"), leashPaw = $("#leashPaw");
+const leashLine = $("#leashLine"), headerEl = $("#header");
 const showHead = () => {}; // header always visible
 lenis.on("scroll", ({ scroll, limit }) => {
   const p = limit > 0 ? Math.min(1, scroll / limit) : 0;
   leashLine.style.transform = `scaleX(${p})`;
-  leashPaw.style.left = p * 100 + "%";
+  headerEl.classList.toggle("scrolled", scroll > 40);
+});
+
+/* nav: a soft pill slides to whichever item is hovered, and rests on the current page */
+const navEl = $("#nav"), navInd = $("#navInd");
+function navTo(a) {
+  if (!a || !navEl.offsetWidth) { navInd.style.opacity = 0; return; }
+  const r = a.getBoundingClientRect(), n = navEl.getBoundingClientRect();
+  navInd.style.width = r.width + "px"; navInd.style.transform = `translateX(${r.left - n.left}px)`; navInd.style.opacity = 1;
+}
+$$(".nav > a, .nav__dd > a").forEach((a) => { a.addEventListener("pointerenter", () => navTo(a)); a.addEventListener("focus", () => navTo(a)); });
+navEl.addEventListener("pointerleave", () => navTo($(".nav a.on")));
+addEventListener("resize", () => navTo($(".nav a.on")));
+// the search button lands on the shop and focuses its search box
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-search]")) return;
+  setTimeout(() => { const i = $(".search input"); if (i) { lenis.scrollTo(i, { offset: -160 }); i.focus({ preventScroll: true }); } }, 1800);
 });
 
 /* =================== cursor + magnetic =================== */
@@ -684,6 +700,7 @@ function render(r) {
   current = r.key;
   $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.anchor === "branches" ? "branches" : r.name)));
   document.body.dataset.page = r.name;
+  requestAnimationFrame(() => navTo($(".nav a.on")));
   const TT = { shop: "ร้านค้า", promo: "โปรโมชัน", checkout: "ชำระเงิน", order: "ออเดอร์ของฉัน", auth: r.mode === "signup" ? "สมัครสมาชิก" : "เข้าสู่ระบบ", account: "บัญชีของฉัน" };
   document.title = r.name === "product" ? `${r.p.name} | AllAboutPet` : TT[r.name] ? `${TT[r.name]} | AllAboutPet` : "AllAboutPet | ทุกอย่างเพื่อน้อง";
   lenis.scrollTo(0, { immediate: true, force: true });
