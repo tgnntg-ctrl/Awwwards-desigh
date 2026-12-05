@@ -1,217 +1,312 @@
-import { PRODUCTS, CATS, byId, baht } from "./data.js";
-import { productArt, poodle, catSil, INGS, monogram, paw } from "./art.js";
+import { PRODUCTS, CATS, COUPONS, SHIP, byId, baht, priceOf } from "./data.js";
+import { productArt, dog, cat, INGS, bowl, kibble, paw, squiggle, sticker, tape } from "./toon.js";
 
 const catTh = (c) => (CATS.find((x) => x.id === c) || {}).th || "";
-const split = (name) => { const [a, ...r] = name.split(" "); return `${a} <em>${r.join(" ")}</em>`; };
-const from = (p) => p.sizes.length > 1 ? `เริ่ม ${baht(p.sizes[0].p)}` : baht(p.sizes[0].p);
 
-export const card = (p, i = 0) => `
-<a class="pcard" href="#product-${p.id}" data-cursor="ดู" style="--a:${p.tone.a};--b:${p.tone.b}">
-  <div class="pcard__media">
-    <div class="pcard__art pcard__art--front">${productArt(p, "front")}</div>
-    <div class="pcard__art pcard__art--alt">${productArt(p, "life")}</div>
-    <span class="pcard__cat">${catTh(p.cat)}</span>
+export const badges = (p) => [
+  p.off ? `<span class="bdg bdg--off">-${p.off}%</span>` : "",
+  p.flash ? `<span class="bdg bdg--flash">⚡ แฟลชเซล</span>` : "",
+  p.deal === "b2g1" ? `<span class="bdg bdg--deal">ซื้อ 2 แถม 1</span>` : "",
+  p.badge ? `<span class="bdg bdg--new">${p.badge}</span>` : "",
+].join("");
+export const priceHtml = (p, s = 0, cls = "price") => {
+  const now = priceOf(p, s), was = p.sizes[s].p;
+  return `<span class="${cls}"><b>${p.sizes.length > 1 && cls === "price" ? `<small>เริ่ม</small> ` : ""}${baht(now)}</b>${now < was ? `<s>${baht(was)}</s>` : ""}</span>`;
+};
+
+export const card = (p) => `
+<article class="card" style="--c:${p.c};--c2:${p.c2}">
+  <a class="card__media" href="#product-${p.id}" data-cursor="ดูเลย" aria-label="${p.name}">
+    <div class="card__bdgs">${badges(p)}</div>
+    <div class="card__art card__art--a">${productArt(p)}</div>
+    <div class="card__art card__art--b">${productArt(p, "life")}</div>
+  </a>
+  <div class="card__body">
+    <p class="card__cat">${catTh(p.cat)}</p>
+    <h3><a href="#product-${p.id}">${p.name}</a></h3>
+    <p class="card__th">${p.th}</p>
+    ${p.flash ? `<div class="stock"><i style="--v:${p.sold}%"></i><span>ขายแล้ว ${p.sold}%</span></div>` : ""}
+    <div class="card__row">${priceHtml(p)}<button class="qadd" data-add="${p.id}" aria-label="ใส่ ${p.name} ลงตะกร้า">+</button></div>
   </div>
-  <div class="pcard__info">
-    <h3>${split(p.name)}</h3>
-    <p>${p.th}</p>
-    <span class="pcard__price">${from(p)}</span>
-  </div>
-</a>`;
+</article>`;
+
+const cd = (big) => big
+  ? `<div class="cd" data-cd><div><b data-h>00</b><span>ชั่วโมง</span></div><i>:</i><div><b data-m>00</b><span>นาที</span></div><i>:</i><div><b data-s>00</b><span>วินาที</span></div></div>`
+  : `<span class="cdi" data-cd><b data-h>00</b>:<b data-m>00</b>:<b data-s>00</b></span>`;
+
+const couponCard = (c, i) => `
+<div class="coupon" style="--c:${c.c};--r:${[-2, 1.5, -1][i % 3]}deg">
+  <div class="coupon__l"><p class="coupon__v">${c.type === "amt" ? `฿${c.v}` : c.type === "pct" ? `${c.v}%` : "ส่งฟรี"}</p><p class="coupon__t">${c.th}</p></div>
+  <div class="coupon__r"><code>${c.code}</code><button class="btn btn--ink btn--sm" data-coupon="${c.code}"><span>เก็บโค้ด</span></button></div>
+</div>`;
+
+const HERO = ["rose-dog", "butter-cat", "puppy-box"].map(byId);
+const FLASH = PRODUCTS.filter((p) => p.flash);
 
 /* ======================= HOME ======================= */
-const FEATURED = ["rose-dog", "butter-cat", "silk-coat"].map(byId);
-const PETS = [
-  ["Mochi", "poodle", "#f2c4d0"], ["Mali", "cat", "#f7e3a1"], ["Butter", "poodle", "#c9d6c1"], ["Nori", "cat", "#e8dcef"],
-  ["Latte", "poodle", "#fbe7c6"], ["Sakura", "cat", "#f6d6de"], ["Kanom", "poodle", "#f7e3a1"], ["Tofu", "cat", "#c9d6c1"], ["Peach", "poodle", "#f2c4d0"],
-];
-const petCard = ([n, k, c], i) => `<figure class="petcard" style="--c:${c}"><div class="petcard__arch">${k === "cat" ? catSil(i % 3 ? "#3a1f2b" : "#7a4e3a") : poodle(i % 2 ? "#3a1f2b" : "#fbf6ee")}</div><figcaption><b>${n}</b><span>${k === "cat" ? "น้องแมว" : "น้องหมา"}</span></figcaption></figure>`;
-
 export const home = () => `
-<section class="hero" data-bg="#fbf6ee">
-  <canvas class="hero__dust" id="dust"></canvas>
-  <div class="hero__grid">
-    <p class="hero__eyebrow"><span>${monogram()}</span>คัดสรรเพื่อน้องที่คุณรัก ตั้งแต่ปี 2026</p>
-    <h1 class="hero__title" aria-label="All About Pet">
-      <span class="hero__w hero__w--1"><span class="mask"><span data-hero>All</span></span></span>
-      <span class="hero__w hero__w--2"><span class="mask"><span data-hero>About</span></span></span>
-      <span class="hero__w hero__w--3"><span class="mask"><span data-hero><em>Pet</em></span></span></span>
+<section class="hero" id="top">
+  <div class="hero__dots" aria-hidden="true"></div>
+  <div class="hero__copy">
+    <p class="hero__kicker"><span class="dotlive"></span>ร้านของน้อง ส่งทั่วไทย</p>
+    <h1 class="hero__title">
+      <span class="ln"><span data-hero>ALL</span> <span data-hero class="o">ABOUT</span></span>
+      <span class="ln"><span data-hero class="pk">PET!</span></span>
+      <span class="ln"><span data-hero class="hero__thai">ทุกอย่างเพื่อน้อง</span></span>
     </h1>
-    <div class="hero__arch" id="heroArch">
-      <div class="hero__glow"></div>
-      <svg class="hero__ring" viewBox="0 0 400 400" aria-hidden="true"><defs><path id="ringPath" d="M200 200 m-170 0 a170 170 0 1 1 340 0 a170 170 0 1 1 -340 0"/></defs>
-        <text font-family="'Bodoni Moda',serif" font-size="17" letter-spacing="6" fill="#c9a24b"><textPath href="#ringPath">ALL ABOUT PET · MAISON DE PETITS SOINS · ALL ABOUT PET · </textPath></text></svg>
-      <div class="hero__prod" data-depth="1">${productArt(FEATURED[0], "front")}</div>
-      ${INGS.slice(0, 4).map((g, i) => `<div class="hero__float hero__float--${i + 1}" data-depth="${[1.8, 2.4, 1.4, 2.8][i]}">${g.svg}</div>`).join("")}
+    <p class="hero__lede">อาหาร ขนม ของเล่น และของใช้ที่น้องชอบ คัดมาแล้ว ราคาดี โปรแน่น กดสั่งได้เลย</p>
+    <div class="hero__cta">
+      <a class="btn btn--pink" href="#shop" data-magnetic><span>ช้อปเลย →</span></a>
+      <a class="btn btn--line" href="#promo" data-magnetic><span>ดูโปรวันนี้</span></a>
     </div>
-    <div class="hero__side">
-      <p class="hero__lede">อาหาร ขนม และของใช้ระดับพรีเมียม คัดทีละชิ้นราวกับเลือกให้น้องที่บ้านเราเอง</p>
-      <div class="hero__cta">
-        <a class="btn btn--ink" href="#shop" data-magnetic><span>ช้อปคอลเลกชัน</span></a>
-        <button class="btn btn--line" data-go="collection" data-magnetic><span>สินค้าเด่น</span></button>
-      </div>
+    <p class="hand hero__note">อร่อยจนเลียชาม! ${squiggle("#ff8fb8")}</p>
+  </div>
+  <div class="hero__stage" id="heroStage">
+    <div class="hero__disc" id="heroDisc"></div>
+    <div class="hero__ring" aria-hidden="true">${[..."FRESH • TASTY • HAPPY PETS • ส่งไว • "].map((c, i, a) => `<span style="--i:${i};--n:${a.length}">${c}</span>`).join("")}</div>
+    ${HERO.map((p, i) => `<a class="hero__prod${i ? "" : " on"}" href="#product-${p.id}" data-i="${i}" data-cursor="ดูเลย">${productArt(p)}</a>`).join("")}
+    <div class="hero__pet hero__pet--dog">${dog()}</div>
+    <div class="hero__pet hero__pet--cat">${cat()}</div>
+    <div class="hero__price">${HERO.map((p, i) => `<div class="hp${i ? "" : " on"}" data-i="${i}"><p>${p.name}</p>${priceHtml(p, 0, "price price--lg")}</div>`).join("")}</div>
+    <div class="hero__stk">${HERO.map((p, i) => `<div class="hs${i ? "" : " on"}" data-i="${i}">${sticker(p.off ? `-${p.off}%` : p.badge || "HOT", i === 1 ? "#ff8fb8" : "#ffd84d", 10)}</div>`).join("")}</div>
+    <div class="hero__tabs" role="tablist" aria-label="สินค้าแนะนำ">${HERO.map((p, i) => `<button class="htab${i ? "" : " on"}" data-i="${i}" role="tab" aria-selected="${!i}" aria-label="${p.name}" style="--c:${p.c}">${productArt(p)}</button>`).join("")}</div>
+  </div>
+</section>
+
+<div class="band" aria-hidden="true"><div class="band__row">${Array(2).fill(`<span>ส่งฟรีเมื่อช้อปครบ ${baht(SHIP.free)}</span><i>✦</i><span>โค้ด HELLOPET ลด ฿100</span><i>✦</i><span>ปาเต้แมว ซื้อ 2 แถม 1</span><i>✦</i><span>แฟลชเซลทุกวัน เที่ยงคืนรีเซ็ต</span><i>✦</i>`).join("")}</div></div>
+
+<section class="deals">
+  <article class="deal deal--flash">${tape("#8fc8ff", -8)}<p class="deal__k">⚡ แฟลชเซลวันนี้</p><h3>ลดสูงสุด 25%</h3><p>หมดเขตในอีก ${cd(false)}</p><a class="btn btn--ink btn--sm" href="#promo"><span>ดูสินค้าแฟลช</span></a></article>
+  <article class="deal deal--coupon">${tape("#ff8fb8", 6)}<p class="deal__k">🎟️ คูปองลูกค้าใหม่</p><h3>ลด ฿100</h3><p>เมื่อช้อปครบ ฿500 ใช้โค้ด <code>HELLOPET</code></p><button class="btn btn--ink btn--sm" data-coupon="HELLOPET"><span>เก็บโค้ด</span></button></article>
+  <article class="deal deal--b2g1">${tape("#ffd84d", -4)}<p class="deal__k">🐟 ปาเต้แมว</p><h3>ซื้อ 2 แถม 1</h3><p>ใส่ 3 กระป๋องในตะกร้า ระบบลดให้อัตโนมัติ</p><a class="btn btn--ink btn--sm" href="#product-petal-pate"><span>เลือกรสเลย</span></a></article>
+</section>
+
+<section class="cats">
+  <div class="head"><p class="kick">เลือกตามน้อง</p><h2 class="h2">ช้อปตาม<span class="hl">หมวด</span></h2></div>
+  <div class="cats__grid">
+    ${[["dog", dog(), "#ff8fb8"], ["cat", cat(), "#ffd84d"], ["treat", productArt(byId("honey-bites")), "#ffb36b"], ["care", productArt(byId("silk-coat")), "#7fd8b4"], ["toy", productArt(byId("cloud-bone")), "#c3a6ff"], ["set", productArt(byId("kitty-box")), "#8fc8ff"]]
+      .map(([id, art, c], i) => `<a class="cat" href="#shop-${id}" style="--c:${c};--r:${[-3, 2, -1.5, 3, -2, 1.5][i]}deg" data-cursor="ไปเลย"><div class="cat__art">${art}</div><b>${catTh(id)}</b><span>${PRODUCTS.filter((p) => p.cat === id).length} รายการ →</span></a>`).join("")}
+  </div>
+</section>
+
+<section class="words" id="words">
+  ${[["กิน", "อร่อย", "rose-dog", "#ff8fb8", "เม็ดกรอบ หอมไก่"], ["เล่น", "สนุก", "cloud-bone", "#c3a6ff", "บีบแล้วมีเสียง!"], ["หอม", "ฟุ้ง", "silk-coat", "#7fd8b4", "กลิ่นพีชอ่อนๆ"]].map(([a, b, id, c, note], i) => {
+    const p = byId(id);
+    return `<div class="word word--${i}" style="--c:${c}">
+      <h2 class="word__big"><span>${a}</span><em>${b}</em></h2>
+      <a class="polaroid" href="#product-${id}" style="--r:${[6, -7, 5][i]}deg" data-cursor="ดูเลย">${tape(["#ffd84d", "#8fc8ff", "#ff8fb8"][i], [-12, 8, -6][i])}<div class="polaroid__img" style="--c:${p.c}">${productArt(p)}</div><p class="hand">${note}</p></a>
+      <div class="word__info"><p class="card__cat">${catTh(p.cat)}</p><h3>${p.name}</h3>${priceHtml(p)}<button class="btn btn--ink btn--sm" data-add="${p.id}"><span>ใส่ตะกร้า</span></button></div>
+    </div>`;
+  }).join("")}
+</section>
+
+<section class="build" id="build">
+  <div class="build__stage" id="buildStage">
+    <div class="build__copy">
+      <p class="kick">ข้างในมีอะไร?</p>
+      <h2 class="h2">ทุกเม็ดมาจาก<br /><span class="hl hl--y">ของจริง</span></h2>
+      <ol class="build__list">${INGS.slice(0, 5).map((g, i) => `<li data-i="${i}" style="--c:${g.c}"><span class="build__ico">${g.svg}</span><b>${g.t}</b><em>${g.d}</em></li>`).join("")}</ol>
     </div>
-    <div class="hero__scroll"><i></i><span>เลื่อนเพื่อเดินตามเส้นทอง</span></div>
-  </div>
-</section>
-
-<section class="marq" aria-hidden="true">
-  <div class="marq__row" data-marq="-1"><div class="marq__in">คัดทุกชิ้นด้วยมือ <i>✦</i> ส่วนผสมจากธรรมชาติ <i>✦</i> <em>small batch</em> <i>✦</i> แพ็กอย่างใส่ใจ <i>✦</i> ส่งทั่วไทย <i>✦</i>&nbsp;</div></div>
-</section>
-
-<section class="manifesto" id="manifesto" data-bg="#f6d6de">
-  <p class="label">เรื่องของเรา</p>
-  <p class="manifesto__text" data-words>
-    เราเชื่อว่า<span class="pill" style="--c:#f7e3a1">${poodle("#3a1f2b")}</span>ทุกมื้อของน้อง ควรได้รับความใส่ใจ
-    เท่ากับมื้อของเรา จึงเลือกเฉพาะ<span class="pill" style="--c:#fbf6ee">${productArt(byId("honey-bites"))}</span>ส่วนผสมที่อ่านออก
-    เข้าใจได้ และรู้ที่มา เพื่อให้ทุกวันของ<span class="pill" style="--c:#c9d6c1">${catSil("#3a1f2b")}</span>เขา อ่อนโยน และอร่อยกว่าเดิม
-  </p>
-  <div class="manifesto__sig"><span>ด้วยรัก,</span><em>AllAboutPet</em></div>
-</section>
-
-<section class="coll" id="collection" data-bg="#fbf6ee">
-  <div class="coll__stage" id="collStage">
-    <div class="coll__blob" id="collBlob"></div>
-    <div class="coll__names">${FEATURED.map((p, i) => `<p class="coll__name" data-i="${i}">${p.name.split(" ")[0]}</p>`).join("")}</div>
-    <div class="coll__prods">${FEATURED.map((p, i) => `<div class="coll__prod" data-i="${i}">${productArt(p)}</div>`).join("")}</div>
-    <div class="coll__left">
-      <p class="label">คอลเลกชันเด่น</p>
-      <div class="coll__count"><b id="collNum">01</b><span>/ 03</span></div>
-      <div class="coll__texts">${FEATURED.map((p, i) => `<div class="coll__text" data-i="${i}"><h3>${split(p.name)}</h3><p>${p.short}</p></div>`).join("")}</div>
-    </div>
-    <div class="coll__right">${FEATURED.map((p, i) => `<div class="coll__info" data-i="${i}"><ul>${p.highlights.slice(0, 3).map((h) => `<li>${h}</li>`).join("")}</ul><p class="coll__price">${from(p)}</p><a class="btn btn--ink btn--sm" href="#product-${p.id}" data-magnetic><span>ดูรายละเอียด</span></a></div>`).join("")}</div>
-    <div class="coll__dots">${FEATURED.map(() => "<i></i>").join("")}</div>
-  </div>
-</section>
-
-<section class="ings" id="ings" data-bg="#3a1f2b">
-  <div class="ings__stage" id="ingsStage">
-    <div class="ings__head">
-      <p class="label label--gold">ส่วนผสม</p>
-      <h2 class="h2 h2--light">จากธรรมชาติ<br /><em>สู่ชามของน้อง</em></h2>
-    </div>
-    <div class="ings__track" id="ingsTrack">
-      ${INGS.map((g, i) => `<article class="ing" style="--c:${g.c}"><span class="ing__n">0${i + 1}</span><div class="ing__art">${g.svg}</div><h3>${g.t}</h3><p>${g.d}</p></article>`).join("")}
-      <article class="ing ing--end"><p>ทุกสูตร<br /><em>อ่านฉลากได้</em><br />ทุกบรรทัด</p></article>
+    <div class="build__scene">
+      <div class="build__drops">${INGS.slice(0, 5).map((g, i) => `<div class="drop" data-i="${i}">${g.svg}</div>`).join("")}</div>
+      <div class="build__kib">${Array.from({ length: 16 }, (_, i) => `<span class="kib" style="--x:${(i * 37) % 100}%;--d:${i}">${kibble(i % 3 ? "#c9803f" : "#e0a25e")}</span>`).join("")}</div>
+      <div class="build__bowl">${bowl("#ff8fb8")}</div>
+      <a class="build__pack" href="#product-rose-dog" data-cursor="ดูเลย">${productArt(byId("rose-dog"))}</a>
+      <div class="build__eq"><span class="hand">ผสมกันแล้วได้…</span><b>Happy Kibble!</b></div>
     </div>
   </div>
 </section>
 
-<section class="ritual" data-bg="#f7e3a1">
-  <div class="ritual__head"><p class="label">พิธีเล็กๆ ประจำวัน</p><h2 class="h2">สามขั้น<br /><em>ของวันดีๆ</em></h2></div>
-  <div class="ritual__stack">
-    ${[
-      ["เลือกให้ตรงกับน้อง", "อายุ ขนาด และนิสัยการกินต่างกัน บอกเราได้ เราช่วยเลือกสูตรที่ใช่ให้", "rose-dog", "#f6d6de"],
-      ["เสิร์ฟอย่างพอดี", "ตวงตามตารางบนถุง แบ่งเป็นมื้อเช้า-เย็น และมีน้ำสะอาดวางไว้เสมอ", "butter-cat", "#fbf6ee"],
-      ["ดูแลจนถึงปลายขน", "อาบน้ำด้วยสูตรอ่อนโยน แปรงขนสม่ำเสมอ แล้วปิดท้ายด้วยขนมชิ้นโปรด", "silk-coat", "#c9d6c1"],
-    ].map(([t, d, pid, c], i) => `<article class="rcard" style="--c:${c}"><div class="rcard__txt"><span class="rcard__n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div><div class="rcard__art">${productArt(byId(pid))}</div></article>`).join("")}
+<section class="flash" id="flash">
+  <div class="flash__head">
+    <div><p class="kick kick--ink">⚡ Flash Sale</p><h2 class="h2">ลดแรง<br />ถึงเที่ยงคืน</h2></div>
+    ${cd(true)}
+  </div>
+  <div class="grid grid--flash">${FLASH.map(card).join("")}
+    <a class="flash__more" href="#promo"><span class="hand">ยังมีอีก!</span><b>ดูโปรทั้งหมด →</b>${sticker("SALE", "#ff8fb8", -12)}</a>
   </div>
 </section>
 
-<section class="best" data-bg="#fbf6ee">
-  <div class="best__head"><div><p class="label">ขายดี</p><h2 class="h2">ของโปรด<br /><em>ประจำบ้าน</em></h2></div><a class="btn btn--line" href="#shop" data-magnetic><span>ดูสินค้าทั้งหมด</span></a></div>
-  <div class="grid grid--4">${["rose-dog", "petal-pate", "honey-bites", "cloud-bone"].map((id, i) => card(byId(id), i)).join("")}</div>
+<section class="shelf" id="shelf">
+  <div class="head head--row"><div><p class="kick">ชั้นวางของเรา</p><h2 class="h2">ของมันต้องมี <span class="hl">ทุกชิ้น</span></h2></div><a class="btn btn--line" href="#shop" data-magnetic><span>ดูทั้งหมด</span></a></div>
+  <div class="shelf__belt"><div class="shelf__track" id="shelfTrack">${PRODUCTS.filter((p) => !p.bundle).map((p, i) => `<a class="item" href="#product-${p.id}" style="--c:${p.c}" data-cursor="ดูเลย"><div class="item__art">${productArt(p)}</div><span class="tag" style="--r:${[-6, 5, -3, 7][i % 4]}deg">${p.name}<b>${baht(priceOf(p))}</b></span></a>`).join("")}</div><div class="shelf__plank"></div></div>
 </section>
 
-<section class="film" id="film">
-  <canvas class="film__gl" id="silk"></canvas>
-  <div class="film__text">
-    <p class="film__small">AllAboutPet</p>
-    <h2 class="film__big"><span>ทำด้วย</span><em>ความรัก</em><span>ทุกชิ้น</span></h2>
+<section class="sets">
+  <div class="head"><p class="kick">เซ็ตคุ้ม</p><h2 class="h2">จัดมาให้แล้ว<br /><span class="hl hl--b">ถูกกว่าซื้อแยก</span></h2></div>
+  <div class="sets__grid">${PRODUCTS.filter((p) => p.bundle).map((p) => {
+    const sep = +p.feed[p.feed.length - 1][1].replace(/[^\d]/g, "");
+    return `<a class="set" href="#product-${p.id}" style="--c:${p.c}" data-cursor="ดูเลย"><div class="set__art">${productArt(p)}</div><div class="set__info"><h3>${p.name}</h3><p>${p.th}</p><ul>${p.highlights.slice(0, 3).map((h) => `<li>${h}</li>`).join("")}</ul><div class="set__price">${priceHtml(p)}<span class="save">ประหยัด ${baht(sep - p.sizes[0].p)}</span></div></div></a>`;
+  }).join("")}</div>
+</section>
+
+<section class="journey" id="journey">
+  <div class="head"><p class="kick">สั่งง่ายมาก</p><h2 class="h2">จากร้าน<span class="hl hl--y">ถึงชาม</span>น้อง</h2></div>
+  <div class="journey__map" id="journeyMap">
+    <svg class="journey__svg" id="jSvg" aria-hidden="true"><path id="jGhost" fill="none" stroke="#2a1a2e" stroke-opacity=".18" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/><path id="jPath" fill="none" stroke="#ff8fb8" stroke-width="9" stroke-linecap="round"/></svg>
+    <div class="journey__dog" id="jDog">${dog()}</div>
+    ${[["01", "เลือกของ", "กรองตามน้อง ดูรายละเอียดครบ", "🛒", "#ffd84d"], ["02", "ใส่โค้ด", "ส่วนลดคิดให้อัตโนมัติในตะกร้า", "🎟️", "#ff8fb8"], ["03", "แพ็กด้วยรัก", "ห่อกันกระแทก แถมสติกเกอร์", "📦", "#7fd8b4"], ["04", "ถึงบ้าน", "กรุงเทพฯ 1 วัน ต่างจังหวัด 2–3 วัน", "🏠", "#8fc8ff"]]
+      .map(([n, t, d, e, c], i) => `<div class="stop stop--${i}" style="--c:${c}"><span class="stop__e">${e}</span><p class="stop__n">${n}</p><h3>${t}</h3><p>${d}</p></div>`).join("")}
   </div>
 </section>
 
-<section class="pets" data-bg="#f6d6de">
-  <div class="pets__head"><p class="label">ครอบครัวของเรา</p><h2 class="h2">น้องๆ<br /><em>ที่บ้านลูกค้า</em></h2><p class="pets__note">ภาพประกอบตัวอย่าง: รอรูปน้องจริงจากลูกค้า</p></div>
-  <div class="pets__cols">
-    ${[0, 1, 2].map((c) => `<div class="pets__col" data-speed="${[-12, 10, -18][c]}">${PETS.filter((_, i) => i % 3 === c).concat(PETS.filter((_, i) => i % 3 === (c + 1) % 3)).map(petCard).join("")}</div>`).join("")}
-  </div>
+<section class="club">
+  <div class="head"><p class="kick">AllAboutPet Club</p><h2 class="h2">แก๊งน้องๆ <span class="hl">ของเรา</span></h2><p class="note">ภาพประกอบตัวอย่าง รอรูปน้องจริงจากลูกค้า แท็ก #AllAboutPet</p></div>
+  <div class="club__wall">${[["มะลิ", "cat", "#ffd84d"], ["โมจิ", "dog", "#ff8fb8"], ["ข้าวตู", "dog", "#7fd8b4"], ["ส้มจี๊ด", "cat", "#c3a6ff"], ["บัตเตอร์", "dog", "#8fc8ff"], ["ทาโร่", "cat", "#ffb36b"]]
+    .map(([n, k, c], i) => `<figure class="snap" style="--c:${c};--r:${[-6, 4, -3, 7, -5, 3][i]}deg">${tape(["#ffd84d", "#8fc8ff", "#ff8fb8"][i % 3], [-10, 8, -4][i % 3])}<div class="snap__img">${k === "cat" ? cat(["#ffb36b", "#fff6e9", "#9a8a9e"][i % 3], ["#e08a3c", "#e7d6c4", "#6e5f73"][i % 3]) : dog(["#fff6e9", "#f2c08f", "#fff6e9"][i % 3], ["#b07a54", "#a0603a", "#2a1a2e"][i % 3])}</div><figcaption class="hand">${n}</figcaption></figure>`).join("")}</div>
 </section>
 
-<section class="news" data-bg="#fbf6ee">
+<section class="faq">
+  <div class="head"><p class="kick">มีคำถาม?</p><h2 class="h2">ถามบ่อย</h2></div>
+  <div class="acc acc--faq">${[
+    ["ส่งฟรีไหม?", `ส่งฟรีเมื่อยอดสินค้าหลังหักส่วนลดครบ ${baht(SHIP.free)} หรือใช้โค้ด FREESHIP ถ้าไม่ถึง ค่าส่ง ${baht(SHIP.fee)}`],
+    ["ใช้คูปองหลายใบพร้อมกันได้ไหม?", "ใช้ได้ 1 โค้ดต่อออเดอร์ แต่ราคาลดในหน้าสินค้า และโปรซื้อ 2 แถม 1 ใช้ร่วมกับคูปองได้"],
+    ["ซื้อ 2 แถม 1 ทำงานยังไง?", "ใส่สินค้าที่ร่วมโปรครบ 3 ชิ้น (คละรสได้) ระบบจะลดชิ้นที่ถูกที่สุดให้อัตโนมัติ"],
+    ["แฟลชเซลหมดเมื่อไหร่?", "ทุกวันเวลาเที่ยงคืน หรือจนกว่าสินค้าจะหมด"],
+    ["เปลี่ยนหรือคืนสินค้าได้ไหม?", "สินค้าที่ยังไม่เปิดใช้ เปลี่ยนได้ภายใน 7 วัน ทักแชตได้เลย (ข้อมูลตัวอย่าง ปรับตามนโยบายร้าน)"],
+  ].map(([q, a], i) => `<details${i ? "" : " open"}><summary>${q}</summary><div class="acc__b"><p>${a}</p></div></details>`).join("")}</div>
+</section>
+
+<section class="news">
   <div class="news__box">
-    ${monogram("news__mono")}
-    <h2 class="h2">รับข่าวคอลเลกชันใหม่<br /><em>ก่อนใคร</em></h2>
-    <form class="news__form" id="newsForm"><label class="sr" for="newsEmail">อีเมล</label><input id="newsEmail" type="email" required placeholder="อีเมลของคุณ" /><button class="btn btn--ink" type="submit"><span>สมัคร</span></button></form>
+    <div class="news__pets"><div>${dog()}</div><div>${cat()}</div></div>
+    <p class="kick kick--ink">สมาชิกใหม่</p>
+    <h2 class="h2">สมัครรับข่าว<br />แล้วรับ<span class="hl hl--y">โค้ดลด ฿100</span></h2>
+    <form class="news__form" id="newsForm"><label class="sr" for="newsEmail">อีเมล</label><input id="newsEmail" type="email" required placeholder="อีเมลของคุณ" /><button class="btn btn--pink" type="submit"><span>รับโค้ด</span></button></form>
     <p class="news__msg" id="newsMsg" role="status"></p>
   </div>
 </section>`;
 
 /* ======================= SHOP ======================= */
-export const shop = () => `
-<section class="shophero" data-bg="#f6d6de">
+export const shop = (cat0 = "all") => `
+<section class="shophero">
   <nav class="crumb"><a href="#home">หน้าแรก</a><span>/</span>ร้านค้า</nav>
-  <h1 class="shophero__title"><span class="mask"><span data-hero>The</span></span> <span class="mask"><span data-hero><em>Boutique</em></span></span></h1>
-  <p class="shophero__sub">สินค้า ${PRODUCTS.length} รายการ คัดมาเพื่อน้องหมา น้องแมว และทุกช่วงเวลาดีๆ</p>
+  <h1 class="bigt"><span data-hero>ร้าน</span><span data-hero class="o">ค้า</span><span data-hero class="pk">!</span></h1>
+  <p class="shophero__sub">${PRODUCTS.length} รายการ สำหรับน้องหมา น้องแมว และทุกช่วงเวลาสนุกๆ</p>
+  <div class="shophero__pets"><div>${dog()}</div><div>${cat()}</div></div>
 </section>
-<section class="shopbody" data-bg="#fbf6ee">
+<div class="promo-strip">${COUPONS.map((c) => `<button class="pchip" data-coupon="${c.code}" style="--c:${c.c}"><b>${c.code}</b><span>${c.th}</span></button>`).join("")}</div>
+<section class="shopbody">
   <div class="tools">
-    <div class="chips" role="tablist" aria-label="หมวดหมู่">${CATS.map((c, i) => `<button class="chip${i ? "" : " on"}" data-cat="${c.id}" role="tab" aria-selected="${!i}">${c.th}</button>`).join("")}</div>
+    <div class="chips" role="tablist" aria-label="หมวดหมู่">${CATS.map((c) => `<button class="chip${c.id === cat0 ? " on" : ""}" data-cat="${c.id}" role="tab" aria-selected="${c.id === cat0}"><i>${c.emoji}</i>${c.th}</button>`).join("")}</div>
     <div class="tools__right">
-      <label class="search"><span class="sr">ค้นหา</span><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="ค้นหาสินค้า" /></label>
-      <label class="sort"><span class="sr">เรียงตาม</span><select id="sort"><option value="feat">แนะนำ</option><option value="low">ราคาน้อยไปมาก</option><option value="high">ราคามากไปน้อย</option><option value="name">ชื่อ A–Z</option></select></label>
+      <label class="search"><span class="sr">ค้นหา</span><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="ค้นหา เช่น แมว, ขนม" /></label>
+      <label class="sort"><span class="sr">เรียงตาม</span><select id="sort"><option value="feat">แนะนำ</option><option value="off">ลดเยอะสุด</option><option value="low">ราคาน้อยไปมาก</option><option value="high">ราคามากไปน้อย</option></select></label>
     </div>
   </div>
   <p class="count" id="count"></p>
   <div class="grid grid--shop" id="grid"></div>
-  <div class="empty" id="empty" hidden>${paw("empty__paw")}<p>ไม่พบสินค้าที่ตรงกัน</p><button class="btn btn--line" id="reset"><span>ล้างตัวกรอง</span></button></div>
-  <p class="sample">ชื่อสินค้า ราคา และรายละเอียดทั้งหมดเป็นข้อมูลตัวอย่าง</p>
+  <div class="empty" id="empty" hidden>${paw("empty__paw")}<p>ไม่เจอสินค้าที่ค้นหา ลองคำอื่นดูนะ</p><button class="btn btn--line" id="reset"><span>ล้างตัวกรอง</span></button></div>
+  <p class="sample">ชื่อสินค้า ราคา โปรโมชัน และรายละเอียดทั้งหมดเป็นข้อมูลตัวอย่าง</p>
+</section>`;
+
+/* ======================= PROMO ======================= */
+export const promo = () => `
+<section class="promohero">
+  <nav class="crumb"><a href="#home">หน้าแรก</a><span>/</span>โปรโมชัน</nav>
+  <div class="promohero__in">
+    <h1 class="bigt"><span data-hero>โปร</span><span data-hero class="o">เด็ด</span><br /><span data-hero class="pk">เดือนนี้!</span></h1>
+    <div class="promohero__stk">${sticker("SALE", "#ffd84d", -10)}${sticker("-25%", "#ff8fb8", 12)}${sticker("FREE", "#7fd8b4", -4)}</div>
+  </div>
+</section>
+<section class="flash flash--page">
+  <div class="flash__head"><div><p class="kick kick--ink">⚡ Flash Sale</p><h2 class="h2">หมดเขตใน</h2></div>${cd(true)}</div>
+  <div class="grid grid--flash">${FLASH.map(card).join("")}</div>
+</section>
+<section class="coupons">
+  <div class="head"><p class="kick">คูปอง</p><h2 class="h2">กดเก็บ <span class="hl">ใช้ได้เลย</span></h2><p class="note">กดเก็บโค้ดแล้ว ระบบจะใส่ให้ในตะกร้าอัตโนมัติ (ใช้ได้ 1 โค้ดต่อออเดอร์)</p></div>
+  <div class="coupons__list">${COUPONS.map(couponCard).join("")}</div>
+</section>
+<section class="pgroup">
+  <div class="head"><p class="kick">ลดราคา</p><h2 class="h2">ราคาพิเศษ</h2></div>
+  <div class="grid grid--shop">${PRODUCTS.filter((p) => (p.off && !p.flash) || p.deal).map(card).join("")}</div>
+</section>
+<section class="pgroup pgroup--sets">
+  <div class="head"><p class="kick">เซ็ตคุ้ม</p><h2 class="h2">ซื้อเป็นเซ็ต <span class="hl hl--b">ถูกกว่า</span></h2></div>
+  <div class="grid grid--shop">${PRODUCTS.filter((p) => p.bundle).map(card).join("")}</div>
+</section>
+<section class="terms">
+  <h3>เงื่อนไขโปรโมชัน</h3>
+  <ul><li>ราคาลดและโปรซื้อ 2 แถม 1 ใช้ร่วมกับคูปองได้ 1 ใบต่อออเดอร์</li><li>ส่งฟรีเมื่อยอดหลังหักส่วนลดครบ ${baht(SHIP.free)}</li><li>แฟลชเซลรีเซ็ตทุกเที่ยงคืน หรือจนกว่าสินค้าจะหมด</li><li>โปรโมชันทั้งหมดในหน้านี้เป็นตัวอย่าง ร้านปรับได้ตามจริง</li></ul>
 </section>`;
 
 /* ======================= PRODUCT ======================= */
 export const product = (p) => {
-  const rel = PRODUCTS.filter((x) => x.id !== p.id).sort((a, b) => (a.cat === p.cat ? -1 : 0) - (b.cat === p.cat ? -1 : 0)).slice(0, 4);
+  const rel = PRODUCTS.filter((x) => x.id !== p.id).sort((a, b) => (b.cat === p.cat) - (a.cat === p.cat)).slice(0, 4);
+  const pair = (p.bundle ? p.bundle.map(byId) : PRODUCTS.filter((x) => x.id !== p.id && !x.bundle && (x.cat === p.cat || x.cat === "treat" || x.cat === "toy"))).slice(0, p.bundle ? 3 : 2);
   const views = [["front", "ด้านหน้า"], ["back", "ด้านหลัง"], ["life", "กับน้อง"]];
   return `
-<section class="pd" data-bg="#fbf6ee" style="--a:${p.tone.a};--b:${p.tone.b}">
-  <nav class="crumb"><a href="#home">หน้าแรก</a><span>/</span><a href="#shop">ร้านค้า</a><span>/</span>${p.name}</nav>
+<section class="pd" style="--c:${p.c};--c2:${p.c2}">
+  <nav class="crumb"><a href="#home">หน้าแรก</a><span>/</span><a href="#shop">ร้านค้า</a><span>/</span><a href="#shop-${p.cat}">${catTh(p.cat)}</a><span>/</span>${p.name}</nav>
   <div class="pd__grid">
     <div class="pd__gallery">
       <div class="pd__main" id="pdMain" data-cursor="ซูม">
+        <div class="pd__bdgs">${badges(p)}</div>
         ${views.map(([v], i) => `<div class="pd__slide${i ? "" : " on"}" data-v="${i}"><div class="pd__zoom">${productArt(p, v)}</div></div>`).join("")}
-        <span class="pd__badge">${catTh(p.cat)}</span>
+        <div class="pd__arrows"><button data-step="-1" aria-label="รูปก่อนหน้า">←</button><button data-step="1" aria-label="รูปถัดไป">→</button></div>
       </div>
-      <div class="pd__thumbs" role="tablist" aria-label="มุมมองสินค้า">${views.map(([v, t], i) => `<button class="pd__thumb${i ? "" : " on"}" data-v="${i}" role="tab" aria-selected="${!i}" aria-label="${t}">${productArt(p, v)}<span>${t}</span></button>`).join("")}</div>
+      <div class="pd__thumbs" role="tablist" aria-label="มุมมองสินค้า">${views.map(([v, t], i) => `<button class="pd__thumb${i ? "" : " on"}" data-v="${i}" role="tab" aria-selected="${!i}">${productArt(p, v)}<span>${t}</span></button>`).join("")}</div>
     </div>
     <div class="pd__info">
-      <p class="label">${catTh(p.cat)}</p>
-      <h1 class="pd__name"><span class="mask"><span data-hero>${split(p.name)}</span></span></h1>
+      <p class="card__cat">${catTh(p.cat)}</p>
+      <h1 class="pd__name"><span data-hero>${p.name}</span></h1>
       <p class="pd__th">${p.th}</p>
-      <p class="pd__price"><span id="pdPrice">${baht(p.sizes[0].p)}</span><small id="pdUnit">/ ${p.sizes[0].s}</small></p>
+      <div class="pd__price"><b id="pdPrice">${baht(priceOf(p))}</b><s id="pdWas"${p.off ? "" : " hidden"}>${baht(p.sizes[0].p)}</s><span class="save" id="pdSave"${p.off ? "" : " hidden"}>ประหยัด ${baht(p.sizes[0].p - priceOf(p))}</span></div>
+      ${p.flash ? `<div class="pd__flash"><span>⚡ แฟลชเซล หมดเขตใน ${cd(false)}</span><div class="stock"><i style="--v:${p.sold}%"></i><span>ขายแล้ว ${p.sold}%</span></div></div>` : ""}
+      ${p.deal === "b2g1" ? `<div class="pd__deal">🐟 <b>ซื้อ 2 แถม 1</b> ใส่ 3 ชิ้น (คละรสได้) ลดชิ้นที่ถูกสุดให้อัตโนมัติ</div>` : ""}
       <p class="pd__short">${p.short}</p>
-      <div class="opt"><p class="opt__t">ขนาด</p><div class="pills" data-opt="size">${p.sizes.map((s, i) => `<button class="pill2${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}"><b>${s.s}</b><span>${baht(s.p)}</span></button>`).join("")}</div></div>
-      <div class="opt"><p class="opt__t">${p.cat === "toy" || p.art === "ball" ? "สี" : p.cat === "care" ? "กลิ่น" : "รสชาติ"}</p><div class="pills" data-opt="flavor">${p.flavors.map((f, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${f}</button>`).join("")}</div></div>
+      <div class="opt"><p class="opt__t">${p.bundle ? "แบบ" : "ขนาด"}</p><div class="pills" data-opt="size">${p.sizes.map((s, i) => `<button class="pill2${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}"><b>${s.s}</b><span>${baht(priceOf(p, i))}</span></button>`).join("")}</div></div>
+      <div class="opt"><p class="opt__t">${p.cat === "toy" ? "สี" : p.cat === "care" ? "กลิ่น" : "รสชาติ"}</p><div class="pills" data-opt="flavor">${p.flavors.map((f, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${f}</button>`).join("")}</div></div>
       <div class="buy" id="buy">
         <div class="qty"><button id="qMinus" aria-label="ลดจำนวน">−</button><output id="qVal">1</output><button id="qPlus" aria-label="เพิ่มจำนวน">+</button></div>
-        <button class="btn btn--ink btn--grow" id="addCart" data-magnetic><span>ใส่ตะกร้า · <b id="pdTotal">${baht(p.sizes[0].p)}</b></span></button>
+        <button class="btn btn--pink btn--grow" id="addCart" data-magnetic><span>ใส่ตะกร้า · <b id="pdTotal">${baht(priceOf(p))}</b></span></button>
       </div>
+      <button class="btn btn--ink btn--block" id="buyNow"><span>ซื้อเลย</span></button>
+      <div class="pd__ship" id="pdShip"></div>
+      <div class="pd__coupons">${COUPONS.slice(0, 2).map((c) => `<button class="pchip pchip--sm" data-coupon="${c.code}" style="--c:${c.c}"><b>${c.code}</b><span>${c.th}</span></button>`).join("")}</div>
       <ul class="pd__hl">${p.highlights.map((h) => `<li>${h}</li>`).join("")}</ul>
       <div class="acc">
-        <details open><summary>ส่วนประกอบ</summary><div class="acc__b"><div class="tags">${p.ingredients.map((x) => `<span>${x}</span>`).join("")}</div></div></details>
-        <details><summary>${p.feedTitle || "ปริมาณที่แนะนำต่อวัน"}</summary><div class="acc__b"><table class="feed"><thead><tr><th>${p.feedTitle ? "รายการ" : "น้ำหนักน้อง"}</th><th>${p.feedTitle ? "รายละเอียด" : "ปริมาณ"}</th></tr></thead><tbody>${p.feed.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table></div></details>
-        ${p.nutrition ? `<details><summary>คุณค่าทางโภชนาการ</summary><div class="acc__b"><div class="bars">${p.nutrition.map(([k, v]) => `<div class="bar"><span>${k}</span><i><b style="width:${Math.min(100, v * (v > 50 ? 1 : 2.5))}%"></b></i><em>${v}%</em></div>`).join("")}</div><p class="tiny">ค่าโดยประมาณ (ขั้นต่ำ/สูงสุด)</p></div></details>` : ""}
-        <details><summary>การจัดส่ง</summary><div class="acc__b"><p>จัดส่งภายใน 1–2 วันทำการ แพ็กกล่องพร้อมกระดาษห่อ (ข้อมูลตัวอย่าง ปรับตามนโยบายร้าน)</p></div></details>
+        <details open><summary>${p.bundle ? "ในเซ็ตมี" : "ส่วนประกอบ"}</summary><div class="acc__b"><div class="tags">${p.ingredients.map((x) => `<span>${x}</span>`).join("")}</div></div></details>
+        <details><summary>${p.feedTitle || "ปริมาณที่แนะนำต่อวัน"}</summary><div class="acc__b"><table class="feed"><tbody>${p.feed.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table></div></details>
+        ${p.nutrition ? `<details><summary>คุณค่าทางโภชนาการ</summary><div class="acc__b"><div class="bars">${p.nutrition.map(([k, v]) => `<div class="bar"><span>${k}</span><i><b style="width:${Math.min(100, v * (v > 50 ? 1 : 2.5))}%"></b></i><em>${v}%</em></div>`).join("")}</div><p class="tiny">ค่าโดยประมาณ</p></div></details>` : ""}
+        <details><summary>การจัดส่ง & คืนสินค้า</summary><div class="acc__b"><p>กรุงเทพฯ 1 วัน ต่างจังหวัด 2–3 วัน ส่งฟรีเมื่อครบ ${baht(SHIP.free)} เปลี่ยนได้ใน 7 วันถ้ายังไม่เปิดใช้ (ข้อมูลตัวอย่าง)</p></div></details>
       </div>
     </div>
   </div>
 </section>
-<section class="related" data-bg="#f6d6de">
-  <div class="best__head"><div><p class="label">เข้ากันได้ดี</p><h2 class="h2">คุณอาจ<em>ชอบ</em></h2></div><a class="btn btn--line" href="#shop" data-magnetic><span>กลับไปร้านค้า</span></a></div>
+${pair.length ? `<section class="pair">
+  <div class="head"><p class="kick">${p.bundle ? "ในเซ็ตนี้" : "ซื้อคู่กัน"}</p><h2 class="h2">${p.bundle ? `ซื้อแยก<span class="hl">ก็ได้</span>` : `น้องชอบ<span class="hl">คู่กัน</span>`}</h2></div>
+  <div class="pair__row" id="pair">
+    ${(p.bundle ? pair : [p, ...pair]).map((x, i) => `${i ? `<span class="pair__plus">+</span>` : ""}<label class="pair__item" style="--c:${x.c}"><input type="checkbox" checked data-pid="${x.id}" /><span class="pair__art">${productArt(x)}</span><b>${x.name}</b>${priceHtml(x, 0, "price price--sm")}</label>`).join("")}
+    <div class="pair__sum"><p>รวม <b id="pairTotal"></b></p><button class="btn btn--pink" id="pairAdd"><span>ใส่ตะกร้าที่เลือก</span></button></div>
+  </div>
+</section>` : ""}
+<section class="related">
+  <div class="head head--row"><div><p class="kick">ดูต่อ</p><h2 class="h2">คุณอาจ<span class="hl">ชอบ</span></h2></div><a class="btn btn--line" href="#shop" data-magnetic><span>กลับไปร้านค้า</span></a></div>
   <div class="grid grid--4">${rel.map(card).join("")}</div>
 </section>
-<div class="mbar" id="mbar"><div><b>${p.name}</b><span id="mbarPrice">${baht(p.sizes[0].p)}</span></div><button class="btn btn--ink btn--sm" id="mbarAdd"><span>ใส่ตะกร้า</span></button></div>`;
+<div class="mbar" id="mbar"><div><b>${p.name}</b><span id="mbarPrice">${baht(priceOf(p))}</span></div><button class="btn btn--pink btn--sm" id="mbarAdd"><span>ใส่ตะกร้า</span></button></div>`;
 };
 
+const rollChars = (t) => [...t].map((c, i) => `<span class="char" style="--i:${i}">${c === " " ? "&nbsp;" : c}</span>`).join("");
+const arcLine = (t) => { const L = [...t]; return `<span class="line">${L.map((c, i) => `<span class="clip" style="--i:${i};--letters:${L.length}"><span class="char">${c === " " ? "&nbsp;" : c}</span></span>`).join("")}</span>`; };
+const BALLS = [
+  ["rose-dog", 10], ["butter-cat", 9.5], ["mark", 7.5, "SALE", "#ffd84d"], ["honey-bites", 8.5], ["petal-pate", 8.5], ["paw", 6.5, "", "#7fd8b4"],
+  ["cloud-bone", 9], ["mark", 6.5, "♥", "#8fc8ff"], ["dream-ball", 8], ["mark", 7, "-25%", "#fff6e9"], ["kitty-box", 9], ["mark", 6.5, "ส่งฟรี", "#c3a6ff"],
+];
 export const footer = () => `
-<footer class="foot" data-bg="#3a1f2b">
-  <div class="foot__top">
-    <div class="foot__cols">
-      <div><h4>ร้านค้า</h4><a href="#shop">สินค้าทั้งหมด</a><a href="#product-rose-dog">อาหารน้องหมา</a><a href="#product-butter-cat">อาหารน้องแมว</a><a href="#product-cloud-bone">ของเล่น</a></div>
-      <div><h4>ติดต่อ</h4><p>LINE @allaboutpet</p><p>IG @allaboutpet</p><p>hello@allaboutpet.shop</p></div>
-      <div><h4>หน้าร้าน</h4><p>เปิดทุกวัน 10:00–20:00</p><p class="muted">ใส่ที่อยู่ร้านตรงนี้</p></div>
-    </div>
-    ${monogram("foot__mono")}
+<footer class="foot" id="foot">
+  <nav class="foot__nav" aria-label="ลิงก์ท้ายเว็บ"><ul>
+    ${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["น้องหมา", "#shop-dog"], ["น้องแมว", "#shop-cat"]].map(([t, h]) => `<li><a class="foot__link" href="${h}"><i class="foot__dot"></i><span class="foot__label">${rollChars(t)}</span></a></li>`).join("")}
+  </ul></nav>
+  <div class="foot__bottom" id="footBottom">
+    <div class="foot__mark">${paw()}</div>
+    <h2 class="foot__head" aria-label="All About Pet">${arcLine("ALL ABOUT")}${arcLine("PET!")}</h2>
+    <div class="foot__balls" id="footBalls">${BALLS.map(([id, d, t, c], i) => {
+      const p = byId(id);
+      if (p) return `<a class="ball" href="#product-${p.id}" style="--d:${d};--bc:${p.c}" aria-label="${p.name}">${productArt(p)}</a>`;
+      return `<span class="ball ball--mark" style="--d:${d};--bc:${c}" aria-hidden="true">${id === "paw" ? paw() : `<b>${t}</b>`}</span>`;
+    }).join("")}</div>
+    <p class="foot__legal">© 2026 AllAboutPet · LINE @allaboutpet · IG @allaboutpet · เปิดทุกวัน 10:00–20:00</p>
   </div>
-  <p class="foot__word" aria-label="AllAboutPet">${[..."AllAboutPet"].map((c) => `<span>${c}</span>`).join("")}</p>
-  <div class="foot__bot"><span>© 2026 AllAboutPet</span><span>ทำด้วยความรัก ในกรุงเทพฯ</span></div>
 </footer>`;
