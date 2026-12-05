@@ -1,8 +1,8 @@
-// Playful sticker-style vector art: thick ink outline, flat colour, cartoon faces.
+// Playful vector art: fine ink outline, flat colour, cartoon faces.
 const INK = "#2a1a2e";
 const F = `font-family="'Bricolage Grotesque','Mitr',sans-serif"`;
-const S = `stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
-const s3 = `stroke="${INK}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"`;
+const S = `stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
+const s3 = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
 
 /* ---------- tiny faces ---------- */
 const dogFace = (x, y, r = 22, fur = "#fff6e9") => `<g transform="translate(${x} ${y})">
@@ -193,7 +193,7 @@ export const KIB = {
 };
 export function kib(k) {
   const { c, shape } = KIB[k] || KIB.chicken;
-  const st = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+  const st = `stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"`;
   const dots = `<g fill="${INK}" opacity=".28"><circle cx="15" cy="17" r="1.6"/><circle cx="24" cy="22" r="1.4"/><circle cx="19" cy="26" r="1.2"/></g>`;
   const shine = `<path d="M11 14 q3 -4 8 -5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".7"/>`;
   const body = {

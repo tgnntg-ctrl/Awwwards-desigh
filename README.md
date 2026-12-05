@@ -2,7 +2,7 @@
 
 A playful pet-shop site that mixes several styles together:
 - Sticker / tape / polaroid collage (inspired by sweet-tape)
-- Neo-brutalist cards with thick outlines and hard shadows
+- Clean cards with hairline borders and soft shadows
 - A product conveyor belt (Agrumea)
 - A serpentine path that draws as you scroll (Delta)
 - Bracketed menu items (PSP)
