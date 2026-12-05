@@ -532,6 +532,25 @@ function initHome() {
   $("#newsForm").addEventListener("submit", (e) => { e.preventDefault(); e.target.reset(); $("#newsMsg").innerHTML = `ขอบคุณ! โค้ดของคุณคือ <b>HELLOPET</b> (ฟอร์มตัวอย่าง ยังไม่ส่งอีเมลจริง)`; applyCoupon("HELLOPET"); });
 }
 
+/* =================== PRODUCT STORY =================== */
+function initStory() {
+  const ps = $(".ps", app); if (!ps) return;
+  $("[data-to-story]", app)?.addEventListener("click", (e) => { e.preventDefault(); lenis ? lenis.scrollTo(ps, { offset: -90 }) : ps.scrollIntoView({ behavior: "smooth" }); });
+  // benefit slider dots (mobile swipes, desktop shows all)
+  const ben = $("#psBen", ps), dots = $$(".ps-ben__dots i", ps);
+  if (ben && dots.length) ben.addEventListener("scroll", () => {
+    const w = ben.firstElementChild.offsetWidth || 1, i = Math.round(ben.scrollLeft / w);
+    dots.forEach((d, k) => d.classList.toggle("on", k === i));
+  }, { passive: true });
+  if (reduce) return;
+  $$("[data-rv]", ps).forEach((el) => gsap.from(el, { y: 50, opacity: 0, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%" } }));
+  gsap.from(".ps-plate__food i", { scale: 0, rotation: -90, stagger: { each: 0.025, from: "center" }, duration: 0.5, ease: "back.out(2)", scrollTrigger: { trigger: ".ps-plate", start: "top 75%" } });
+  gsap.from(".ps-plate__stk", { scale: 0, rotation: -40, stagger: 0.15, duration: 0.7, ease: "back.out(2)", scrollTrigger: { trigger: ".ps-plate", start: "top 70%" } });
+  $$("[data-count]", ps).forEach((b) => { const o = { v: 0 }, t = +b.dataset.count; gsap.to(o, { v: t, duration: 1.2, ease: "power2.out", scrollTrigger: { trigger: b, start: "top 85%" }, onUpdate: () => { b.textContent = Math.round(o.v) + "%"; } }); });
+  gsap.fromTo(".ps-ground span", { y: 30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.1, duration: 0.6, ease: "back.out(2)", scrollTrigger: { trigger: ".ps-ground", start: "top 92%" } });
+  gsap.to(".ps-hero__art svg", { yPercent: -8, ease: "none", scrollTrigger: { trigger: ".ps-hero", start: "top bottom", end: "bottom top", scrub: true } });
+}
+
 /* =================== SHOP =================== */
 function initShop(cat0, q0 = "") {
   const grid = $("#grid"), st = { cat: cat0 || "all", q: q0.toLowerCase(), sort: "feat" };
@@ -561,6 +580,7 @@ function initShop(cat0, q0 = "") {
 function initProduct(p) {
   const sel = { s: 0, f: 0, q: 1 };
   store.pushRecent(p.id);
+  initStory();
   const nf = $("#notifyForm", app);
   if (nf) {
     nf.addEventListener("submit", (e) => {

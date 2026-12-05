@@ -1,6 +1,7 @@
 import { PRODUCTS, CATS, COUPONS, SHIP, BRANCHES, byId, baht, priceOf, kindOf, branchOpen } from "./data.js";
 import { inWish, inCompare, recent, myReviews, hasBought, notifyFor } from "./store.js";
 import { stockBadge, stockNote, reviewsBlock, cmpBtn, recentRow, sampleReviews, ratingOf, stars } from "./extras.js";
+import { story } from "./story.js";
 import { productArt, dog, cat, INGS, bowl, kibble, paw, squiggle, sticker, tape, star, kib } from "./toon.js";
 
 const catTh = (c) => (CATS.find((x) => x.id === c) || {}).th || "";
@@ -339,15 +340,14 @@ export const product = (p) => {
       <div class="pd__ship" id="pdShip"></div>
       <div class="pd__coupons">${COUPONS.slice(0, 2).map((c) => `<button class="pchip pchip--sm" data-coupon="${c.code}" style="--c:${c.c}"><b>${c.code}</b><span>${c.th}</span></button>`).join("")}</div>
       <ul class="pd__hl">${p.highlights.map((h) => `<li>${h}</li>`).join("")}</ul>
+      <a class="pd__more" href="#story" data-to-story><span>${p.bundle ? "ดูของในเซ็ต" : p.nutrition ? "ส่วนผสม · โภชนาการ · วิธีให้" : "รายละเอียดและวิธีใช้"}</span><i>↓</i></a>
       <div class="acc">
-        <details open><summary>${p.bundle ? "ในเซ็ตมี" : "ส่วนประกอบ"}</summary><div class="acc__b"><div class="tags">${p.ingredients.map((x) => `<span>${x}</span>`).join("")}</div></div></details>
-        <details><summary>${p.feedTitle || "ปริมาณที่แนะนำต่อวัน"}</summary><div class="acc__b"><table class="feed"><tbody>${p.feed.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table></div></details>
-        ${p.nutrition ? `<details><summary>คุณค่าทางโภชนาการ</summary><div class="acc__b"><div class="bars">${p.nutrition.map(([k, v]) => `<div class="bar"><span>${k}</span><i><b style="width:${Math.min(100, v * (v > 50 ? 1 : 2.5))}%"></b></i><em>${v}%</em></div>`).join("")}</div><p class="tiny">ค่าโดยประมาณ</p></div></details>` : ""}
         <details><summary>การจัดส่ง & คืนสินค้า</summary><div class="acc__b"><p>กรุงเทพฯ 1 วัน ต่างจังหวัด 2–3 วัน ส่งฟรีเมื่อครบ ${baht(SHIP.free)} เปลี่ยนได้ใน 7 วันถ้ายังไม่เปิดใช้ (ข้อมูลตัวอย่าง)</p></div></details>
       </div>
     </div>
   </div>
 </section>
+${story(p)}
 ${reviewsBlock(p, myReviews(p.id), hasBought(p.id))}
 ${pair.length ? `<section class="pair">
   <div class="head"><p class="kick">${p.bundle ? "ในเซ็ตนี้" : "ซื้อคู่กัน"}</p><h2 class="h2">${p.bundle ? `ซื้อแยก<span class="hl">ก็ได้</span>` : `น้องชอบ<span class="hl">คู่กัน</span>`}</h2></div>
