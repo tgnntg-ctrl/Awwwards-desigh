@@ -196,7 +196,7 @@ function heroIn(delay = 0) {
 /* =================== footer physics (draggable balls, sweet-tape style) =================== */
 function footBalls() {
   const foot = $("#foot", app), box = $("#footBalls", app); if (!box) return () => {};
-  const bs = $$(".ball", box).map((el) => ({ el, x: 0, y: 0, vx: 0, vy: 0, r: 0, a: 0, ready: false }));
+  const bs = $$(".ball", box).map((el) => ({ el, x: 0, y: 0, vx: 0, vy: 0, r: 0, ready: false }));
   let W = 0, H = 0, run = false, started = false, raf = 0, drag = null;
   const size = () => { W = box.clientWidth; H = box.clientHeight; bs.forEach((b) => { b.r = b.el.offsetWidth / 2; }); };
   const drop = () => {
@@ -225,7 +225,7 @@ function footBalls() {
       const rv = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
       if (rv < 0) { const imp = -(1 + 0.45) * rv / 2; if (!ad) { A.vx -= imp * nx; A.vy -= imp * ny; } if (!bd) { B.vx += imp * nx; B.vy += imp * ny; } }
     }
-    for (const b of bs) { if (!b.ready) continue; b.a += b.vx / Math.max(b.r, 1) * 57.3; b.el.style.transform = `translate(${b.x - b.r}px, ${b.y - b.r}px) rotate(${b.a}deg)`; }
+    for (const b of bs) { if (!b.ready) continue; b.el.style.transform = `translate(${b.x - b.r}px, ${b.y - b.r}px)`; }
   };
   const io = new IntersectionObserver(([e]) => {
     run = e.isIntersecting;
