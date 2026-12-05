@@ -2,7 +2,7 @@
    Demo only: everything (photos included, resized small) is stored in this browser's localStorage. */
 import { PRODUCTS, byId, baht } from "./data.js";
 import * as store from "./store.js";
-import { productArt, tape } from "./toon.js";
+import { productArt, tape, dog, cat, sticker } from "./toon.js";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const THEMES = [["#b4d9ff", "ฟ้า"], ["#ffb3cb", "ชมพู"], ["#ffe28a", "เหลือง"], ["#a9e5cb", "มิ้นต์"], ["#d7c6ff", "ม่วง"], ["#ffcc99", "พีช"]];
@@ -216,3 +216,31 @@ export function initProfile({ $, $$, toast, refresh, lenis }) {
   });
   return () => { removeEventListener("keydown", onKey); document.body.classList.remove("pm-open"); };
 }
+
+/* visitors who have not signed up yet: a member pitch with a preview of the card they get */
+export const guestHead = (orders, wish) => `
+<section class="ghero">
+  <div class="ghero__l">
+    <p class="kick">บัญชีของฉัน</p>
+    <h1 class="ghero__h"><span data-hero>บัตรสมาชิก</span><br /><span data-hero>ของคุณกับ<span class="hl">น้อง</span></span></h1>
+    <p class="ghero__lede">สมัครด้วยเบอร์โทร ไม่ถึงนาที รับโค้ดลด ฿100 ทันที</p>
+    <ol class="ghero__list">
+      <li><em>01</em><b>ติดตามออเดอร์</b><span>ดูสถานะการจัดส่งได้ตลอด</span></li>
+      <li><em>02</em><b>เก็บที่อยู่ไว้</b><span>สั่งครั้งหน้าไม่ต้องกรอกใหม่</span></li>
+      <li><em>03</em><b>โปรไฟล์น้อง ๆ</b><span>ใส่รูป วันเกิด และของที่น้องชอบ</span></li>
+      <li><em>04</em><b>แต่งบัตรของคุณ</b><span>รูป ไบโอ สีพื้นหลัง ตามใจ</span></li>
+    </ol>
+    <div class="ghero__cta"><a class="btn btn--pink" href="#signup?account"><span>สมัครสมาชิก รับ ฿100</span></a><a class="btn btn--line" href="#login?account"><span>เข้าสู่ระบบ</span></a></div>
+    ${orders.length ? `<p class="ghero__note">📦 มี ${orders.length} ออเดอร์ที่สั่งไว้ในเครื่องนี้ สมัครหรือเข้าสู่ระบบแล้วจะย้ายเข้าบัญชีให้อัตโนมัติ</p>` : ""}
+    <p class="ghero__demo">🧪 โหมดทดลอง ข้อมูลเก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>
+  </div>
+  <div class="ghero__r" aria-hidden="true">
+    <div class="ghero__card">
+      <div class="ghero__pol">${tape("#ffe28a", -7)}<span class="ghero__ph">${dog("#fff6e9", "#c9803f", "#ffb3cb")}</span><i>ทาสของ ส้มโอ ♥</i></div>
+      <div class="ghero__meta"><span class="ghero__k">บัตรสมาชิก · สมาชิกใหม่ 🌱</span><b>ชื่อของคุณ</b><span class="ghero__lines"><i></i><i></i></span>
+        <div class="ghero__tix"><span style="--c:#ffe28a;--r:-3deg"><b>${orders.length}</b>ออเดอร์</span><span style="--c:#ffb3cb;--r:2deg"><b>${wish.length}</b>ของที่ชอบ</span><span style="--c:#a9e5cb;--r:-1.5deg"><b>1</b>น้อง ๆ</span></div></div>
+    </div>
+    <div class="ghero__pet">${tape("#a9e5cb", 6)}<span class="ghero__ph" style="background:#ffcc99">${cat("#ffcc99", "#e08a3c", "#a9e5cb")}</span><b>ข้าวปั้น</b><small>น้องแมว · 2 ปี</small></div>
+    <div class="ghero__stk">${sticker("฿100", "#ffb3cb", 12)}</div>
+  </div>
+</section>`;

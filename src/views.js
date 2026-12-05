@@ -221,8 +221,17 @@ ${recentRow(recent())}
 </section>
 
 <section class="faq" id="faq">
-  <div class="head"><p class="kick">มีคำถาม?</p><h2 class="h2">ถามบ่อย</h2></div>
-  <div class="acc acc--faq">${[
+  <div class="faq__side">
+    <p class="kick">มีคำถาม?</p>
+    <h2 class="h2">ถาม<span class="hl">บ่อย</span></h2>
+    <p class="faq__help">ไม่เจอคำตอบ? ทักแชทได้ทุกวัน 10:00–20:00</p>
+    <div class="news">
+      <p class="news__t"><b>สมาชิกใหม่ รับโค้ดลด ฿100</b><span>กรอกอีเมล รับโค้ดทันที</span></p>
+      <form class="news__form" id="newsForm"><label class="sr" for="newsEmail">อีเมล</label><input id="newsEmail" type="email" required placeholder="อีเมลของคุณ" /><button class="btn btn--pink btn--sm" type="submit"><span>รับโค้ด</span></button></form>
+      <p class="news__msg" id="newsMsg" role="status"></p>
+    </div>
+  </div>
+  <div class="acc acc--faq">${(() => { const Q = [
     ["ส่งฟรีไหม?", `ส่งฟรีเมื่อยอดสินค้าหลังหักส่วนลดครบ ${baht(SHIP.free)} หรือใช้โค้ด FREESHIP ถ้าไม่ถึง ค่าส่ง ${baht(SHIP.fee)}`],
     ["ใช้คูปองหลายใบพร้อมกันได้ไหม?", "ใช้ได้ 1 โค้ดต่อออเดอร์ แต่ราคาลดในหน้าสินค้า และโปรซื้อ 2 แถม 1 ใช้ร่วมกับคูปองได้"],
     ["ซื้อ 2 แถม 1 ทำงานยังไง?", "ใส่สินค้าที่ร่วมโปรครบ 3 ชิ้น (คละรสได้) ระบบจะลดชิ้นที่ถูกที่สุดให้อัตโนมัติ"],
@@ -232,17 +241,10 @@ ${recentRow(recent())}
     ["สั่งออนไลน์แล้วไปรับที่สาขาได้ไหม?", "ได้เลย เลือก \"รับที่สาขา\" ตอนชำระเงิน ไม่มีค่าส่ง สินค้าพร้อมรับภายใน 2 ชั่วโมง เราจะแจ้งเมื่อของพร้อม"],
     ["ไม่แน่ใจว่าน้องควรกินสูตรไหน?", "ทักแชทมาถามได้ทุกวัน 10:00–20:00 บอกอายุ น้ำหนัก และสิ่งที่น้องแพ้ เราช่วยเลือกให้"],
     ["เปลี่ยนหรือคืนสินค้าได้ไหม?", "สินค้าที่ยังไม่เปิดใช้ เปลี่ยนได้ภายใน 7 วัน ทักแชตได้เลย (ข้อมูลตัวอย่าง ปรับตามนโยบายร้าน)"],
-  ].map(([q, a], i) => `<details${i ? "" : " open"}><summary>${q}</summary><div class="acc__b"><p>${a}</p></div></details>`).join("")}</div>
-</section>
-
-<section class="news">
-  <div class="news__box">
-    <div class="news__pets"><div>${dog()}</div><div>${cat()}</div></div>
-    <p class="kick kick--ink">สมาชิกใหม่</p>
-    <h2 class="h2">สมัครรับข่าว<br />แล้วรับ<span class="hl hl--y">โค้ดลด ฿100</span></h2>
-    <form class="news__form" id="newsForm"><label class="sr" for="newsEmail">อีเมล</label><input id="newsEmail" type="email" required placeholder="อีเมลของคุณ" /><button class="btn btn--pink" type="submit"><span>รับโค้ด</span></button></form>
-    <p class="news__msg" id="newsMsg" role="status"></p>
-  </div>
+  ];
+    const row = ([q, a]) => `<details><summary>${q}</summary><div class="acc__b"><p>${a}</p></div></details>`;
+    return Q.slice(0, 4).map(row).join("") + `<div class="faq__rest" hidden>${Q.slice(4).map(row).join("")}</div><button class="faq__more" type="button" data-faq-more aria-expanded="false">ดูคำถามทั้งหมด (${Q.length}) <i>↓</i></button>`;
+  })()}</div>
 </section>`;
 
 /* ======================= SHOP ======================= */
@@ -381,7 +383,10 @@ export const footer = () => `
       if (p) return `<a class="ball" href="#product-${p.id}" style="--d:${d};--bc:${p.c}" aria-label="${p.name}">${productArt(p)}</a>`;
       return `<span class="ball ball--mark" style="--d:${d};--bc:${c}" aria-hidden="true">${id === "paw" ? paw() : `<b>${t}</b>`}</span>`;
     }).join("")}</div>
-    <p class="foot__legal">© 2026 AllAboutPet · LINE @allaboutpet · IG @allaboutpet · เปิดทุกวัน 10:00–20:00</p>
-    <p class="foot__links"><a href="#privacy">นโยบายความเป็นส่วนตัว</a><a href="#terms">ข้อกำหนดการใช้บริการ</a><button type="button" data-cookie-open>ตั้งค่าคุกกี้</button><a href="#compare">เปรียบเทียบสินค้า</a></p>
+  </div>
+  <div class="foot__bar">
+    <p>© 2026 AllAboutPet</p>
+    <nav aria-label="นโยบาย"><a href="#privacy">ความเป็นส่วนตัว</a><a href="#terms">ข้อกำหนด</a><button type="button" data-cookie-open>ตั้งค่าคุกกี้</button><a href="#compare">เปรียบเทียบสินค้า</a></nav>
+    <p>LINE @allaboutpet · IG @allaboutpet · เปิดทุกวัน 10:00–20:00</p>
   </div>
 </footer>`;

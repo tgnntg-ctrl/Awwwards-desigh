@@ -1,7 +1,7 @@
 import { COUPONS, BRANCHES, byId, baht, priceOf } from "./data.js";
 import { productArt, dog, cat, paw, sticker, tape } from "./toon.js";
 import { card } from "./views.js";
-import { profileHead } from "./profile.js";
+import { profileHead, guestHead } from "./profile.js";
 
 export const PROVINCES = ["กรุงเทพมหานคร", "นนทบุรี", "ปทุมธานี", "สมุทรปราการ", "เชียงใหม่", "เชียงราย", "ขอนแก่น", "นครราชสีมา", "อุดรธานี", "ชลบุรี", "ระยอง", "ภูเก็ต", "สงขลา", "สุราษฎร์ธานี", "นครปฐม", "อยุธยา", "อื่นๆ"];
 export const DELIVERY = [
@@ -198,18 +198,10 @@ export const account = (user, orders, wish, tab = "orders") => {
           <span class="orow__s st--${o.status}">${s.icon} ${s.th}</span><b class="orow__p">${baht(o.total)}</b></a>`; }).join("")}</div>`
         : `<div class="empty-big">${dog()}<p>ยังไม่มีออเดอร์ ลองสั่งของให้น้องดูสิ</p><a class="btn btn--pink" href="#shop"><span>ไปช้อปกัน</span></a></div>`);
   return `
-${user ? profileHead(user, orders, wish) : `<section class="pagehead pagehead--sm acct__head">
-  <div class="acct__me">
-    <span class="acct__av">${user ? esc(user.name.slice(0, 1).toUpperCase()) : paw()}</span>
-    <div><p class="kick">${user ? "สมาชิก AllAboutPet" : "ผู้มาเยือน"}</p><h1 class="h1"><span data-hero>${user ? `สวัสดี ${esc(user.name)}` : "บัญชีของฉัน"}</span></h1>
-    ${user ? `<p class="acct__mail">${esc(user.phone)}${user.email ? " · " + esc(user.email) : ""} · <button class="linkb" id="logout">ออกจากระบบ</button></p>` : `<p class="acct__mail">เข้าสู่ระบบเพื่อเก็บออเดอร์และที่อยู่ไว้ในบัญชี</p><div class="hero__cta"><a class="btn btn--pink btn--sm" href="#login?account"><span>เข้าสู่ระบบ</span></a><a class="btn btn--line btn--sm" href="#signup?account"><span>สมัครสมาชิก รับ ฿100</span></a></div>`}</div>
-  </div>
-  <div class="acct__stats"><div><b>${orders.length}</b><span>ออเดอร์</span></div><div><b>${wish.length}</b><span>ของที่ชอบ</span></div><div><b>${baht(orders.reduce((a, o) => a + o.total, 0))}</b><span>ยอดสั่งซื้อ</span></div></div>
-</section>
-`}
-<section class="acct">
+${user ? profileHead(user, orders, wish) : guestHead(orders, wish)}
+${user || orders.length || wish.length ? `<section class="acct">
   <nav class="chips acct__tabs" aria-label="เมนูบัญชี">${T.map(([id, t, ic]) => `<a class="chip${tab === id ? " on" : ""}" href="#account${id === "orders" ? "" : "-" + id}"${tab === id ? ' aria-current="page"' : ""}>${ic} ${t}</a>`).join("")}</nav>
   <div class="acct__body">${body}</div>
-  <p class="demo">🧪 โหมดทดลอง ข้อมูลบัญชี ออเดอร์ และรายการโปรด เก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>
-</section>`;
+  ${user ? `<p class="demo">🧪 โหมดทดลอง ข้อมูลบัญชี ออเดอร์ และรายการโปรด เก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>` : ""}
+</section>` : ""}`;
 };

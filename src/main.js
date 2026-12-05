@@ -515,6 +515,13 @@ function initHome() {
   ScrollTrigger.create({ trigger: map, start: "top 65%", end: "bottom 65%", scrub: true, onUpdate: (s) => walk(s.progress), onRefresh: (s) => { buildPath(); walk(s.progress); } });
   gsap.from(".stop", { scale: 0.5, opacity: 0, rotation: -10, stagger: 0.1, duration: 0.7, ease: "back.out(1.8)", scrollTrigger: { trigger: map, start: "top 70%" } });
 
+  const fm = $("[data-faq-more]");
+  fm?.addEventListener("click", () => {
+    const rest = $(".faq__rest"), open = rest.hidden;
+    rest.hidden = !open; fm.setAttribute("aria-expanded", open);
+    fm.innerHTML = open ? "ย่อคำถาม <i>↑</i>" : `ดูคำถามทั้งหมด (${$$(".acc--faq details").length}) <i>↓</i>`;
+    ScrollTrigger.refresh();
+  });
   $("#newsForm").addEventListener("submit", (e) => { e.preventDefault(); e.target.reset(); $("#newsMsg").innerHTML = `ขอบคุณ! โค้ดของคุณคือ <b>HELLOPET</b> (ฟอร์มตัวอย่าง ยังไม่ส่งอีเมลจริง)`; applyCoupon("HELLOPET"); });
 }
 
