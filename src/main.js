@@ -18,6 +18,7 @@ import { home, shop, promo, product, footer, card } from "./views.js";
 import { checkout, orderPage, auth, account, PAY, DELIVERY, STATUS } from "./pages.js";
 import * as store from "./store.js";
 import { searchBody, searchProducts, comparePage, about, privacy, terms } from "./extras.js";
+import { initProfile } from "./profile.js";
 
 gsap.registerPlugin(ScrollTrigger);
 const $ = (s, r = document) => r.querySelector(s);
@@ -756,6 +757,7 @@ function initAuth() {
 
 /* =================== ACCOUNT (demo) =================== */
 function initAccount() {
+  disposers.push(initProfile({ $, $$, toast, refresh, lenis }));
   const lo = $("#logout");
   if (lo) lo.addEventListener("click", () => { store.logout(); toast("ออกจากระบบแล้ว แล้วเจอกันนะ 👋"); refresh(); });
   const af = $("#addrForm");
@@ -765,7 +767,7 @@ function initAccount() {
     store.updateUser({ address: { name: v("name"), phone: v("phone"), addr: v("addr"), prov: v("prov"), zip: v("zip") } });
     toast("บันทึกที่อยู่แล้ว ✓");
   });
-  gsap.from(".orow, .acct__stats div", { y: 30, opacity: 0, stagger: 0.06, duration: 0.6, ease: "back.out(1.6)", delay: 0.3, clearProps: "transform,opacity" });
+  gsap.from(".orow, .acct__stats div, .phl", { y: 30, opacity: 0, stagger: 0.06, duration: 0.6, ease: "back.out(1.6)", delay: 0.3, clearProps: "transform,opacity" });
 }
 
 /* =================== router + transitions =================== */

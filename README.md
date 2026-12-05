@@ -66,6 +66,7 @@ Everything below works in the browser and is stored in localStorage only. Sample
 - **Reviews & ratings**: product pages show sample reviews tagged "ตัวอย่าง" plus a note that they are demo data. Only people who have ordered that product (in this browser) can write one. Replace `sampleReviews()` in `src/extras.js` with real reviews.
 - **Stock**: sample levels in `STOCK` (`src/data.js`). At 5 or fewer a "เหลือ N ชิ้น" badge shows; at 0 add-to-cart is disabled and a back-in-stock email form appears (saved locally, no email sent).
 - **Accounts**: sign up and log in with a phone number; email is optional. Any password is accepted; a meter only shows weak / medium / strong. Forgot password would use an SMS OTP when the real backend is connected.
+- **Profile** (`#account`): Instagram-style header the customer can edit: photo (square-cropped and shrunk, stored locally), display name, bio, LINE / IG / Facebook chips, "into lately" and a favourite product, background colour, and pet highlights (photo or emoji, birth month gives age, notes). Share copies a profile card to the clipboard. Code in `src/profile.js`.
 - **Compare** (`#compare`): up to 3 products, tray at the bottom, table of price, sizes, pets, stock, nutrition, ingredients.
 - **About** (`#about`): sample story, values and team illustrations; edit the text before launch.
 - **PDPA**: cookie banner (accept all / necessary only / settings), re-open from the footer. `#privacy` and `#terms` are templates: fill the (brackets) and have them reviewed. Marketing opt-in at signup is unticked by default.
