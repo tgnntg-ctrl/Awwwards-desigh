@@ -611,7 +611,7 @@ function initProduct(p) {
   }
   const main = $("#psArt", app), slides = $$(".ps-view", main), tabs = $$(".ps-views button", main);
   let v = 0;
-  const go = (n) => { v = (n + 3) % 3; slides.forEach((s, i) => { s.classList.toggle("on", i === v); s.setAttribute("aria-hidden", i !== v); }); tabs.forEach((t, i) => { t.classList.toggle("on", i === v); t.setAttribute("aria-selected", i === v); }); };
+  const go = (n) => { const N = slides.length; v = (n + N) % N; slides.forEach((s, i) => { s.classList.toggle("on", i === v); s.setAttribute("aria-hidden", i !== v); }); tabs.forEach((t, i) => { t.classList.toggle("on", i === v); t.setAttribute("aria-selected", i === v); }); };
   tabs.forEach((t, i) => t.addEventListener("click", () => go(i)));
   let sx = null;
   main.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });

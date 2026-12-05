@@ -74,13 +74,14 @@ ${top}
 
   <div class="ps-info">
     <div class="ps-info__c" data-rv>
-      <h3 class="ps-h3">${items ? "ของในเซ็ต" : "ส่วนประกอบ"}</h3>
+      <h3 class="ps-h3">${items ? "ของในเซ็ต" : p.ingTitle || "ส่วนประกอบ"}</h3>
       <p class="ps-info__list">${p.ingredients.join(", ")}</p>
       ${keys.length ? `<div class="ps-info__kib">${keys.map((k) => `<i>${kib(k)}</i>`).join("")}</div>` : ""}
     </div>
     <div class="ps-info__c" data-rv>
       <h3 class="ps-h3">${p.feedTitle || "ปริมาณที่แนะนำต่อวัน"}</h3>
-      <table class="ps-feed"><thead><tr><th>${food ? "น้ำหนัก / วัย" : "รายการ"}</th><th>${food ? "ต่อวัน" : "รายละเอียด"}</th></tr></thead><tbody>${p.feed.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table>
+      <table class="ps-feed"><thead><tr><th>${p.feedHead ? p.feedHead[0] : food ? "น้ำหนัก / วัย" : "รายการ"}</th><th>${p.feedHead ? p.feedHead[1] : food ? "ต่อวัน" : "รายละเอียด"}</th></tr></thead><tbody>${p.feed.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table>
+      ${p.caution ? `<p class="ps-warn">⚕️ ${p.caution}</p><p class="ps-note">ข้อมูลสรุปจากผู้ผลิต (${p.brand}) รายละเอียดเต็มดูที่ฉลากและเอกสารกำกับยาในกล่อง</p>` : ""}
       ${food ? `<p class="ps-note">เริ่มจากค่ากลาง แล้วปรับตามรูปร่างและกิจกรรมของน้อง มีน้ำสะอาดให้ตลอด</p>` : ""}
     </div>
   </div>
@@ -91,8 +92,8 @@ ${top}
       <p class="kick">สั่งได้เลยที่นี่</p>
       <h2 class="ps-buy__h">${p.name}</h2>
       <p class="ps-buy__price"><b id="psPrice">${baht(priceOf(p))}</b>${p.off ? `<s id="psWas">${baht(p.sizes[0].p)}</s>` : ""}</p>
-      <div class="ps-buy__opt"><span>${p.bundle ? "แบบ" : "ขนาด"}</span><div class="pills" data-opt="size">${p.sizes.map((s, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${s.s}</button>`).join("")}</div></div>
-      <div class="ps-buy__opt"><span>${p.cat === "toy" ? "สี" : p.cat === "care" ? "กลิ่น" : "รสชาติ"}</span><div class="pills" data-opt="flavor">${p.flavors.map((f, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${f}</button>`).join("")}</div></div>
+      <div class="ps-buy__opt"><span>${p.sizeLabel || (p.bundle ? "แบบ" : "ขนาด")}</span><div class="pills" data-opt="size">${p.sizes.map((s, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${s.s}</button>`).join("")}</div></div>
+      <div class="ps-buy__opt"${p.flavors.length < 2 ? " hidden" : ""}><span>${p.cat === "toy" ? "สี" : p.cat === "care" ? "กลิ่น" : "รสชาติ"}</span><div class="pills" data-opt="flavor">${p.flavors.map((f, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${f}</button>`).join("")}</div></div>
       <div class="ps-buy__acts">
         <button class="btn btn--pink btn--grow" id="psAdd"${p.stock === 0 ? " disabled" : ""}><span>${p.stock === 0 ? "สินค้าหมดชั่วคราว" : `ใส่ตะกร้า · <b id="psTotal">${baht(priceOf(p))}</b>`}</span></button>
         <button class="btn btn--ink" id="psNow"${p.stock === 0 ? " disabled" : ""}><span>ซื้อเลย</span></button>

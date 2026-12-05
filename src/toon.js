@@ -117,6 +117,11 @@ function giftBox(p, back) {
 const ARTS = { pouch, bottle, jar, tin, bone: boneToy, ball: woolBall, box: giftBox };
 
 export function productArt(p, view = "front") {
+  if (p.img) {
+    const img = `<img class="pimg" src="${p.img}" alt="${p.name} กล่องสินค้า" loading="lazy" decoding="async" />`;
+    if (view !== "life") return img;
+    return `<div class="life life--img"><div class="life__pet">${p.pets[0] === "cat" ? cat() : dog()}</div><div class="life__prod">${img}</div></div>`;
+  }
   if (view === "life") {
     const pet = p.cat === "cat" || p.art === "ball" || p.art === "tin" || p.id === "kitty-box" ? cat() : dog();
     return `<div class="life"><div class="life__pet">${pet}</div><div class="life__prod"><svg viewBox="0 0 240 320">${ARTS[p.art](p, false)}</svg></div></div>`;

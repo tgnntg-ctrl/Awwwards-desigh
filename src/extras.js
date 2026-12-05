@@ -78,6 +78,7 @@ const RTEXT = [
 ];
 const hashId = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 export function sampleReviews(p) {
+  if (p.real) return [];
   const h = hashId(p.id), n = 3 + (h % 3);
   return Array.from({ length: n }, (_, i) => { const [stars, text] = RTEXT[(h + i * 3) % RTEXT.length]; return { stars, text, name: `ลูกค้าตัวอย่าง ${String.fromCharCode(65 + i)}`, sample: true }; });
 }
