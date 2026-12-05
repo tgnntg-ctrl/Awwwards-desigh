@@ -199,7 +199,7 @@ const burger = $("#burger"), menu = $("#menu");
 function setMenu(on) {
   menuOpen = on; menu.classList.toggle("open", on); burger.setAttribute("aria-expanded", on); menu.setAttribute("aria-hidden", !on);
   on ? lenis.stop() : lenis.start();
-  if (on) gsap.fromTo("#menu nav a", { y: -30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, duration: 0.6, ease: "back.out(1.7)", delay: 0.15 });
+  if (on) gsap.fromTo("#menu nav a", { y: -30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, duration: 0.6, ease: "back.out(1.7)", delay: 0.15, clearProps: "transform,opacity" });
 }
 burger.addEventListener("click", () => setMenu(!menuOpen));
 menu.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
