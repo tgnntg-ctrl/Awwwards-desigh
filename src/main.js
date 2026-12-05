@@ -17,6 +17,7 @@ import { productArt, dog, cat } from "./toon.js";
 import { home, shop, promo, product, footer, card } from "./views.js";
 import { checkout, orderPage, auth, account, PAY, DELIVERY, STATUS } from "./pages.js";
 import * as store from "./store.js";
+import { searchBody, searchProducts, comparePage, about, privacy, terms } from "./extras.js";
 
 gsap.registerPlugin(ScrollTrigger);
 const $ = (s, r = document) => r.querySelector(s);
@@ -48,10 +49,83 @@ function navTo(a) {
 $$(".nav > a, .nav__dd > a").forEach((a) => { a.addEventListener("pointerenter", () => navTo(a)); a.addEventListener("focus", () => navTo(a)); });
 navEl.addEventListener("pointerleave", () => navTo($(".nav a.on")));
 addEventListener("resize", () => navTo($(".nav a.on")));
-// the search button lands on the shop and focuses its search box
+// search overlay with live suggestions (opens from the header button or the "/" key)
+const srch = $("#srch"), srchIn = $("#srchIn"), srchOut = $("#srchOut");
+let srchLast = null, srchT;
+const drawSearch = () => { srchOut.innerHTML = searchBody(srchIn.value, store.recent(), store.searches()); };
+function openSearch(on) {
+  if (on === srch.classList.contains("open")) return;
+  srch.classList.toggle("open", on); srch.setAttribute("aria-hidden", String(!on));
+  document.body.classList.toggle("srch-open", on);
+  if (on) { srchLast = document.activeElement; setMenu(false); openCart(false); drawSearch(); lenis.stop(); setTimeout(() => srchIn.focus(), 80); }
+  else { lenis.start(); if (srchLast && srchLast.focus && document.contains(srchLast)) srchLast.focus({ preventScroll: true }); }
+}
 document.addEventListener("click", (e) => {
-  if (!e.target.closest("[data-search]")) return;
-  setTimeout(() => { const i = $(".search input"); if (i) { lenis.scrollTo(i, { offset: -160 }); i.focus({ preventScroll: true }); } }, 1800);
+  if (e.target.closest("[data-search]")) { e.preventDefault(); openSearch(true); return; }
+  if (!srch.classList.contains("open")) return;
+  if (e.target.closest("[data-sclose]")) { openSearch(false); return; }
+  const sq = e.target.closest("[data-sq]"); if (sq) { srchIn.value = sq.dataset.sq; drawSearch(); srchIn.focus(); return; }
+  if (e.target.closest("[data-sclear]")) { store.clearSearches(); drawSearch(); srchIn.focus(); return; }
+  if (e.target.closest("#srchOut a")) { store.pushSearch(srchIn.value); openSearch(false); }
+});
+srchIn.addEventListener("input", () => { clearTimeout(srchT); srchT = setTimeout(drawSearch, 90); });
+$("#srchForm").addEventListener("submit", (e) => {
+  e.preventDefault(); const q = srchIn.value.trim(); if (!q) return;
+  store.pushSearch(q); openSearch(false); location.hash = "#shop?q=" + encodeURIComponent(q);
+});
+srch.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return; // keep keyboard focus inside the dialog
+  const f = $$("input, button, a[href]", srch).filter((x) => x.offsetParent); if (!f.length) return;
+  if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+});
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && srch.classList.contains("open")) { openSearch(false); return; }
+  if (e.key === "/" && !srch.classList.contains("open") && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); openSearch(true); }
+});
+
+// compare tray
+function updCmp() {
+  const ids = store.compareList(), tray = $("#cmpTray");
+  tray.hidden = !ids.length || ["compare", "checkout", "order", "auth"].includes(document.body.dataset.page);
+  $("#cmpN").textContent = ids.length;
+  $("#cmpThumbs").innerHTML = ids.map(byId).filter(Boolean).map((p) => `<a href="#product-${p.id}" style="--c:${p.c}" aria-label="${p.name}">${productArt(p)}</a>`).join("");
+}
+const setCmpBtns = (id, on) => $$(`.cmpb[data-cmp="${id}"]`).forEach((b) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); const t = $("span", b); if (t) t.textContent = on ? "อยู่ในรายการเทียบ" : "เปรียบเทียบ"; });
+
+// cookie consent (PDPA)
+const ck = $("#cookie");
+function showCookie(on, settings = false) {
+  ck.hidden = !on; document.body.classList.toggle("ck-open", on);
+  if (!on) return;
+  const c = store.consent() || {};
+  $("#ckA").checked = !!c.analytics; $("#ckM").checked = !!c.marketing;
+  $("#cookieSet").hidden = !settings; ck.dataset.settings = settings ? "1" : "";
+  $('[data-ck="settings"] span', ck).textContent = settings ? "บันทึกที่เลือก" : "ตั้งค่า";
+}
+ck.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ck]"); if (!b) return;
+  const k = b.dataset.ck;
+  if (k === "settings" && !ck.dataset.settings) { showCookie(true, true); return; }
+  const c = k === "all" ? { analytics: true, marketing: true } : k === "necessary" ? { analytics: false, marketing: false } : { analytics: $("#ckA").checked, marketing: $("#ckM").checked };
+  store.setConsent(c); showCookie(false); toast("บันทึกการตั้งค่าคุกกี้แล้ว ✓");
+});
+
+document.addEventListener("click", (e) => {
+  const cb = e.target.closest("[data-cmp]");
+  if (cb) {
+    e.preventDefault();
+    const id = cb.dataset.cmp, r = store.toggleCompare(id);
+    if (r.full) { toast(`เทียบได้สูงสุด 3 ชิ้น <a href="#compare" style="text-decoration:underline">ไปหน้าเทียบ</a>`); return; }
+    setCmpBtns(id, r.on); updCmp();
+    if (current === "compare") refresh();
+    else toast(r.on ? `เพิ่ม <b>${byId(id).name}</b> ในรายการเทียบ · <a href="#compare" style="text-decoration:underline">ดูเลย</a>` : "เอาออกจากรายการเทียบแล้ว");
+    return;
+  }
+  if (e.target.closest("[data-cmp-clear]")) { store.compareList().forEach((id) => setCmpBtns(id, false)); store.clearCompare(); updCmp(); if (current === "compare") refresh(); return; }
+  if (e.target.closest("[data-recent-clear]")) { store.clearRecent(); const sec = e.target.closest(".recent"); if (sec) sec.remove(); ScrollTrigger.refresh(); toast("ล้างประวัติการดูแล้ว"); return; }
+  const lg = e.target.closest("[data-legal]"); if (lg) { toAnchor("lg" + lg.dataset.legal); return; }
+  if (e.target.closest("[data-cookie-open]")) { e.preventDefault(); setMenu(false); showCookie(true, true); }
 });
 
 /* =================== cursor + magnetic =================== */
@@ -127,6 +201,7 @@ function renderCart() {
 }
 let updShipHint = () => {};
 function addToCart(id, s = 0, f = 0, q = 1, from) {
+  if (byId(id).stock === 0) { toast(`<b>${byId(id).name}</b> หมดชั่วคราว · <a href="#product-${id}" style="text-decoration:underline">รับแจ้งเตือนเมื่อมีของ</a>`); return; }
   const hit = state.items.find((i) => i.id === id && i.s === s && i.f === f);
   hit ? (hit.q += q) : state.items.push({ id, s, f, q });
   save();
@@ -443,10 +518,12 @@ function initHome() {
 }
 
 /* =================== SHOP =================== */
-function initShop(cat0) {
-  const grid = $("#grid"), st = { cat: cat0 || "all", q: "", sort: "feat" };
+function initShop(cat0, q0 = "") {
+  const grid = $("#grid"), st = { cat: cat0 || "all", q: q0.toLowerCase(), sort: "feat" };
+  if (q0) $("#q").value = q0;
   const draw = (anim = true) => {
-    let list = PRODUCTS.filter((p) => (st.cat === "all" || (st.cat === "sale" ? p.off || p.deal || p.flash : p.cat === st.cat)) && (!st.q || (p.name + p.th + p.short + p.cat).toLowerCase().includes(st.q)));
+    const hits = new Set(st.q ? searchProducts(st.q).map((p) => p.id) : []);
+    let list = PRODUCTS.filter((p) => (st.cat === "all" || (st.cat === "sale" ? p.off || p.deal || p.flash : p.cat === st.cat)) && (!st.q || hits.has(p.id)));
     if (st.sort === "off") list = [...list].sort((a, b) => (b.off || 0) - (a.off || 0));
     if (st.sort === "low") list = [...list].sort((a, b) => priceOf(a) - priceOf(b));
     if (st.sort === "high") list = [...list].sort((a, b) => priceOf(b) - priceOf(a));
@@ -468,6 +545,35 @@ function initShop(cat0) {
 /* =================== PRODUCT =================== */
 function initProduct(p) {
   const sel = { s: 0, f: 0, q: 1 };
+  store.pushRecent(p.id);
+  const nf = $("#notifyForm", app);
+  if (nf) {
+    nf.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const em = $("#notifyEmail", nf), err = $('[data-err="notify"]', nf), v = em ? em.value.trim() : "";
+      if (!store.emailOk(v)) { err.textContent = "กรอกอีเมลให้ถูกต้องนะ"; em.setAttribute("aria-invalid", "true"); em.focus(); return; }
+      store.setNotify(p.id, v); toast("เรียบร้อย มีของเมื่อไหร่จะแจ้งทันที 🔔"); refresh();
+    });
+    nf.addEventListener("click", (e) => { if (e.target.closest("[data-notify-edit]")) { store.setNotify(p.id, ""); refresh(); } });
+  }
+  const rf = $("#reviewForm", app), ro = $("[data-review-open]", app);
+  if (rf && ro) {
+    let sv = 5;
+    ro.addEventListener("click", () => { rf.hidden = false; ScrollTrigger.refresh(); $("#reviewText", rf).focus(); });
+    $("[data-review-cancel]", rf).addEventListener("click", () => { rf.hidden = true; ro.focus(); });
+    $$("[data-star]", rf).forEach((b) => b.addEventListener("click", () => {
+      sv = +b.dataset.star;
+      $$("[data-star]", rf).forEach((x) => { x.classList.toggle("on", +x.dataset.star <= sv); x.setAttribute("aria-checked", String(+x.dataset.star === sv)); });
+    }));
+    rf.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const ta = $("#reviewText", rf), t = ta.value.trim(), err = $('[data-err="review"]', rf);
+      if (t.length < 5) { err.textContent = "เล่าอีกนิดนะ อย่างน้อย 5 ตัวอักษร"; ta.focus(); return; }
+      const u = store.currentUser();
+      store.addReview(p.id, { stars: sv, text: t, name: u ? u.name : "ลูกค้า" });
+      toast("ขอบคุณสำหรับรีวิว ♥"); refresh();
+    });
+  }
   const main = $("#pdMain"), slides = $$(".pd__slide", main), thumbs = $$(".pd__thumb", app);
   let v = 0;
   const go = (n) => { v = (n + 3) % 3; slides.forEach((s, i) => s.classList.toggle("on", i === v)); thumbs.forEach((t, i) => { t.classList.toggle("on", i === v); t.setAttribute("aria-selected", i === v); }); main.classList.remove("zoom"); };
@@ -493,7 +599,7 @@ function initProduct(p) {
     gsap.to(shown, { v: now, duration: 0.5, ease: "power2.out", onUpdate: () => { $("#pdPrice").textContent = baht(shown.v); } });
     $("#pdWas").textContent = baht(was); $("#pdWas").hidden = now >= was;
     $("#pdSave").textContent = `ประหยัด ${baht(was - now)}`; $("#pdSave").hidden = now >= was;
-    $("#pdTotal").textContent = baht(now * sel.q); $("#mbarPrice").textContent = baht(now * sel.q); $("#qVal").textContent = sel.q;
+    if ($("#pdTotal")) $("#pdTotal").textContent = baht(now * sel.q); $("#mbarPrice").textContent = baht(now * sel.q); $("#qVal").textContent = sel.q;
     updShipHint();
   };
   updShipHint = () => {
@@ -669,6 +775,8 @@ function parse(hash = location.hash) {
   if (!h || h === "home" || h === "top") return { name: "home", key: "home" };
   if (h === "branches" || h === "faq" || h === "finder") return { name: "home", key: "home", anchor: h };
   if (h === "shop") return { name: "shop", key: "shop", cat: "all" };
+  if (h.startsWith("shop?q=")) { let q = h.slice(7); try { q = decodeURIComponent(q); } catch { /* keep raw */ } return { name: "shop", key: "shop?q=" + q, cat: "all", q }; }
+  if (h === "compare" || h === "about" || h === "privacy" || h === "terms") return { name: h, key: h };
   if (h === "promo") return { name: "promo", key: "promo" };
   const sc = h.match(/^shop-([a-z]+)$/);
   if (sc) return { name: "shop", key: "shop-" + sc[1], cat: sc[1] };
@@ -693,6 +801,8 @@ function render(r) {
     : r.name === "order" ? orderPage(store.orderById(r.id))
     : r.name === "auth" ? auth(r.mode, r.next)
     : r.name === "account" ? account(user, store.myOrders(), store.wishlist(), r.tab)
+    : r.name === "compare" ? comparePage(store.compareList())
+    : r.name === "about" ? about() : r.name === "privacy" ? privacy() : r.name === "terms" ? terms()
     : home();
   $("#acctBtn").classList.toggle("in", !!user);
   $("#acctBtn").setAttribute("aria-label", user ? `บัญชีของ ${user.name}` : "เข้าสู่ระบบ / บัญชีของฉัน");
@@ -701,7 +811,7 @@ function render(r) {
   $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.anchor === "branches" ? "branches" : r.name)));
   document.body.dataset.page = r.name;
   requestAnimationFrame(() => navTo($(".nav a.on")));
-  const TT = { shop: "ร้านค้า", promo: "โปรโมชัน", checkout: "ชำระเงิน", order: "ออเดอร์ของฉัน", auth: r.mode === "signup" ? "สมัครสมาชิก" : "เข้าสู่ระบบ", account: "บัญชีของฉัน" };
+  const TT = { shop: "ร้านค้า", promo: "โปรโมชัน", checkout: "ชำระเงิน", order: "ออเดอร์ของฉัน", auth: r.mode === "signup" ? "สมัครสมาชิก" : "เข้าสู่ระบบ", account: "บัญชีของฉัน", compare: "เปรียบเทียบสินค้า", about: "เกี่ยวกับเรา", privacy: "นโยบายความเป็นส่วนตัว", terms: "ข้อกำหนดการใช้บริการ" };
   document.title = r.name === "product" ? `${r.p.name} | AllAboutPet` : TT[r.name] ? `${TT[r.name]} | AllAboutPet` : "AllAboutPet | ทุกอย่างเพื่อน้อง";
   lenis.scrollTo(0, { immediate: true, force: true });
   document.body.classList.remove("hide-head");
@@ -709,7 +819,7 @@ function render(r) {
     gsap.set($$("[data-hero]", app), { yPercent: 110, rotation: 6 });
     gsap.set($$(".hero__thai", app), { opacity: 0 });
     if (r.name === "home") initHome();
-    if (r.name === "shop") initShop(r.cat);
+    if (r.name === "shop") initShop(r.cat, r.q || "");
     if (r.name === "product") initProduct(r.p);
     if (r.name === "checkout") initCheckout();
     if (r.name === "order") initOrder(r.id);
@@ -719,7 +829,7 @@ function render(r) {
   }, app);
   disposers.push(footBalls());
   magnetic(app);
-  tickCd(); renderCart();
+  tickCd(); renderCart(); updCmp();
   ScrollTrigger.refresh();
   if (r.anchor) { toAnchor(r.anchor, true); requestAnimationFrame(() => toAnchor(r.anchor, true)); }
 }
@@ -746,6 +856,7 @@ async function go(r) {
 addEventListener("hashchange", () => { const r = parse(); if (r && r.key !== current) go(r); });
 function refresh() { const y = lenis.scroll; render(parse() || parse("#home")); heroIn(0); lenis.scrollTo(y, { immediate: true, force: true }); }
 document.addEventListener("click", (e) => {
+  if (e.defaultPrevented) return;
   const a = e.target.closest('a[href^="#"]'); if (!a || a.closest(".foot__balls")) return;
   const r = parse(a.getAttribute("href"));
   if (r && r.key === current) { e.preventDefault(); setMenu(false); openCart(false); closeHelp(); r.anchor ? (history.replaceState(null, "", "#" + r.anchor), toAnchor(r.anchor)) : lenis.scrollTo(0, { duration: 1.2 }); }
@@ -757,7 +868,7 @@ document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
 addEventListener("load", () => ScrollTrigger.refresh());
 (async function boot() {
   const L = $("#loader");
-  if (reduce) { L.remove(); heroIn(0); return; }
+  if (reduce) { L.remove(); heroIn(0); if (!store.consent()) showCookie(true); return; }
   lenis.stop();
   const o = { v: 0 };
   await Promise.all([
@@ -768,4 +879,5 @@ addEventListener("load", () => ScrollTrigger.refresh());
   heroIn(0.45);
   await gsap.to(L, { yPercent: -100, duration: 0.7, ease: "power3.inOut", delay: 0.1 });
   L.remove(); lenis.start();
+  if (!store.consent()) setTimeout(() => showCookie(true), 1200);
 })();

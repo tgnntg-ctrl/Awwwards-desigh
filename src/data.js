@@ -136,6 +136,10 @@ export const PRODUCTS = [
     feedTitle: "ในกล่องมีอะไร",
   },
 ];
+/* sample stock levels for the demo: replace with real inventory from the shop system */
+const STOCK = { "lamb-pouch": 4, "honey-bites": 2, "kitty-box": 0 };
+PRODUCTS.forEach((p) => { p.stock = STOCK[p.id] ?? 40; });
+export const LOW_STOCK = 5;
 
 export const COUPONS = [
   { code: "HELLOPET", th: "ลด ฿100 เมื่อช้อปครบ ฿500", type: "amt", v: 100, min: 500, c: "#ffe28a" },

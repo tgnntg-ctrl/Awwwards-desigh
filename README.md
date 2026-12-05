@@ -59,6 +59,16 @@ Backgrounds are static CSS: there is no WebGL and no animated canvas, so scrolli
 
 > **Demo mode:** accounts, orders and the wishlist live only in this browser's localStorage (`src/store.js`), passwords are stored as SHA-256 hashes, no money is charged, and the QR is a sample that cannot be paid. For the real shop, swap the functions in `src/store.js` for API calls.
 
+## Customer extras (demo mode, no backend)
+Everything below works in the browser and is stored in localStorage only. Sample content is labelled on screen.
+- **Search**: header magnifier (or press `/`) opens live suggestions: matching products, categories, recent searches, popular words. Enter goes to `#shop?q=…`.
+- **Recently viewed**: row on the home page and under each product (up to 8, can be cleared).
+- **Reviews & ratings**: product pages show sample reviews tagged "ตัวอย่าง" plus a note that they are demo data. Only people who have ordered that product (in this browser) can write one. Replace `sampleReviews()` in `src/extras.js` with real reviews.
+- **Stock**: sample levels in `STOCK` (`src/data.js`). At 5 or fewer a "เหลือ N ชิ้น" badge shows; at 0 add-to-cart is disabled and a back-in-stock email form appears (saved locally, no email sent).
+- **Compare** (`#compare`): up to 3 products, tray at the bottom, table of price, sizes, pets, stock, nutrition, ingredients.
+- **About** (`#about`): sample story, values and team illustrations; edit the text before launch.
+- **PDPA**: cookie banner (accept all / necessary only / settings), re-open from the footer. `#privacy` and `#terms` are templates: fill the (brackets) and have them reviewed. Marketing opt-in at signup is unticked by default.
+
 ## Promotions (all sample data in `src/data.js`)
 - `off`: percent off every size of a product
 - `flash: true`: part of the flash sale, which resets at midnight
@@ -86,9 +96,10 @@ npm run build   # dist/
 - Real payments: Omise, 2C2P or Stripe (PromptPay + cards), with a webhook that marks orders paid
 - Admin pages for products, orders, coupons and stock
 - Notify the shop and customers when an order is placed or ships (LINE OA / email), with tracking numbers
-- Reviews only from real buyers
+- Reviews: connect the demo review form to the backend so only verified buyers can post
+- Stock: read real inventory and send the back-in-stock emails
 - Membership points, food subscription (auto-reorder), pet profiles with age-based food suggestions
-- PDPA: cookie notice, privacy policy, terms
+- PDPA: have a lawyer review `#privacy` / `#terms`, and only load analytics after consent (the banner already stores the choice)
 - SEO: move from #hash to real paths, per-page meta and sitemap, analytics (GA4 / Meta Pixel)
 
 ## Files
@@ -99,5 +110,6 @@ npm run build   # dist/
 | Product art, pets, ingredients (SVG) | `src/toon.js` |
 | Colors and fonts | `:root` in `src/style.css` |
 | Checkout, order, login/signup and account pages | `src/pages.js` |
-| Demo data store (accounts, orders, wishlist) | `src/store.js` |
+| Demo data store (accounts, orders, wishlist, recent, compare, reviews, alerts, consent) | `src/store.js` |
+| Search, reviews, stock, compare, about, privacy and terms views | `src/extras.js` |
 | Animations, cart, footer physics, page switching | `src/main.js` |

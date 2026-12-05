@@ -71,10 +71,44 @@
     <div class="menu__cats">
       <a href="#shop-dog">🐶 น้องหมา</a><a href="#shop-cat">🐱 น้องแมว</a><a href="#shop-treat">🍪 ขนม</a><a href="#shop-toy">🎾 ของเล่น</a><a href="#shop-care">🫧 อาบน้ำ</a><a href="#shop-set">🎁 เซ็ตคุ้ม</a>
     </div>
+    <p class="menu__links"><a href="#about">เกี่ยวกับเรา</a><a href="#compare">เปรียบเทียบสินค้า</a><a href="#privacy">ความเป็นส่วนตัว</a></p>
     <p class="menu__foot">LINE @allaboutpet · IG @allaboutpet · เปิดทุกวัน 10:00–20:00</p>
   </div>
 
   <main id="app" tabindex="-1"></main>
+
+  <div class="srch" id="srch" aria-hidden="true">
+    <div class="srch__bg" data-sclose></div>
+    <div class="srch__box" role="dialog" aria-modal="true" aria-label="ค้นหาสินค้า">
+      <form class="srch__bar" id="srchForm" role="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5" stroke-linecap="round"/></svg>
+        <input id="srchIn" type="search" autocomplete="off" enterkeyhint="search" placeholder="ค้นหา เช่น อาหารแมว ขนมหมา แชมพู" aria-label="ค้นหาสินค้า" aria-controls="srchOut" />
+        <button type="button" class="srch__x" data-sclose aria-label="ปิดการค้นหา">ปิด</button>
+      </form>
+      <div class="srch__out" id="srchOut" aria-live="polite" data-lenis-prevent></div>
+    </div>
+  </div>
+
+  <div class="cmptray" id="cmpTray" hidden>
+    <div class="cmptray__thumbs" id="cmpThumbs"></div>
+    <a class="btn btn--ink btn--sm" href="#compare"><span>เปรียบเทียบ (<b id="cmpN">0</b>/3)</span></a>
+    <button class="cmptray__x" data-cmp-clear aria-label="ล้างรายการเปรียบเทียบ">×</button>
+  </div>
+
+  <div class="cookie" id="cookie" role="dialog" aria-label="การตั้งค่าคุกกี้" hidden>
+    <p class="cookie__h">🍪 เว็บนี้ใช้คุกกี้</p>
+    <p class="cookie__t">คุกกี้ที่จำเป็นช่วยให้ตะกร้าและบัญชีทำงาน ส่วนแบบอื่นใช้เมื่อคุณอนุญาตเท่านั้น <a href="#privacy">อ่านนโยบาย</a></p>
+    <form class="cookie__set" id="cookieSet" hidden>
+      <label class="tgl"><input type="checkbox" checked disabled /><span><b>จำเป็น</b><small>ตะกร้า การเข้าสู่ระบบ ความปลอดภัย (ปิดไม่ได้)</small></span></label>
+      <label class="tgl"><input type="checkbox" id="ckA" /><span><b>วิเคราะห์การใช้งาน</b><small>ช่วยให้เรารู้ว่าหน้าไหนใช้ยาก</small></span></label>
+      <label class="tgl"><input type="checkbox" id="ckM" /><span><b>การตลาด</b><small>แสดงโปรที่ตรงกับน้องของคุณ</small></span></label>
+    </form>
+    <div class="cookie__btns">
+      <button type="button" class="btn btn--line btn--sm" data-ck="settings"><span>ตั้งค่า</span></button>
+      <button type="button" class="btn btn--line btn--sm" data-ck="necessary"><span>เฉพาะที่จำเป็น</span></button>
+      <button type="button" class="btn btn--ink btn--sm" data-ck="all"><span>ยอมรับทั้งหมด</span></button>
+    </div>
+  </div>
 
   <aside class="cart" id="cart" aria-hidden="true" aria-label="ตะกร้าสินค้า">
     <div class="cart__veil" data-close></div>

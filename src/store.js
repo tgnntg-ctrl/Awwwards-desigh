@@ -79,3 +79,42 @@ export function toggleWish(id) {
   i < 0 ? w.unshift(id) : w.splice(i, 1);
   write(K.wish, [...w]); return i < 0;
 }
+
+/* ---------- recently viewed ---------- */
+const K2 = { recent: "aap-recent-v1", cmp: "aap-compare-v1", rev: "aap-reviews-v1", notify: "aap-notify-v1", consent: "aap-consent-v1", searches: "aap-searches-v1" };
+export const recent = () => read(K2.recent, []);
+export function pushRecent(id) { write(K2.recent, [id, ...recent().filter((x) => x !== id)].slice(0, 8)); }
+export const clearRecent = () => write(K2.recent, []);
+
+/* ---------- recent search words ---------- */
+export const searches = () => read(K2.searches, []);
+export function pushSearch(q) { q = q.trim(); if (q.length < 2) return; write(K2.searches, [q, ...searches().filter((x) => x !== q)].slice(0, 6)); }
+export const clearSearches = () => write(K2.searches, []);
+
+/* ---------- compare (up to 3) ---------- */
+export const CMP_MAX = 3;
+export const compareList = () => read(K2.cmp, []);
+export const inCompare = (id) => compareList().includes(id);
+export function toggleCompare(id) {
+  const c = compareList(); const i = c.indexOf(id);
+  if (i >= 0) { c.splice(i, 1); write(K2.cmp, [...c]); return { on: false }; }
+  if (c.length >= CMP_MAX) return { full: true };
+  write(K2.cmp, [...c, id]); return { on: true };
+}
+export const clearCompare = () => write(K2.cmp, []);
+
+/* ---------- reviews written in this browser (only after buying) ---------- */
+export const hasBought = (pid) => myOrders().some((o) => (o.items || []).some((i) => i.id === pid));
+export const myReviews = (pid) => (read(K2.rev, {})[pid] || []);
+export function addReview(pid, r) {
+  const all = read(K2.rev, {}); all[pid] = [{ ...r, at: Date.now(), owner: owner() }, ...(all[pid] || [])];
+  write(K2.rev, { ...all });
+}
+
+/* ---------- back-in-stock alerts (stored locally; a real shop would email) ---------- */
+export const notifyFor = (pid) => (read(K2.notify, {})[pid] || "");
+export function setNotify(pid, email) { const all = read(K2.notify, {}); all[pid] = email; write(K2.notify, { ...all }); }
+
+/* ---------- cookie consent (PDPA) ---------- */
+export const consent = () => read(K2.consent, null);
+export const setConsent = (c) => write(K2.consent, { ...c, necessary: true, at: Date.now() });

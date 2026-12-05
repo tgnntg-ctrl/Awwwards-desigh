@@ -167,8 +167,8 @@ export const auth = (mode, next = "") => {
     ${up ? field("phone", "เบอร์โทร", 'type="tel" inputmode="tel" autocomplete="tel" placeholder="08x-xxx-xxxx" required', "", true) : ""}
     <label class="fld fld--full"><span>รหัสผ่าน</span><span class="pw"><input id="pw" name="pw" type="password" autocomplete="${up ? "new-password" : "current-password"}" required ${up ? 'minlength="8"' : ""} /><button type="button" class="pw__eye" data-eye aria-label="แสดงรหัสผ่าน">👁</button></span><em class="fld__err" data-err="pw"></em></label>
     ${up ? `<div class="pwmeter" aria-hidden="true"><i id="pwBar"></i></div><p class="tiny" id="pwTip">อย่างน้อย 8 ตัว ผสมตัวเลขจะปลอดภัยขึ้น</p>
-    <label class="chk"><input type="checkbox" id="agree" /> ยอมรับเงื่อนไขและนโยบายความเป็นส่วนตัว</label><em class="fld__err" data-err="agree"></em>
-    <label class="chk"><input type="checkbox" id="news" checked /> รับโปรและโค้ดลับทางอีเมล</label>` : `<div class="auth__row"><label class="chk"><input type="checkbox" checked /> จำฉันไว้</label><button type="button" class="linkb" data-forgot>ลืมรหัสผ่าน?</button></div>`}
+    <label class="chk"><input type="checkbox" id="agree" /> ยอมรับ <a href="#terms">ข้อกำหนด</a> และ <a href="#privacy">นโยบายความเป็นส่วนตัว</a></label><em class="fld__err" data-err="agree"></em>
+    <label class="chk"><input type="checkbox" id="news" /> รับโปรและโค้ดลับทางอีเมล</label>` : `<div class="auth__row"><label class="chk"><input type="checkbox" checked /> จำฉันไว้</label><button type="button" class="linkb" data-forgot>ลืมรหัสผ่าน?</button></div>`}
     <button class="btn btn--pink btn--block" type="submit"><span>${up ? "สมัครเลย รับ ฿100" : "เข้าสู่ระบบ"}</span></button>
     <div class="auth__or"><span>หรือ</span></div>
     <div class="auth__social"><button type="button" class="btn btn--line btn--block" data-social="LINE"><span><b class="line-dot">L</b> ต่อด้วย LINE</span></button><button type="button" class="btn btn--line btn--block" data-social="Google"><span><b class="g-dot">G</b> ต่อด้วย Google</span></button></div>

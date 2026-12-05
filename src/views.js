@@ -1,5 +1,6 @@
 import { PRODUCTS, CATS, COUPONS, SHIP, BRANCHES, byId, baht, priceOf, kindOf, branchOpen } from "./data.js";
-import { inWish } from "./store.js";
+import { inWish, inCompare, recent, myReviews, hasBought, notifyFor } from "./store.js";
+import { stockBadge, stockNote, reviewsBlock, cmpBtn, recentRow, sampleReviews, ratingOf, stars } from "./extras.js";
 import { productArt, dog, cat, INGS, bowl, kibble, paw, squiggle, sticker, tape, star, kib } from "./toon.js";
 
 const catTh = (c) => (CATS.find((x) => x.id === c) || {}).th || "";
@@ -21,7 +22,7 @@ export const card = (p) => `
 <article class="card" style="--c:${p.c};--c2:${p.c2}">
   ${heart(p)}
   <a class="card__media" href="#product-${p.id}" data-cursor="ดูเลย" aria-label="${p.name}">
-    <div class="card__bdgs">${badges(p)}</div>
+    <div class="card__bdgs">${badges(p)}${stockBadge(p)}</div>
     <div class="card__art card__art--a">${productArt(p)}</div>
     <div class="card__art card__art--b">${productArt(p, "life")}</div>
   </a>
@@ -30,7 +31,8 @@ export const card = (p) => `
     <h3><a href="#product-${p.id}">${p.name}</a></h3>
     <p class="card__th">${p.th}</p>
     ${p.flash ? `<div class="stock"><i style="--v:${p.sold}%"></i><span>ขายแล้ว ${p.sold}%</span></div>` : ""}
-    <div class="card__row">${priceHtml(p)}<button class="qadd" data-add="${p.id}" aria-label="ใส่ ${p.name} ลงตะกร้า">+</button></div>
+    <div class="card__row">${priceHtml(p)}${p.stock === 0 ? `<a class="qadd qadd--off" href="#product-${p.id}" aria-label="${p.name} หมด กดเพื่อรับแจ้งเตือน" title="แจ้งเมื่อมีของ">🔔</a>` : `<button class="qadd" data-add="${p.id}" aria-label="ใส่ ${p.name} ลงตะกร้า">+</button>`}</div>
+    ${cmpBtn(p, inCompare(p.id), "cmpb--card")}
   </div>
 </article>`;
 
@@ -94,6 +96,7 @@ export const home = () => `
     .map(([e, t, d]) => `<div class="trust__i"><span>${e}</span><p><b>${t}</b><small>${d}</small></p></div>`).join("")}
 </section>
 
+${recentRow(recent())}
 <section class="deals">
   <article class="deal deal--flash">${tape("#b4d9ff", -8)}<p class="deal__k">⚡ แฟลชเซลวันนี้</p><h3>ลดสูงสุด 25%</h3><p>หมดเขตในอีก ${cd(false)}</p><a class="btn btn--ink btn--sm" href="#promo"><span>ดูสินค้าแฟลช</span></a></article>
   <article class="deal deal--coupon">${tape("#ffb3cb", 6)}<p class="deal__k">🎟️ คูปองลูกค้าใหม่</p><h3>ลด ฿100</h3><p>เมื่อช้อปครบ ฿500 ใช้โค้ด <code>HELLOPET</code></p><button class="btn btn--ink btn--sm" data-coupon="HELLOPET"><span>เก็บโค้ด</span></button></article>
@@ -316,18 +319,21 @@ export const product = (p) => {
       <p class="card__cat">${catTh(p.cat)}</p>
       <h1 class="pd__name"><span data-hero>${p.name}</span></h1>
       <p class="pd__th">${p.th}</p>
+      <a class="pd__rate" href="#reviews">${stars(ratingOf([...myReviews(p.id), ...sampleReviews(p)]))}<span>${ratingOf([...myReviews(p.id), ...sampleReviews(p)]).toFixed(1)} · ${myReviews(p.id).length + sampleReviews(p).length} รีวิว <small>(มีรีวิวตัวอย่าง)</small></span></a>
       <div class="pd__price"><b id="pdPrice">${baht(priceOf(p))}</b><s id="pdWas"${p.off ? "" : " hidden"}>${baht(p.sizes[0].p)}</s><span class="save" id="pdSave"${p.off ? "" : " hidden"}>ประหยัด ${baht(p.sizes[0].p - priceOf(p))}</span></div>
       ${p.flash ? `<div class="pd__flash"><span>⚡ แฟลชเซล หมดเขตใน ${cd(false)}</span><div class="stock"><i style="--v:${p.sold}%"></i><span>ขายแล้ว ${p.sold}%</span></div></div>` : ""}
       ${p.deal === "b2g1" ? `<div class="pd__deal">🐟 <b>ซื้อ 2 แถม 1</b> ใส่ 3 ชิ้น (คละรสได้) ลดชิ้นที่ถูกสุดให้อัตโนมัติ</div>` : ""}
       <p class="pd__short">${p.short}</p>
+      ${stockNote(p, notifyFor(p.id))}
       <div class="opt"><p class="opt__t">${p.bundle ? "แบบ" : "ขนาด"}</p><div class="pills" data-opt="size">${p.sizes.map((s, i) => `<button class="pill2${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}"><b>${s.s}</b><span>${baht(priceOf(p, i))}</span></button>`).join("")}</div></div>
       <div class="opt"><p class="opt__t">${p.cat === "toy" ? "สี" : p.cat === "care" ? "กลิ่น" : "รสชาติ"}</p><div class="pills" data-opt="flavor">${p.flavors.map((f, i) => `<button class="pill2 pill2--s${i ? "" : " on"}" data-i="${i}" aria-pressed="${!i}">${f}</button>`).join("")}</div></div>
       <div class="buy" id="buy">
         <div class="qty"><button id="qMinus" aria-label="ลดจำนวน">−</button><output id="qVal">1</output><button id="qPlus" aria-label="เพิ่มจำนวน">+</button></div>
         ${heart(p, "heart--lg")}
-        <button class="btn btn--pink btn--grow" id="addCart" data-magnetic><span>ใส่ตะกร้า · <b id="pdTotal">${baht(priceOf(p))}</b></span></button>
+        <button class="btn btn--pink btn--grow" id="addCart" data-magnetic${p.stock === 0 ? " disabled" : ""}><span>${p.stock === 0 ? "สินค้าหมดชั่วคราว" : `ใส่ตะกร้า · <b id="pdTotal">${baht(priceOf(p))}</b>`}</span></button>
       </div>
-      <button class="btn btn--ink btn--block" id="buyNow"><span>ซื้อเลย</span></button>
+      <button class="btn btn--ink btn--block" id="buyNow"${p.stock === 0 ? " disabled" : ""}><span>ซื้อเลย</span></button>
+      ${cmpBtn(p, inCompare(p.id), "cmpb--pd")}
       <div class="pd__ship" id="pdShip"></div>
       <div class="pd__coupons">${COUPONS.slice(0, 2).map((c) => `<button class="pchip pchip--sm" data-coupon="${c.code}" style="--c:${c.c}"><b>${c.code}</b><span>${c.th}</span></button>`).join("")}</div>
       <ul class="pd__hl">${p.highlights.map((h) => `<li>${h}</li>`).join("")}</ul>
@@ -340,6 +346,7 @@ export const product = (p) => {
     </div>
   </div>
 </section>
+${reviewsBlock(p, myReviews(p.id), hasBought(p.id))}
 ${pair.length ? `<section class="pair">
   <div class="head"><p class="kick">${p.bundle ? "ในเซ็ตนี้" : "ซื้อคู่กัน"}</p><h2 class="h2">${p.bundle ? `ซื้อแยก<span class="hl">ก็ได้</span>` : `น้องชอบ<span class="hl">คู่กัน</span>`}</h2></div>
   <div class="pair__row" id="pair">
@@ -351,7 +358,8 @@ ${pair.length ? `<section class="pair">
   <div class="head head--row"><div><p class="kick">ดูต่อ</p><h2 class="h2">คุณอาจ<span class="hl">ชอบ</span></h2></div><a class="btn btn--line" href="#shop" data-magnetic><span>กลับไปร้านค้า</span></a></div>
   <div class="grid grid--4">${rel.map(card).join("")}</div>
 </section>
-<div class="mbar" id="mbar"><div><b>${p.name}</b><span id="mbarPrice">${baht(priceOf(p))}</span></div><button class="btn btn--pink btn--sm" id="mbarAdd"><span>ใส่ตะกร้า</span></button></div>`;
+${recentRow(recent(), p.id)}
+<div class="mbar" id="mbar"><div><b>${p.name}</b><span id="mbarPrice">${baht(priceOf(p))}</span></div><button class="btn btn--pink btn--sm" id="mbarAdd"${p.stock === 0 ? " disabled" : ""}><span>${p.stock === 0 ? "หมดชั่วคราว" : "ใส่ตะกร้า"}</span></button></div>`;
 };
 
 const rollChars = (t) => [...t].map((c, i) => `<span class="char" style="--i:${i}">${c === " " ? "&nbsp;" : c}</span>`).join("");
@@ -363,7 +371,7 @@ const BALLS = [
 export const footer = () => `
 <footer class="foot" id="foot">
   <nav class="foot__nav" aria-label="ลิงก์ท้ายเว็บ"><ul>
-    ${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["สาขา", "#branches"], ["บัญชีของฉัน", "#account"]].map(([t, h]) => `<li><a class="foot__link" href="${h}"><i class="foot__dot"></i><span class="foot__label">${rollChars(t)}</span></a></li>`).join("")}
+    ${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["สาขา", "#branches"], ["เกี่ยวกับเรา", "#about"], ["บัญชีของฉัน", "#account"]].map(([t, h]) => `<li><a class="foot__link" href="${h}"><i class="foot__dot"></i><span class="foot__label">${rollChars(t)}</span></a></li>`).join("")}
   </ul></nav>
   <div class="foot__bottom" id="footBottom">
     <div class="foot__mark">${paw()}</div>
@@ -374,5 +382,6 @@ export const footer = () => `
       return `<span class="ball ball--mark" style="--d:${d};--bc:${c}" aria-hidden="true">${id === "paw" ? paw() : `<b>${t}</b>`}</span>`;
     }).join("")}</div>
     <p class="foot__legal">© 2026 AllAboutPet · LINE @allaboutpet · IG @allaboutpet · เปิดทุกวัน 10:00–20:00</p>
+    <p class="foot__links"><a href="#privacy">นโยบายความเป็นส่วนตัว</a><a href="#terms">ข้อกำหนดการใช้บริการ</a><button type="button" data-cookie-open>ตั้งค่าคุกกี้</button><a href="#compare">เปรียบเทียบสินค้า</a></p>
   </div>
 </footer>`;
