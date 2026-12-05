@@ -277,7 +277,7 @@ function setMenu(on) {
   if (on) gsap.fromTo("#menu nav a", { y: -30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, duration: 0.6, ease: "back.out(1.7)", delay: 0.15, clearProps: "transform,opacity" });
 }
 burger.addEventListener("click", () => setMenu(!menuOpen));
-menu.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+menu.addEventListener("click", (e) => { if (e.target.closest("a") && !(circ && !reduce)) setMenu(false); });
 
 /* =================== shared =================== */
 const disposers = [];
@@ -838,8 +838,39 @@ function toAnchor(id, now) {
   const off = -(($("#header").offsetHeight || 70) + 40);
   now ? lenis.scrollTo(el, { offset: off, immediate: true, force: true }) : lenis.scrollTo(el, { offset: off, duration: 1.2 });
 }
+// taps in the phone menu remember where they happened, so the page change can grow a circle from there
+let circ = null;
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("#menu a[href^='#']"); if (!a) return;
+  const r = parse(a.getAttribute("href"));
+  circ = r && r.key !== current ? { x: e.clientX, y: e.clientY, c: getComputedStyle(a).getPropertyValue("--c").trim() || "#ffb3cb" } : null;
+}, true);
+async function circleGo(r, { x, y, c }) {
+  const el = $("#circ"), paw = $("svg", el);
+  const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 20;
+  const cx = innerWidth / 2, cy = innerHeight / 2, R2 = Math.hypot(cx, cy) + 20;
+  gsap.set(el, { visibility: "visible", backgroundColor: c, clipPath: `circle(0px at ${x}px ${y}px)` });
+  gsap.set(paw, { scale: 0, rotation: -30 });
+  await gsap.to(el, { clipPath: `circle(${R}px at ${x}px ${y}px)`, duration: 0.6, ease: "power3.inOut" });
+  gsap.set(el, { clipPath: `circle(${R2}px at ${cx}px ${cy}px)` });
+  gsap.to(paw, { scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2)" });
+  setMenu(false); openCart(false);
+  render(r);
+  await gsap.to(paw, { scale: 0, duration: 0.25, ease: "power2.in", delay: 0.2 });
+  heroIn(0.15);
+  await gsap.to(el, { clipPath: `circle(0px at ${cx}px ${cy}px)`, duration: 0.65, ease: "power3.inOut" });
+  gsap.set(el, { visibility: "hidden" });
+}
 async function go(r) {
   if (busy) return; busy = true;
+  if (circ && !reduce) {
+    const c = circ; circ = null;
+    await circleGo(r, c);
+    if (r.anchor) toAnchor(r.anchor, true);
+    busy = false; app.focus({ preventScroll: true });
+    return;
+  }
+  circ = null;
   setMenu(false); openCart(false);
   const w = $("#wipe"), cols = $$("#wipe i");
   if (reduce) { render(r); heroIn(0); busy = false; return; }
