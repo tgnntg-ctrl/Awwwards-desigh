@@ -1714,3 +1714,44 @@ body.pm-open .help, body.pm-open .cmptray { visibility: hidden; }
   .ps-plate__stk--b { right: -3%; bottom: 2%; }
   .ps-ground span:nth-child(n+5) { display: none; }
 }
+
+/* ---------- order box at the end of the story + floating buy bar on every screen ---------- */
+.ps-buy { max-width: 1100px; margin: clamp(80px, 10vw, 140px) auto 0; padding: clamp(22px, 3vw, 40px); margin-inline: max(clamp(12px, 3vw, 40px), calc((100% - 1100px) / 2)); background: var(--c); border: 1px solid var(--ink); border-radius: clamp(28px, 3.4vw, 44px); display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(20px, 4vw, 56px); align-items: center; box-shadow: 8px 8px 0 var(--ink); }
+.ps-buy__art { position: relative; background: #fff; border: 1px solid var(--ink); border-radius: 28px; aspect-ratio: 1; display: grid; place-items: center; padding: 12%; }
+.ps-buy__art svg { width: 100%; height: 100%; }
+.ps-buy__off { position: absolute; top: 14px; left: 14px; background: var(--ink); color: #fff; font: 800 18px var(--disp); padding: 6px 12px; border-radius: 99px; rotate: -6deg; }
+.ps-buy__h { font: 800 clamp(34px, 4.4vw, 60px)/1 var(--disp); letter-spacing: -.03em; margin: 6px 0 8px; }
+.ps-buy__price { display: flex; align-items: baseline; gap: 10px; margin: 0 0 18px; }
+.ps-buy__price b { font: 800 clamp(30px, 3.4vw, 44px) var(--disp); }
+.ps-buy__price s { opacity: .55; font-size: 18px; }
+.ps-buy__opt { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ps-buy__opt > span { font: 500 14px var(--thai); opacity: .7; }
+.ps-buy__opt .pill2 { background: #fff; }
+.ps-buy__opt .pill2.on { background: var(--ink); color: #fff; }
+.ps-buy__acts { display: flex; gap: 10px; margin-top: 20px; }
+.ps-buy__acts .btn--pink { background: #fff; }
+.ps-buy__trust { list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; opacity: .8; }
+.mbar__art { display: none; }
+@media (min-width: 861px) {
+  .mbar { display: flex; position: fixed; left: 50%; bottom: 18px; z-index: 90; width: min(480px, calc(100% - 40px)); background: var(--white); border: var(--b); border-radius: 99px; padding: 6px 6px 6px 8px; gap: 12px; align-items: center; box-shadow: 0 20px 40px -20px rgba(42,26,46,.45); transform: translate(-50%, 160%); transition: transform .45s var(--pop); }
+  .mbar.on { transform: translate(-50%, 0); }
+  .mbar div { display: grid; line-height: 1.25; flex: 1; }
+  .mbar b { font: 800 16px/1.2 var(--disp); }
+  .mbar span#mbarPrice { font: 700 15px/1.2 var(--disp); color: var(--pink2); }
+}
+.mbar__art { width: 44px; height: 44px; border-radius: 50%; background: var(--cream); flex: none; place-items: center; padding: 6px; }
+.mbar__art svg { width: 100%; height: 100%; }
+@media (min-width: 861px) { .mbar__art { display: grid; } }
+@media (max-width: 860px) {
+  .ps-buy { grid-template-columns: 1fr; box-shadow: 5px 5px 0 var(--ink); }
+  .ps-buy__art { max-width: 240px; width: 100%; margin: 0 auto; }
+  .ps-buy__box { text-align: center; }
+  .ps-buy__price, .ps-buy__trust { justify-content: center; }
+  .ps-buy__opt { grid-template-columns: 1fr; justify-items: center; }
+  .ps-buy__opt .pills { justify-content: center; }
+  .ps-buy__acts { flex-direction: column; }
+}
+@media (max-width: 860px) {
+  .ps-buy { margin-inline: 14px 20px; }
+  .ps-buy__acts .btn { flex: none; width: 100%; min-height: 54px; }
+}

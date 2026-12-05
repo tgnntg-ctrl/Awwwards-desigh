@@ -361,7 +361,7 @@ ${pair.length ? `<section class="pair">
   <div class="grid grid--4">${rel.map(card).join("")}</div>
 </section>
 ${recentRow(recent(), p.id)}
-<div class="mbar" id="mbar"><div><b>${p.name}</b><span id="mbarPrice">${baht(priceOf(p))}</span></div><button class="btn btn--pink btn--sm" id="mbarAdd"${p.stock === 0 ? " disabled" : ""}><span>${p.stock === 0 ? "หมดชั่วคราว" : "ใส่ตะกร้า"}</span></button></div>`;
+<div class="mbar" id="mbar"><span class="mbar__art" aria-hidden="true">${productArt(p)}</span><div><b>${p.name}</b><span id="mbarPrice">${baht(priceOf(p))}</span></div><button class="btn btn--pink btn--sm" id="mbarAdd"${p.stock === 0 ? " disabled" : ""}><span>${p.stock === 0 ? "หมดชั่วคราว" : "ใส่ตะกร้า"}</span></button></div>`;
 };
 
 const rollChars = (t) => [...t].map((c, i) => `<span class="char" style="--i:${i}">${c === " " ? "&nbsp;" : c}</span>`).join("");

@@ -634,7 +634,9 @@ function initProduct(p) {
     gsap.to(shown, { v: now, duration: 0.5, ease: "power2.out", onUpdate: () => { $("#pdPrice").textContent = baht(shown.v); } });
     $("#pdWas").textContent = baht(was); $("#pdWas").hidden = now >= was;
     $("#pdSave").textContent = `ประหยัด ${baht(was - now)}`; $("#pdSave").hidden = now >= was;
-    if ($("#pdTotal")) $("#pdTotal").textContent = baht(now * sel.q); $("#mbarPrice").textContent = baht(now * sel.q); $("#qVal").textContent = sel.q;
+    if ($("#pdTotal")) $("#pdTotal").textContent = baht(now * sel.q);
+    if ($("#psPrice")) { $("#psPrice").textContent = baht(now); if ($("#psWas")) { $("#psWas").textContent = baht(was); $("#psWas").hidden = now >= was; } }
+    if ($("#psTotal")) $("#psTotal").textContent = baht(now * sel.q); $("#mbarPrice").textContent = baht(now * sel.q); $("#qVal").textContent = sel.q;
     updShipHint();
   };
   updShipHint = () => {
@@ -642,10 +644,12 @@ function initProduct(p) {
     const T = totals([...state.items, { id: p.id, s: sel.s, f: sel.f, q: sel.q }], state.code);
     el.innerHTML = T.ship === 0 ? `🚚 ใส่ชิ้นนี้แล้ว <b>ส่งฟรี!</b>` : `🚚 ใส่ชิ้นนี้แล้วช้อปอีก <b>${baht(T.toFree)}</b> ส่งฟรี`;
   };
+  // the buy box and the order box at the end of the story share one selection
   $$(".pills", app).forEach((g) => g.addEventListener("click", (e) => {
     const b = e.target.closest(".pill2"); if (!b) return;
-    $$(".pill2", g).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
-    sel[g.dataset.opt === "size" ? "s" : "f"] = +b.dataset.i; upd();
+    const i = +b.dataset.i;
+    $$(`.pills[data-opt="${g.dataset.opt}"] .pill2`, app).forEach((x) => { const on = +x.dataset.i === i; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+    sel[g.dataset.opt === "size" ? "s" : "f"] = i; upd();
   }));
   $("#qMinus").addEventListener("click", () => { sel.q = Math.max(1, sel.q - 1); upd(); });
   $("#qPlus").addEventListener("click", () => { sel.q = Math.min(30, sel.q + 1); upd(); });
@@ -653,6 +657,8 @@ function initProduct(p) {
   $("#addCart").addEventListener("click", () => addToCart(p.id, sel.s, sel.f, sel.q, art()));
   $("#mbarAdd").addEventListener("click", () => addToCart(p.id, sel.s, sel.f, sel.q, art()));
   $("#buyNow").addEventListener("click", () => { addToCart(p.id, sel.s, sel.f, sel.q); openCart(true); });
+  $("#psAdd")?.addEventListener("click", () => addToCart(p.id, sel.s, sel.f, sel.q, $(".ps-buy__art", app)));
+  $("#psNow")?.addEventListener("click", () => { addToCart(p.id, sel.s, sel.f, sel.q); openCart(true); });
   upd();
 
   // bought together
@@ -669,7 +675,7 @@ function initProduct(p) {
   gsap.from(".pd__info > *:not(.pd__name)", { y: 26, opacity: 0, duration: 0.6, stagger: 0.04, ease: "power3.out", delay: 0.3, clearProps: "transform,opacity" });
   gsap.from(".pd__main", { scale: 0.85, rotation: -4, opacity: 0, duration: 0.9, ease: "back.out(1.5)", delay: 0.15, clearProps: "transform,opacity" });
   const mbar = $("#mbar");
-  ScrollTrigger.create({ trigger: "#buy", start: "bottom top+=90", endTrigger: ".related", end: "top bottom", onToggle: (s) => mbar.classList.toggle("on", s.isActive) });
+  ScrollTrigger.create({ trigger: "#buy", start: "bottom top+=90", endTrigger: $("#psBuy") ? "#psBuy" : ".related", end: "top bottom", onToggle: (s) => mbar.classList.toggle("on", s.isActive) });
 }
 
 /* =================== CHECKOUT (demo) =================== */
