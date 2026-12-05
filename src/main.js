@@ -320,20 +320,27 @@ function heroIn(delay = 0) {
 function footBalls() {
   const foot = $("#foot", app), box = $("#footBalls", app); if (!box) return () => {};
   const bs = $$(".ball", box).map((el) => ({ el, x: 0, y: 0, vx: 0, vy: 0, r: 0, ready: false }));
-  let W = 0, H = 0, run = false, started = false, raf = 0, drag = null;
+  let W = 0, H = 0, F = 0, run = false, started = false, raf = 0, drag = null;
+  /* the floor rides the bottom edge of the screen: scrolling up pushes the balls up, scrolling down lets them fall */
+  const floorNow = () => {
+    const vh = window.visualViewport?.height || innerHeight, top = box.getBoundingClientRect().top;
+    const maxR = bs.reduce((m, b) => Math.max(m, b.r), 0);
+    return Math.max(Math.min(maxR * 2.2, H), Math.min(H, vh - top));
+  };
   const size = () => { W = box.clientWidth; H = box.clientHeight; bs.forEach((b) => { b.r = b.el.offsetWidth / 2; }); };
   const drop = () => {
-    size();
-    bs.forEach((b, i) => { b.x = b.r + Math.random() * (W - 2 * b.r); b.y = -b.r - i * b.r * 0.9 - Math.random() * 60; b.vx = (Math.random() - 0.5) * 6; b.vy = 0; b.ready = true; b.el.style.visibility = "visible"; });
+    size(); F = floorNow();
+    bs.forEach((b, i) => { b.x = b.r + Math.random() * (W - 2 * b.r); b.y = F - H - b.r - i * b.r * 0.9 - Math.random() * 60; b.vx = (Math.random() - 0.5) * 6; b.vy = 0; b.ready = true; b.el.style.visibility = "visible"; });
   };
   const step = () => {
     raf = requestAnimationFrame(step);
     if (!run) return;
+    const nf = floorNow(), dF = nf - F; F = nf;
     for (const b of bs) {
       if (!b.ready || b === drag?.b) continue;
       b.vy += 0.55; b.vx *= 0.995; b.vy *= 0.995;
       b.x += b.vx; b.y += b.vy;
-      if (b.y > H - b.r) { b.y = H - b.r; b.vy *= -0.38; b.vx *= 0.9; }
+      if (b.y > F - b.r) { b.y = F - b.r; b.vy = dF < 0 ? Math.min(b.vy * -0.38, Math.max(dF, -16)) : b.vy * -0.38; b.vx *= 0.9; }
       if (b.x < b.r) { b.x = b.r; b.vx *= -0.5; }
       if (b.x > W - b.r) { b.x = W - b.r; b.vx *= -0.5; }
     }
@@ -353,7 +360,7 @@ function footBalls() {
   const io = new IntersectionObserver(([e]) => {
     run = e.isIntersecting;
     if (run && !started) { started = true; drop(); foot.classList.add("live"); }
-  }, { threshold: 0.15 });
+  }, { threshold: 0 });
   io.observe(box);
   // dragging
   const down = (e) => {
@@ -368,7 +375,7 @@ function footBalls() {
     const r = box.getBoundingClientRect(), b = drag.b;
     const nx = e.clientX - r.left - drag.ox, ny = e.clientY - r.top - drag.oy;
     b.vx = (nx - b.x) * 0.9; b.vy = (ny - b.y) * 0.9;
-    b.x = Math.max(b.r, Math.min(W - b.r, nx)); b.y = Math.min(H - b.r, ny);
+    b.x = Math.max(b.r, Math.min(W - b.r, nx)); b.y = Math.min(F - b.r, ny);
     drag.moved += Math.abs(e.clientX - drag.px) + Math.abs(e.clientY - drag.py); drag.px = e.clientX; drag.py = e.clientY;
   };
   const up = (e) => {

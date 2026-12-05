@@ -1579,3 +1579,22 @@ body.pm-open .help, body.pm-open .cmptray { visibility: hidden; }
   .news { order: 5; margin-top: 8px; }
   .acc--faq summary { font-size: 16px; padding: 14px 2px; }
 }
+
+/* ---------- footer links: chunky tilted words, same voice as the wordmark ---------- */
+.foot__nav ul, .foot__nav ul:where(*) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em .55em; padding: clamp(40px, 6vw, 90px) 4vw 0; font-size: clamp(34px, 5.6vw, 96px); max-width: 1500px; margin: 0 auto; }
+.foot__nav li, .foot__nav li:first-child { border: 0; }
+.foot__nav li { transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg)); transition: transform .45s var(--pop); }
+.foot__nav li:hover { transform: translate(var(--x, 0), calc(var(--y, 0) - .08em)) rotate(0deg) scale(1.06); }
+.foot__nav li .foot__link, .foot__nav li:nth-child(n) .foot__link { display: block; width: auto; margin: 0; padding: 0; gap: 0; font: 700 1em/1.05 var(--thai); letter-spacing: -.01em; color: var(--fink); }
+.foot__link::after { content: none; }
+.foot__dot { display: none; }
+.foot__label { padding: .12em 0 .02em; }
+.foot__link:hover .foot__label { translate: none; }
+.foot__nav li:nth-child(2) .foot__link { color: #ffb3cb; }
+.foot__nav li:nth-child(4) .foot__link { color: #a9e5cb; }
+.foot__link:focus-visible { outline: 3px dashed currentColor; outline-offset: 6px; border-radius: 8px; }
+@media (max-width: 760px) {
+  .foot__nav ul, .foot__nav ul:where(*) { display: flex; grid-template-columns: none; padding: 16vw 5vw 0; font-size: clamp(30px, 10.5vw, 48px); gap: .05em .4em; }
+  .foot__nav li .foot__link, .foot__nav li:nth-child(n) .foot__link { font-size: 1em; padding: 0; }
+  .foot__bottom { height: 112vw; margin-top: 2vw; }
+}

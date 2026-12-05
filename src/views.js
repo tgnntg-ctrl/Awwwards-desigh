@@ -373,7 +373,7 @@ const BALLS = [
 export const footer = () => `
 <footer class="foot" id="foot">
   <nav class="foot__nav" aria-label="ลิงก์ท้ายเว็บ"><ul>
-    ${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["สาขา", "#branches"], ["เกี่ยวกับเรา", "#about"], ["บัญชีของฉัน", "#account"]].map(([t, h]) => `<li><a class="foot__link" href="${h}"><i class="foot__dot"></i><span class="foot__label">${rollChars(t)}</span></a></li>`).join("")}
+    ${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["สาขา", "#branches"], ["เกี่ยวกับเรา", "#about"], ["บัญชีของฉัน", "#account"]].map(([t, h], i) => `<li style="--r:${[-7, 4, -3, 6, -4][i]}deg;--y:${[0.25, -0.15, 0.4, -0.1, 0.2][i]}em;--x:${[0, -0.1, 0.05, -0.05, 0.1][i]}em"><a class="foot__link" href="${h}"><span class="foot__label">${rollChars(t)}</span></a></li>`).join("")}
   </ul></nav>
   <div class="foot__bottom" id="footBottom">
     <div class="foot__mark">${paw()}</div>
