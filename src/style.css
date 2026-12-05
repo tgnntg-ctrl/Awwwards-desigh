@@ -1006,3 +1006,6 @@ body[data-page="checkout"] .help { display: none; }
 .help__btn { box-shadow: 0 16px 30px -14px rgba(42,26,46,.55); }
 .tag, .stk, .item__off, .bdg { box-shadow: none; }
 .steps li.on { box-shadow: none; }
+/* links must stay tappable above decorative layers */
+.foot__nav { position: relative; z-index: 8; }
+.crumb { z-index: 3; }
