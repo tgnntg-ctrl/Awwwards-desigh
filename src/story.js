@@ -45,7 +45,7 @@ ${top}
 
   <div class="ps-band">
     <div class="ps-band__in">
-      <div class="ps-ben" id="psBen" data-lenis-prevent>${p.highlights.map((h, i) => `<article class="ps-ben__i" data-rv><span class="ps-ben__ic">${icon(i)}</span><b>${h}</b><small>${String(i + 1).padStart(2, "0")} / ${String(p.highlights.length).padStart(2, "0")}</small></article>`).join("")}</div>
+      <div class="ps-ben" id="psBen">${p.highlights.map((h, i) => `<article class="ps-ben__i" data-rv><span class="ps-ben__ic">${icon(i)}</span><b>${h}</b><small>${String(i + 1).padStart(2, "0")} / ${String(p.highlights.length).padStart(2, "0")}</small></article>`).join("")}</div>
       <div class="ps-ben__dots" aria-hidden="true">${p.highlights.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</div>
     </div>
     <div class="ps-plate" data-rv>

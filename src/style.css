@@ -1832,3 +1832,34 @@ body.pm-open .help, body.pm-open .cmptray { visibility: hidden; }
   .ps-hero--buy .ps-hero__shelf { left: 2%; right: 2%; }
   .ps-crumb { overflow-x: auto; flex-wrap: nowrap; white-space: nowrap; scrollbar-width: none; }
 }
+
+/* horizontal scrollers only scroll sideways (no vertical wobble inside them) */
+.ps-ben, .ps-crumb, .promo-strip, .chips, .recent__row, .prof__pets, .shelf__belt { overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+@media (max-width: 860px) { .ps-ben { overflow-y: hidden; padding-bottom: 18px; margin-bottom: -8px; } }
+
+/* product page: hairline borders and soft shadows, same as the rest of the white site */
+.ps-hero__shelf { border: 0; }
+.ps-ben__i { border-color: rgba(42,26,46,.08); background: rgba(255,255,255,.7); }
+.ps-ben__ic { border: 1px solid rgba(42,26,46,.12); box-shadow: 0 10px 22px -12px rgba(42,26,46,.35); }
+.ps-ribbon::before { opacity: .18; transform: translate(4px, 4px); }
+.ps-ribbon span { border-block-color: rgba(42,26,46,.25); }
+.ps-plate__dish { border-color: rgba(42,26,46,.18); box-shadow: inset 0 0 0 clamp(14px, 2.4vw, 24px) var(--c2), 0 40px 60px -30px rgba(42,26,46,.4); }
+.ps-plate__stk--a .stk { filter: drop-shadow(0 8px 12px rgba(42,26,46,.22)); }
+.ps-split__art { rotate: 0deg; }
+.ps-ing svg { border-color: rgba(42,26,46,.15); }
+.ps-items a { border-color: rgba(42,26,46,.12); }
+.ps-for__sizes { border-top-width: 1px; border-top-color: rgba(42,26,46,.3); }
+.ps-ga__grid > div:nth-child(odd) { border-right: 1px solid rgba(42,26,46,.22); }
+.ps-ga__grid > div:nth-child(-n+2) { border-bottom: 1px solid rgba(42,26,46,.22); }
+.ps-down { border-bottom-width: 1px; }
+.ps-buy { border-color: rgba(42,26,46,.12); box-shadow: 0 30px 60px -36px rgba(42,26,46,.45); }
+.ps-buy__art { border-color: rgba(42,26,46,.1); }
+.ps-views { border-color: rgba(42,26,46,.14); box-shadow: 0 10px 24px -14px rgba(42,26,46,.4); }
+.ps-hero--buy .pill2, .ps-buy__opt .pill2 { border-color: rgba(42,26,46,.22); }
+.ps-hero--buy .pill2.on, .ps-buy__opt .pill2.on { border-color: var(--ink); }
+.ps-hero--buy .qty, .ps-hero--buy .heart--lg { border-color: rgba(42,26,46,.22); }
+.ps-tag { border-color: rgba(42,26,46,.12); }
+.pd__more i, .ps-feed th { border: 0; }
+.mbar { border: 1px solid rgba(42,26,46,.12) !important; box-shadow: 0 18px 40px -18px rgba(42,26,46,.45) !important; }
+@media (max-width: 860px) { .ps-buy { box-shadow: 0 24px 50px -30px rgba(42,26,46,.45); } }
+.ps-buy__acts .btn--pink { border-color: rgba(42,26,46,.2); }
