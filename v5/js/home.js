@@ -149,7 +149,7 @@ export function mountHome(app, withIntro) {
     tw = { tick(now) { const t = D ? clamp((now - t0) / D) : 1; pos = lerp(from, to, glide(t)); if (!fired && t >= .12) { fired = true; if (changed) change(dir); } if (t >= 1) tw = null; } };
     if (!D) tw.tick(t0);
   }
-  function change(dir) { const id = flav(target); live = HERO.indexOf(id); reveal(byId(id).color); setTitle(id, dir); }
+  function change(dir) { const id = flav(target); live = HERO.indexOf(id); reveal(byId(id).color); setTitle(id, dir); reseal(); }
 
   /* ---------- input ---------- */
   const hero = $('#hero'); let drag = null, vel = 0;
@@ -244,9 +244,20 @@ export function mountHome(app, withIntro) {
     else { scrollTo($('#inside').offsetTop); return; }
     const t0 = performance.now(); tipTw = { tick(now) { const t = clamp((now - t0) / (RM ? 1 : 650)); tip = 1 - Math.pow(1 - t, 3) * Math.cos(t * 9) ; if (t >= 1) { tip = 1; tipTw = null; } } };
     pour.rip(st.x + st.h * .05, st.y - st.h * .47, st.h * .66, byId(id).color, 0);
-    setTimeout(() => pour.start(), RM ? 0 : 320);
+    startT = setTimeout(() => { if (opened) pour.start(); }, RM ? 0 : 320); lastAct = Math.max(lastAct, performance.now() + 2600);
   }
   $('#tear').onclick = tear;
+  // switching product: close the bag again, then tear the new one once it has settled
+  let tearT = 0, startT = 0;
+  function reseal() {
+    clearTimeout(tearT); clearTimeout(startT);
+    if (opened) {
+      opened = false; pour.on = false;
+      $('#tear').textContent = 'ฉีกซองเลย'; $('#tearA').style.transform = '';
+      const from = tip, t0 = performance.now(); tipTw = { tick(now) { const t = clamp((now - t0) / (RM ? 1 : 380)); tip = from * (1 - easeIO(t)); if (t >= 1) { tip = 0; tipTw = null; } } };
+    }
+    if (entered) tearT = setTimeout(function again() { if (opened) return; if (tw || drag) { tearT = setTimeout(again, 200); return; } if (hero.getBoundingClientRect().bottom > innerHeight * .5) tear(); }, RM ? 300 : 900);
+  }
   // stop-motion jiggle + eyes hop
   const stopJig = RM ? () => {} : jiggle([{ el: $('#stBurst'), dur: 1600, off: 4, j: 2, base: -8 }, { el: $('#stRing'), dur: 800, off: -3, j: 3 }, { el: $('#stEyes'), dur: 1111, off: 5, j: 2 }, { el: $('#stSmile'), dur: 2000, off: 5, j: 2, base: 10 }, { el: $('#tearWrap'), dur: 1600, off: 0, j: 0, pulse: 1.08 }]);
   let hopT = null; const hop = () => { if (RM) return; $('#stEyes').animate([{ translate: '0 0', easing: 'cubic-bezier(.33,1,.68,1)' }, { translate: '0 -50px', offset: .33, easing: 'cubic-bezier(.5,0,.5,1)' }, { translate: '0 0', offset: .8 }, { translate: '0 -10px', offset: .9 }, { translate: '0 0' }], { duration: 1200 }); hopT = setTimeout(hop, 3500 + Math.random() * 1000); };
@@ -357,7 +368,7 @@ export function mountHome(app, withIntro) {
   const mixS = (a, b, t) => { const o = {}; for (const k of ['x', 'y', 'h', 'rz', 'ry', 'rx', 'z', 'op', 'shadow']) o[k] = lerp(a[k] || 0, b[k] || 0, t); return o; };
 
   const onResize = () => setTitle(flav(target), 1, true); addEventListener('resize', onResize);
-  return { frame, enter, destroy() { stopJig(); clearTimeout(hopT); removeEventListener('pointermove', onPtr); removeEventListener('resize', onResize2); pool.forEach(p => p.dispose()); trav.dispose(); removeEventListener('keydown', onKey); removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); offCart(); io.disconnect(); } };
+  return { frame, enter, destroy() { stopJig(); clearTimeout(tearT); clearTimeout(startT); clearTimeout(hopT); removeEventListener('pointermove', onPtr); removeEventListener('resize', onResize2); pool.forEach(p => p.dispose()); trav.dispose(); removeEventListener('keydown', onKey); removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); offCart(); io.disconnect(); } };
 }
 
 const arrow = () => `<svg viewBox="0 0 24 24" width="24" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M9 5h10v10"/></svg>`;
