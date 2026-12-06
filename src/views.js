@@ -2,6 +2,7 @@ import { PRODUCTS, CATS, COUPONS, SHIP, BRANCHES, byId, baht, priceOf, kindOf, b
 import { inWish, inCompare, recent, myReviews, hasBought, notifyFor } from "./store.js";
 import { stockBadge, stockNote, reviewsBlock, cmpBtn, recentRow, sampleReviews, ratingOf, stars } from "./extras.js";
 import { story } from "./story.js";
+import { arcHome } from "./arc3d.js";
 import { productArt, dog, cat, INGS, bowl, kibble, paw, squiggle, sticker, tape, star, kib } from "./toon.js";
 
 const catTh = (c) => (CATS.find((x) => x.id === c) || {}).th || "";
@@ -52,43 +53,7 @@ const FLASH = PRODUCTS.filter((p) => p.flash);
 
 /* ======================= HOME ======================= */
 export const home = () => `
-<section class="hero" id="top">
-  <div class="hero__dots" aria-hidden="true"></div>
-  <div class="deco" aria-hidden="true">
-    <i style="--x:84%;--y:13%;--s:42px;--d:0s;color:var(--pink)">${paw()}</i>
-    <i style="--x:4%;--y:10%;--s:34px;--d:-1.2s">${kibble("#e0a35a")}</i>
-    <i style="--x:93%;--y:4%;--s:40px;--d:-2s">${kibble("#c9803f")}</i>
-    <i style="--x:38%;--y:88%;--s:54px;--d:-.6s;color:var(--mint)">${paw()}</i>
-    <i style="--x:2%;--y:92%;--s:44px;--d:-2.6s"><svg viewBox="0 0 120 120">${star(60, 60, 54, "#ffe28a")}</svg></i>
-    <i style="--x:58%;--y:2%;--s:36px;--d:-1.8s"><svg viewBox="0 0 120 120">${star(60, 60, 54, "#b4d9ff")}</svg></i>
-    <i style="--x:90%;--y:94%;--s:38px;--d:-3s">${kibble("#e0a35a")}</i>
-    <i class="deco__sq" style="--x:66%;--y:91%;--s:120px;--d:-1s">${squiggle("#c4527a")}</i>
-  </div>
-  <div class="hero__copy">
-    <p class="hero__kicker"><span class="dotlive"></span>ร้านของน้อง ส่งทั่วไทย</p>
-    <h1 class="hero__title">
-      <span class="ln"><span data-hero>ALL</span> <span data-hero class="o">ABOUT</span></span>
-      <span class="ln"><span data-hero class="pk">PET!</span></span>
-      <span class="ln"><span data-hero class="hero__thai">ทุกอย่างเพื่อน้อง</span></span>
-    </h1>
-    <p class="hero__lede">อาหาร ขนม ของเล่น และของใช้ที่น้องชอบ คัดมาแล้ว ราคาดี โปรแน่น กดสั่งได้เลย</p>
-    <div class="hero__cta">
-      <a class="btn btn--pink" href="#shop" data-magnetic><span>ช้อปเลย →</span></a>
-      <a class="btn btn--line" href="#promo" data-magnetic><span>ดูโปรวันนี้</span></a>
-    </div>
-    <p class="hand hero__note">อร่อยจนเลียชาม! ${squiggle("#ffb3cb")}</p>
-  </div>
-  <div class="hero__stage" id="heroStage">
-    <div class="hero__disc" id="heroDisc"></div>
-    <div class="hero__ring" aria-hidden="true">${[..."FRESH • TASTY • HAPPY PETS • ส่งไว • "].map((c, i, a) => `<span style="--i:${i};--n:${a.length}">${c}</span>`).join("")}</div>
-    <div class="hero__prods">${HERO.map((p, i) => `<a class="hero__prod${i ? "" : " on"}" href="#product-${p.id}" data-i="${i}" data-cursor="ดูเลย">${productArt(p)}</a>`).join("")}</div>
-    <div class="hero__pet hero__pet--dog">${dog()}</div>
-    <div class="hero__pet hero__pet--cat">${cat()}</div>
-    <div class="hero__price">${HERO.map((p, i) => `<div class="hp${i ? "" : " on"}" data-i="${i}"><p>${p.name}</p>${priceHtml(p, 0, "price price--lg")}</div>`).join("")}</div>
-    <div class="hero__stk">${HERO.map((p, i) => `<div class="hs${i ? "" : " on"}" data-i="${i}">${sticker(p.off ? `-${p.off}%` : p.badge || "HOT", i === 1 ? "#ffb3cb" : "#ffe28a", 10)}</div>`).join("")}</div>
-    <div class="hero__tabs" role="tablist" aria-label="สินค้าแนะนำ">${HERO.map((p, i) => `<button class="htab${i ? "" : " on"}" data-i="${i}" role="tab" aria-selected="${!i}" aria-label="${p.name}" style="--c:${p.c}">${productArt(p)}</button>`).join("")}</div>
-  </div>
-</section>
+${arcHome()}
 
 <div class="band" aria-hidden="true"><div class="band__row">${Array(2).fill(`<span>ส่งฟรีเมื่อช้อปครบ ${baht(SHIP.free)}</span><i>✦</i><span>โค้ด HELLOPET ลด ฿100</span><i>✦</i><span>ปาเต้แมว ซื้อ 2 แถม 1</span><i>✦</i><span>แฟลชเซลทุกวัน เที่ยงคืนรีเซ็ต</span><i>✦</i>`).join("")}</div></div>
 

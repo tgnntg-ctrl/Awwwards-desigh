@@ -19,6 +19,7 @@ import { checkout, orderPage, auth, account, PAY, DELIVERY, STATUS } from "./pag
 import * as store from "./store.js";
 import { searchBody, searchProducts, comparePage, about, privacy, terms } from "./extras.js";
 import { initProfile } from "./profile.js";
+import { initArc } from "./arc3d.js";
 
 gsap.registerPlugin(ScrollTrigger);
 const $ = (s, r = document) => r.querySelector(s);
@@ -249,7 +250,7 @@ $("#checkout").addEventListener("click", () => { if (!state.items.length) return
 // delegated: quick-add buttons and coupon buttons anywhere
 document.addEventListener("click", (e) => {
   const add = e.target.closest("[data-add]");
-  if (add) { e.preventDefault(); const card = add.closest(".card, .word, .item"); addToCart(add.dataset.add, 0, 0, 1, (card && $(".card__art--a, .polaroid__img, .item__art", card)) || add); }
+  if (add) { e.preventDefault(); const card = add.closest(".card, .word, .item, .wfc"); addToCart(add.dataset.add, 0, 0, 1, (card && $(".card__art--a, .polaroid__img, .item__art, .wfc__pk", card)) || add); }
   const wb = e.target.closest("[data-wish]");
   if (wb) {
     e.preventDefault();
@@ -284,7 +285,7 @@ menu.addEventListener("click", (e) => { if (e.target.closest("a") && !(circ && !
 const disposers = [];
 function reveals() {
   const els = $$(".head, .card, .deal, .cat, .set, .snap, .coupon, .acc details, .news__box, .polaroid, .word__info, .terms, .pair__item", app)
-    .filter((e) => !e.closest(".build, .pd__info, .ps-hero, .finder__grid"));
+    .filter((e) => !e.closest(".build, .pd__info, .ps-hero, .finder__grid, .wf"));
   gsap.set(els, { opacity: 0, y: 50 });
   ScrollTrigger.batch(els, {
     start: "top 90%", once: true,
@@ -294,7 +295,8 @@ function reveals() {
 function heroIn(delay = 0) {
   const tl = gsap.timeline({ delay });
   const heads = $$("[data-hero]", app);
-  if (!$(".hero", app)) { tl.to(heads, { yPercent: 0, rotation: 0, duration: 0.9, stagger: 0.09, ease: "back.out(1.6)" }, 0); return tl; }
+  if (arcCtl) arcCtl.enter(delay + 0.1);
+  if (!$(".hero", app)) { if (heads.length) tl.to(heads, { yPercent: 0, rotation: 0, duration: 0.9, stagger: 0.09, ease: "back.out(1.6)" }, 0); return tl; }
   // home: one beat at a time — copy builds first, then the stage assembles piece by piece
   const cp = { clearProps: "transform,opacity" };
   tl.from(".hero__kicker", { scale: 0.4, opacity: 0, duration: 0.5, ease: "back.out(2.2)", ...cp }, 0)
@@ -427,18 +429,12 @@ function initFinder() {
   }));
   apply(false);
 }
+let arcCtl = null;
 function initHome() {
   initFinder();
-  // hero product switcher (auto-rotates, pauses while hovered)
-  const prods = $$(".hero__prod", app), tabs = $$(".htab", app), hps = $$(".hp", app), hss = $$(".hs", app), disc = $("#heroDisc");
-  const colors = prods.map((p, i) => tabs[i].style.getPropertyValue("--c"));
-  let hi = 0, paused = false;
-  const setHero = (i) => { hi = i; [prods, tabs, hps, hss].forEach((g) => g.forEach((el, k) => el.classList.toggle("on", k === i))); tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); disc.style.background = colors[i]; };
-  tabs.forEach((t, i) => t.addEventListener("click", () => setHero(i)));
-  const stage = $("#heroStage"); stage.addEventListener("pointerenter", () => (paused = true)); stage.addEventListener("pointerleave", () => (paused = false));
-  const iv = setInterval(() => { if (!paused && !document.hidden) setHero((hi + 1) % prods.length); }, 4200);
-  disposers.push(() => clearInterval(iv));
-  gsap.to(".hero__copy", { yPercent: 12, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+  // 3D arc hero → pinned inside → shop row (one travelling pack)
+  arcCtl = initArc(app, { gsap, ScrollTrigger, lenis });
+  const ac = arcCtl; disposers.push(() => { ac.dispose(); if (arcCtl === ac) arcCtl = null; });
 
   // big words drift sideways, polaroids swing
   $$(".word", app).forEach((w, i) => {
@@ -848,8 +844,9 @@ function render(r) {
   lenis.scrollTo(0, { immediate: true, force: true });
   document.body.classList.remove("hide-head");
   ctx = gsap.context(() => {
-    gsap.set($$("[data-hero]", app), { yPercent: 110, rotation: 6 });
-    gsap.set($$(".hero__thai", app), { opacity: 0 });
+    const hh = $$("[data-hero]", app), ht = $$(".hero__thai", app);
+    if (hh.length) gsap.set(hh, { yPercent: 110, rotation: 6 });
+    if (ht.length) gsap.set(ht, { opacity: 0 });
     if (r.name === "home") initHome();
     if (r.name === "shop") initShop(r.cat, r.q || "");
     if (r.name === "product") initProduct(r.p);
