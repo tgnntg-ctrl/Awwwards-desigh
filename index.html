@@ -5,14 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>AllAboutPet | ทุกอย่างเพื่อน้อง</title>
   <meta name="description" content="AllAboutPet ร้านอาหาร ขนม ของเล่น และของใช้สำหรับน้องหมาน้องแมว โปรแน่นทุกวัน" />
-  <meta name="theme-color" content="#f3f0e6" />
+  <meta name="theme-color" content="#ec4b92" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23ff8fb8' stroke='%232a1a2e' stroke-width='6'/><g fill='%232a1a2e'><ellipse cx='50' cy='62' rx='15' ry='12'/><ellipse cx='30' cy='46' rx='6' ry='8'/><ellipse cx='42' cy='33' rx='6' ry='8'/><ellipse cx='58' cy='33' rx='6' ry='8'/><ellipse cx='70' cy='46' rx='6' ry='8'/></g></svg>" />
 </head>
 <body>
   <a class="skip" href="#app">ข้ามไปเนื้อหา</a>
 
   <div class="intro" id="loader" aria-hidden="true">
-    <div class="intro__in"><span class="intro__mark"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15c-7 0-11 8-11 17 0 7 3 11 7 11 3 0 5-4 5-10"/><path d="M44 15c7 0 11 8 11 17 0 7-3 11-7 11-3 0-5-4-5-10"/><path d="M20 15c3-3 7-4 12-4s9 1 12 4c2 4 3 9 2 16-1 10-7 18-14 18s-13-8-14-18c-1-7 0-12 2-16z"/></g><circle cx="26" cy="29" r="2.6" fill="currentColor"/><circle cx="38" cy="29" r="2.6" fill="currentColor"/><path d="M28.5 36.5c0-2 7-2 7 0 0 2-2 3.5-3.5 3.5s-3.5-1.5-3.5-3.5z" fill="currentColor"/></svg></span><p class="intro__word" id="introWord">ALL ABOUT PET</p><p class="intro__sub">อาหารและของใช้สำหรับน้องหมาน้องแมว</p></div>
+    <p class="intro__rain" id="introRain"><span>ทุกอย่าง</span><span>เพื่อน้อง</span></p>
+    <p class="intro__tags"><span>อาหาร</span><span>ของใช้</span></p>
+    <div class="intro__stars" id="introStars"></div>
+    <div class="intro__flood" id="introFlood"></div>
   </div>
 
   <div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -22,7 +25,7 @@
   </div>
   <header class="header" id="header">
     <a href="#home" class="logo" aria-label="AllAboutPet หน้าแรก">
-      <span class="logo__paw"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15c-7 0-11 8-11 17 0 7 3 11 7 11 3 0 5-4 5-10"/><path d="M44 15c7 0 11 8 11 17 0 7-3 11-7 11-3 0-5-4-5-10"/><path d="M20 15c3-3 7-4 12-4s9 1 12 4c2 4 3 9 2 16-1 10-7 18-14 18s-13-8-14-18c-1-7 0-12 2-16z"/></g><circle cx="26" cy="29" r="2.6" fill="currentColor"/><circle cx="38" cy="29" r="2.6" fill="currentColor"/><path d="M28.5 36.5c0-2 7-2 7 0 0 2-2 3.5-3.5 3.5s-3.5-1.5-3.5-3.5z" fill="currentColor"/></svg></span>
+      <span class="logo__paw"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58C14 46 5 35 5 23 5 13 12 6 21 6c5 0 9 3 11 7 2-4 6-7 11-7 9 0 16 7 16 17 0 12-9 23-27 35z" fill="currentColor"/><g fill="#fff"><ellipse cx="32" cy="37" rx="8.5" ry="7"/><ellipse cx="20" cy="27" rx="3.6" ry="4.6"/><ellipse cx="27" cy="20" rx="3.6" ry="4.8"/><ellipse cx="37" cy="20" rx="3.6" ry="4.8"/><ellipse cx="44" cy="27" rx="3.6" ry="4.6"/></g></svg></span>
       <span class="logo__word">AllAbout<b>Pet</b></span>
     </a>
     <nav class="nav" id="nav" aria-label="เมนูหลัก">

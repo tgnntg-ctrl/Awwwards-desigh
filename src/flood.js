@@ -40,7 +40,7 @@ export function splitLetters(el, cls = "fl") {
   return out;
 }
 
-export const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15c-7 0-11 8-11 17 0 7 3 11 7 11 3 0 5-4 5-10"/><path d="M44 15c7 0 11 8 11 17 0 7-3 11-7 11-3 0-5-4-5-10"/><path d="M20 15c3-3 7-4 12-4s9 1 12 4c2 4 3 9 2 16-1 10-7 18-14 18s-13-8-14-18c-1-7 0-12 2-16z"/></g><circle cx="26" cy="29" r="2.6" fill="currentColor"/><circle cx="38" cy="29" r="2.6" fill="currentColor"/><path d="M28.5 36.5c0-2 7-2 7 0 0 2-2 3.5-3.5 3.5s-3.5-1.5-3.5-3.5z" fill="currentColor"/></svg>`;
+export const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58C14 46 5 35 5 23 5 13 12 6 21 6c5 0 9 3 11 7 2-4 6-7 11-7 9 0 16 7 16 17 0 12-9 23-27 35z" fill="currentColor"/><g fill="#ec4b92"><ellipse cx="32" cy="37" rx="8.5" ry="7"/><ellipse cx="20" cy="27" rx="3.6" ry="4.6"/><ellipse cx="27" cy="20" rx="3.6" ry="4.8"/><ellipse cx="37" cy="20" rx="3.6" ry="4.8"/><ellipse cx="44" cy="27" rx="3.6" ry="4.6"/></g></svg>`;
 
 /* page heads: calm cream band, red condensed title whose letters rise */
 export function floodify(app, r) {

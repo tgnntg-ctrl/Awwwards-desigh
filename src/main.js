@@ -1,5 +1,10 @@
 import "@fontsource-variable/noto-sans-thai/standard.css";
 import "@fontsource/anton/400.css";
+import "@fontsource/sour-gummy/800.css";
+import "@fontsource/sour-gummy/900.css";
+import "@fontsource/kanit/400.css";
+import "@fontsource/kanit/600.css";
+import "@fontsource/kanit/800.css";
 import "./style.css";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -12,7 +17,9 @@ import * as store from "./store.js";
 import { searchBody, searchProducts, comparePage, about, privacy, terms } from "./extras.js";
 import { initProfile } from "./profile.js";
 import { floodify, floodAnim, floodIn, pageColor, wipeIn, wipeOut } from "./flood.js";
-import { initHomeF, homeInF } from "./formal.js";
+import { initBlaze } from "./blaze.js";
+import { initInside } from "./inside.js";
+let bzCtl = null;
 import { initArc, initPack3D } from "./arc3d.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -289,7 +296,7 @@ function reveals() {
 function heroIn(delay = 0) {
   const tl = gsap.timeline({ delay });
   const heads = $$("[data-hero]", app);
-  homeInF(app, gsap, delay);
+  if (bzCtl) bzCtl.enter(delay);
   floodIn(app, gsap, delay);
   if (!$(".hero", app)) { if (heads.length) tl.to(heads, { yPercent: 0, rotation: 0, duration: 0.9, stagger: 0.09, ease: "back.out(1.6)" }, 0); return tl; }
   // home: one beat at a time — copy builds first, then the stage assembles piece by piece
@@ -405,7 +412,8 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") closeHelp(); });
 
 /* =================== HOME =================== */
 function initHome() {
-  disposers.push(initHomeF(app, { gsap, ScrollTrigger, reduce }));
+  const bz = initBlaze(app, { gsap, lenis, addToCart, reduce });
+  bzCtl = bz; disposers.push(() => { bz.dispose(); if (bzCtl === bz) bzCtl = null; });
   // 3D product wheel under the dog: packs sweep in when it scrolls into view, then travel down to their cards
   const ac = initArc(app, { gsap, ScrollTrigger, lenis, addToCart, toFree: (ids) => totals([...state.items, ...ids.map((id) => ({ id, s: 0, f: 0, q: 1 }))], state.code).toFree });
   disposers.push(() => ac.dispose());
@@ -506,6 +514,7 @@ function initProduct(p) {
   // a real 3D pack in the stage: front / back tabs flip it, drag to turn it
   const stage = $(".ps-stage", main), pk = initPack3D(stage, p, { gsap });
   disposers.push(() => pk.dispose());
+  disposers.push(initInside(app, p, { gsap, lenis, addToCart, reduce }));
   const baseGo = go;
   go = (n) => { baseGo(n); main.classList.toggle("life-on", slides.length > 2 && v === slides.length - 1); if (v < 2 && slides.length > 2) pk.flip(v); };
   stage?.addEventListener("pk3dside", (e) => { if (v !== e.detail) baseGo(e.detail); });
@@ -830,15 +839,31 @@ render(parse() || parse("#home"));
 document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
 addEventListener("load", () => ScrollTrigger.refresh());
 /* intro (first visit of a session): the logo draws in, the wordmark rises, then the sheet lifts */
+/* load intro: letters pop in one by one, each flashing through the shop colours, then pink circles flood the screen */
+const RAIN = ["#ec4b92", "#ffd23f", "#4fb6ff", "#ff7a3d", "#36c995", "#9b7bff"];
 function introPlay(L) {
   return new Promise((res) => {
-    const W = $("#introWord"), t = W.textContent;
-    W.innerHTML = [...t].map((c) => `<span class="lt">${c === " " ? "&nbsp;" : c}</span>`).join("");
-    const tl = gsap.timeline({ onComplete: res });
-    tl.fromTo(".intro__mark", { scale: 0.6, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.7, ease: "back.out(2)" }, 0.1)
-      .fromTo("#introWord .lt", { yPercent: 110 }, { yPercent: 0, duration: 0.8, ease: "power4.out", stagger: 0.03 }, 0.35)
-      .fromTo(".intro__sub", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.6 }, 0.8)
-      .to({}, { duration: 0.5 });
+    const seg = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter("th", { granularity: "grapheme" }) : null;
+    $$("#introRain > span").forEach((ln) => { const t = ln.textContent; ln.innerHTML = (seg ? [...seg.segment(t)].map((s) => s.segment) : [...t]).map((g) => `<i class="lt">${g}</i>`).join(""); });
+    const st = $("#introStars");
+    st.innerHTML = Array.from({ length: 12 }, (_, i) => i % 3 === 0
+      ? `<i><svg viewBox="0 0 40 40"><path d="M20 0C22 14 26 18 40 20 26 22 22 26 20 40 18 26 14 22 0 20 14 18 18 14 20 0Z"/></svg></i>`
+      : `<i><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/></svg></i>`).join("");
+    const FL = [[.5, 1.05, 1.1], [.15, 1, .55], [.85, 1.02, .6], [.32, .78, .45], [.7, .8, .5], [.05, .6, .4], [.95, .55, .42], [.5, .5, .9], [.25, .3, .5], [.78, .25, .55], [.5, .05, .7]];
+    const D = Math.hypot(innerWidth, innerHeight);
+    $("#introFlood").innerHTML = FL.map(([x, y, s]) => `<i style="left:${x * 100}%;top:${y * 100}%;width:${D * s}px;height:${D * s}px"></i>`).join("");
+    const lts = $$("#introRain .lt"), timers = [];
+    const tl = gsap.timeline({ onComplete: () => { timers.forEach(clearTimeout); res(); } });
+    lts.forEach((l, i) => {
+      tl.fromTo(l, { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "elastic.out(2, 0.5)" }, 0.3 + i * 0.07);
+      for (let k = 0; k <= RAIN.length; k++) timers.push(setTimeout(() => { l.style.color = k < RAIN.length ? RAIN[(i + k) % RAIN.length] : ""; }, (0.3 + i * 0.07) * 1000 + k * 70));
+    });
+    const t1 = 0.3 + lts.length * 0.07;
+    tl.fromTo(".intro__tags span", { autoAlpha: 0, yPercent: 100 }, { autoAlpha: 1, yPercent: 0, duration: 1, ease: "elastic.out(0.8, 0.35)", stagger: 0.1 }, t1 - 0.2);
+    $$("#introStars i").forEach((s, k) => tl.fromTo(s, { left: `${10 + Math.random() * 80}%`, top: `${10 + Math.random() * 80}%`, y: 200, rotation: (Math.random() - 0.5) * 720, scale: 0.5, opacity: 0 },
+      { y: 0, rotation: 0, scale: 1 - Math.random() * 0.4, opacity: 1, duration: 1.5, ease: "elastic.out(0.8, 0.35)" }, t1 + k * 0.08));
+    tl.fromTo("#introFlood i", { scale: 0 }, { scale: 1, duration: 0.55, ease: "power3.out", stagger: 0.035 }, t1 + 1.3)
+      .to({}, { duration: 0.15 });
     const skip = () => tl.progress(1);
     L.addEventListener("pointerdown", skip); addEventListener("keydown", skip, { once: true });
   });
@@ -854,7 +879,7 @@ function introPlay(L) {
   if (!seen) await introPlay(L);
   else L.classList.add("quick");
   heroIn(seen ? 0.1 : 0.05);
-  await (seen ? gsap.to(L, { opacity: 0, duration: 0.3, ease: "power1.out" }) : gsap.to(L, { yPercent: -100, duration: 0.8, ease: "power3.inOut" }));
+  await gsap.to(L, { opacity: 0, duration: seen ? 0.3 : 0.25, ease: "power1.out" });
   L.remove(); lenis.start();
   if (!store.consent()) setTimeout(() => showCookie(true), 1200);
 })();

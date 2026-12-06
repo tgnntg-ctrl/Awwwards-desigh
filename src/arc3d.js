@@ -214,7 +214,7 @@ function makePack() {
 }
 
 /* raster the shop's own svg pack art, crop it, and build a pillow that follows its silhouette */
-async function buildAsset(p) {
+export async function buildAsset(p) {
   if (assets.has(p.id)) return assets.get(p.id);
   const job = (async () => {
     const W0 = Math.round(240 * SC), H0 = Math.round(320 * SC);
@@ -904,12 +904,14 @@ export function initPack3D(host, p, { gsap } = {}) {
     if (!S.on || !g.visible) return;
     if (!S.drag) S.ry += (S.to - S.ry) * (reduce ? 1 : 0.09);
     const idle = reduce ? 0 : Math.sin((t - S.t0) / 1300);
-    g.rotation.set(idle * 0.04, (S.ry + (S.drag ? 0 : idle * 6)) * Math.PI / 180, (-6 + idle * 1.2) * Math.PI / 180);
+    g.rotation.set(idle * 0.04, (S.ry + (S.ex || 0) + (S.drag ? 0 : idle * 6)) * Math.PI / 180, (-6 + idle * 1.2) * Math.PI / 180);
     g.position.y = reduce ? 0 : Math.sin((t - S.t0) / 1700) * 0.06;
     renderer.render(scene, camera);
   };
   requestAnimationFrame(frame);
   return {
+    aim(deg) { if (!S.drag) S.to = deg; },
+    extra(deg) { S.ex = deg; },
     flip(side) {
       if (side === S.side) { S.to += 360; return; }
       S.side = side; S.to = Math.round(S.to / 180) * 180 + 180;
