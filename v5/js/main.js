@@ -136,6 +136,40 @@ function balls(box) {
   })();
 }
 
+/* ---------- nav: sliding indicator + full-screen menu ---------- */
+const nav = $('#nav'), ind = $('#navInd');
+function moveInd(el) { if (!el) { nav.classList.add('no-ind'); return; } nav.classList.remove('no-ind'); ind.style.width = el.offsetWidth + 'px'; ind.style.transform = `translateX(${el.offsetLeft}px)`; }
+const activeNav = () => nav.querySelector('a.on');
+nav.querySelectorAll('a').forEach(a => { a.addEventListener('pointerenter', () => moveInd(a)); a.addEventListener('focus', () => moveInd(a)); });
+nav.addEventListener('pointerleave', () => moveInd(activeNav())); nav.addEventListener('focusout', () => moveInd(activeNav()));
+addEventListener('resize', () => moveInd(activeNav()));
+const MENU = [['shop', 'SHOP', 'ร้านค้าทั้งหมด', p => true, 'salmon'], ['shop-dog', 'DOGS', 'อาหารหมา', p => p.pet === 'dog', 'chicken'], ['shop-cat', 'CATS', 'อาหารแมว', p => p.pet === 'cat', 'tuna'], ['shop-treat', 'TREATS', 'ขนมรางวัล', p => p.kind === 'treat', 'jerky'], ['home', 'HOME', 'หน้าแรก', null, 'lamb']];
+function buildMenu() {
+  $('#mnuList').innerHTML = MENU.map(([r, w, th, f, pk]) => `<li><a href="#${r}" data-r="${r}" data-pk="${pk}">${f ? `<span class="mnu__n" aria-label="${PRODUCTS.filter(f).length} รายการ">${PRODUCTS.filter(f).length}</span>` : '<span class="mnu__n" aria-hidden="true">↖</span>'}<span class="mnu__w" aria-label="${w}">${[...w].map((c, k) => `<i style="--k:${k};transition-delay:${RM ? 0 : 250 + k * 30}ms">${c}</i>`).join('')}</span><span class="mnu__th">${th}</span></a></li>`).join('');
+  $('#mnuTop').innerHTML = ['chicken', 'tuna', 'jerky'].map(id => { const p = byId(id); return `<a class="mtop" href="#p-${id}" style="--c:${p.color}"><img src="${thumb(id)}" alt=""><div><b>${p.en}</b><span>${p.th} · เริ่ม ${baht(p.sizes[0][1])}</span></div></a>`; }).join('');
+  const peek = $('#mnuPeek'); let px = 0, py = 0, lx = 0;
+  $('#mnu').addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; const v = Math.max(-25, Math.min(25, (px - lx) * .6)); lx = px; peek.style.left = px + 'px'; peek.style.top = py + 'px'; peek.style.rotate = v + 'deg'; });
+  $('#mnuList').querySelectorAll('a').forEach(a => { a.addEventListener('pointerenter', () => { peek.src = thumb(a.dataset.pk); peek.classList.add('on'); peek.style.scale = 1; }); a.addEventListener('pointerleave', () => { peek.classList.remove('on'); peek.style.scale = .6; }); });
+  $('#mnu').addEventListener('click', e => { if (e.target.closest('a')) openMenu(false); });
+}
+let menuOpen = false;
+function openMenu(o) {
+  if (o === menuOpen) return; menuOpen = o;
+  const b = $('#menuBtn'), r = b.getBoundingClientRect(), m = $('#mnu');
+  m.style.setProperty('--mx', r.left + r.width / 2 + 'px'); m.style.setProperty('--my', r.top + r.height / 2 + 'px');
+  document.body.classList.toggle('menu-open', o); b.setAttribute('aria-expanded', o); m.setAttribute('aria-hidden', !o);
+  b.setAttribute('aria-label', o ? 'ปิดเมนู' : 'เปิดเมนู');
+  if (o) { lenis?.stop(); document.body.style.overflow = 'hidden'; setTimeout(() => m.querySelector('a')?.focus({ preventScroll: true }), 300); }
+  else { lenis?.start(); document.body.style.overflow = ''; $('#mnuPeek').classList.remove('on'); }
+}
+$('#menuBtn').onclick = () => openMenu(!menuOpen);
+addEventListener('keydown', e => {
+  if (!menuOpen) return;
+  if (e.key === 'Escape') { openMenu(false); $('#menuBtn').focus(); }
+  if (e.key === 'Tab') { const f = [$('#menuBtn'), ...$('#mnu').querySelectorAll('a')], i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+});
+
 /* ---------- router + page wipe ---------- */
 let cur = null, first = true;
 function routeOf(h) { h = (h || '').replace('#', ''); if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
@@ -152,7 +186,8 @@ async function wipe(color, mid) {
 async function go() {
   const r = routeOf(location.hash);
   if (cur && cur.key === JSON.stringify(r)) return;
-  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (r.v === 'shop' ? (r.f === 'all' ? 'shop' : 'shop-' + r.f) : r.v)));
+  const key = r.v === 'shop' ? (r.f === 'all' ? 'shop' : 'shop-' + r.f) : r.v;
+  document.querySelectorAll('.nav a, .mnu__list a').forEach(a => a.classList.toggle('on', a.dataset.r === key)); moveInd(activeNav());
   await wipe(colorOf(r), async () => {
     cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
     const app = $('#app'); app.innerHTML = '';
@@ -208,7 +243,7 @@ async function leave(color, enter) {
   intro.querySelector('.intro__skip').onclick = () => { leaving = false; intro.remove(); unlock(); cur?.enter?.(); };
   try { await initGL(); } catch (e) { console.error(e); }
   window.__p = 80;
-  footer(); drawCart();
+  footer(); drawCart(); buildMenu();
   addEventListener('hashchange', go);
   await go();
   requestAnimationFrame(loop);
