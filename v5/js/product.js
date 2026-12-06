@@ -2,10 +2,11 @@ import { Pack, view, PHONE } from './gl.js';
 import { PRODUCTS, byId, baht, bitURL, PET, KIND } from './data.js';
 import { addToCart, clamp, lerp, RM, TOUCH, scrollY_, esc } from './main.js';
 import { card, bindAdd } from './shop.js';
+import { starburst, ringBadge } from './fx.js';
 
 // x, y, h (fractions of viewport), roll, pitch
 const POSE = [[.5, .45, .56, 7, 8], [.73, .55, .74, 12, 6], [.27, .52, .64, -6, -4], [.72, .55, .62, 18, -10]];
-const POSE_M = [[.55, .36, .3, 7, 8], [.5, .7, .34, 12, 6], [.5, .72, .32, -6, -4], [.5, .74, .32, 18, -10]];
+const POSE_M = [[.55, .36, .3, 7, 8], [.77, .2, .2, 12, 6], [.77, .2, .2, -6, -4], [.77, .2, .2, 18, -10]];
 
 export function mountProduct(app, id) {
   const p = byId(id), [a, b] = p.en.includes(' & ') ? p.en.split(' & ') : [p.en, ''];
@@ -16,6 +17,7 @@ export function mountProduct(app, id) {
   <section class="ps ps1" aria-label="${esc(p.th)}">
     <h2 class="vhead" aria-hidden="true"><span>${a}</span>${b ? `<span>& ${b}</span>` : ''}</h2>
     ${p.bits.map((k, i) => `<img class="prop" src="${bitURL(k)}" alt="" style="left:${[22, 66, 30][i]}%;top:${[16, 20, 62][i]}%;transform:rotate(${[-12, 16, -24][i]}deg)">`).join('')}
+    <div class="st st-burst" aria-hidden="true">${starburst(p.nut['โปรตีน'], 'โปรตีน')}</div><div class="st st-ring" aria-hidden="true">${ringBadge('SLOW BAKED ✦ อบช้า ✦ SLOW BAKED ✦ อบช้า ✦', 'rgPd')}</div>
     <svg class="ring" viewBox="0 0 760 110" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="380" cy="55" rx="376" ry="51" fill="none" stroke="#000" stroke-width="3" stroke-dasharray="10 10" vector-effect="non-scaling-stroke"/></svg>
     <button class="handle" id="handle" type="button" aria-label="ลากเพื่อหมุนถุง หรือกดลูกศรซ้ายขวา"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M7.5 5.5 3 10l4.5 4.5zM12.5 5.5 17 10l-4.5 4.5z"/></svg></button>
     <div class="buy">

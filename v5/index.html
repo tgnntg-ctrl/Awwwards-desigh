@@ -15,10 +15,15 @@
 <canvas id="gl" aria-hidden="true"></canvas>
 
 <div id="intro" aria-hidden="true">
-  <p class="intro__word"><span>ALL</span><span>ABOUT</span><span>PET</span></p>
-  <p class="intro__th">อาหารเนื้อแท้ อบช้า</p>
+  <canvas id="foam"></canvas>
+  <div class="ld" id="ld">
+    <p class="intro__bar">อาหารเนื้อแท้ อบช้า ส่งทั่วไทย</p>
+    <p class="intro__word"><span>ALL</span><span>ABOUT</span><span>PET</span></p>
+    <div class="ldring"><svg viewBox="0 0 200 200"><path id="ldP" d="M100,26 a74,74 0 1,1 -0.1,0" fill="none"/><text font-family="Anton" font-size="27"><textPath href="#ldP" textLength="462" lengthAdjust="spacing">PREPARING YOUR BOWL ✦ PREPARING YOUR BOWL ✦</textPath></text></svg><b id="pct">0%</b></div>
+  </div>
   <button class="intro__skip" type="button">ข้ามอินโทร</button>
 </div>
+<script>{let v=0;window.__p=window.__p||0;const t0=performance.now();(function f(){const el=document.getElementById('pct');if(!el)return;const cap=Math.max(window.__p,Math.min(60,(performance.now()-t0)/40));v+=(cap-v)*.12;el.textContent=Math.round(v)+'%';requestAnimationFrame(f)})()}</script>
 <div id="wipe" aria-hidden="true"></div>
 
 <header class="hd" id="hd">

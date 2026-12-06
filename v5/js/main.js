@@ -1,5 +1,6 @@
 import { initGL, render, thumb } from './gl.js';
 import { PRODUCTS, byId, baht, SHIP_FREE, SHIP, bitURL, HERO } from './data.js';
+import { foam } from './fx.js';
 import { mountHome } from './home.js';
 import { mountShop } from './shop.js';
 import { mountProduct } from './product.js';
@@ -156,7 +157,8 @@ async function go() {
     cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
     const app = $('#app'); app.innerHTML = '';
     setFlav(colorOf(r));
-    cur = r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f) : mountHome(app, first);
+    cur = r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f) : mountHome(app, first && !RM);
+    if (!first) cur.enter?.();
     cur.key = JSON.stringify(r);
     document.title = r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
     if (!first) $('#app').focus({ preventScroll: true });
@@ -175,11 +177,42 @@ function loop(t) {
   lenis?.raf(t); header(); cur?.frame?.(t, dt); render();
 }
 export function unlock() { document.body.classList.remove('locked'); lenis?.start(); $('#hd').classList.add('in'); }
+
+/* ---------- loader: rainbow letters + ring %, then foam dissolve ---------- */
+const intro = $('#intro'), t0 = performance.now();
+let letterEnd = 0;
+function letters() {
+  const word = intro.querySelector('.intro__word');
+  word.querySelectorAll('span').forEach(s => s.innerHTML = [...s.textContent].map(c => `<i>${c}</i>`).join(''));
+  const cols = HERO.map(id => byId(id).color).concat('#000'), ls = [...word.querySelectorAll('i')];
+  if (RM) { ls.forEach(l => { l.style.color = '#000'; l.style.transform = 'none'; }); return; }
+  ls.forEach((l, i) => {
+    l.animate([{ transform: 'translateY(110%) scaleY(.4)' }, { transform: 'translateY(-8%) scaleY(1.15)', offset: .6 }, { transform: 'none' }], { duration: 700, delay: 300 + i * 70, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards' });
+    cols.forEach((c, k) => setTimeout(() => l.style.color = c, 300 + i * 70 + k * 70));
+  });
+  letterEnd = 300 + ls.length * 70 + 900;
+}
+let leaving = false;
+async function leave(color, enter) {
+  if (leaving || !intro.isConnected) return; leaving = true;
+  const fin = () => { intro.remove(); unlock(); enter?.(); };
+  if (RM) return fin();
+  const ld = $('#ld'); await ld.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.96)' }], { duration: 320, fill: 'forwards' }).finished;
+  intro.style.background = 'transparent'; intro.querySelector('.intro__skip').remove();
+  setTimeout(() => enter && (enter(), enter = null), 250);
+  foam($('#foam'), color, 1600, () => { intro.remove(); unlock(); enter?.(); });
+}
 (async () => {
+  intro.style.background = colorOf(routeOf(location.hash));
+  letters();
+  intro.querySelector('.intro__skip').onclick = () => { leaving = false; intro.remove(); unlock(); cur?.enter?.(); };
   try { await initGL(); } catch (e) { console.error(e); }
+  window.__p = 80;
   footer(); drawCart();
   addEventListener('hashchange', go);
   await go();
   requestAnimationFrame(loop);
-  if (routeOf(location.hash).v !== 'home') { $('#intro').remove(); unlock(); }
+  window.__p = 100;
+  const wait = Math.max(500, letterEnd - (performance.now() - t0));
+  setTimeout(() => leave(colorOf(routeOf(location.hash)), cur?.enter), RM ? 0 : wait);
 })();

@@ -1,6 +1,7 @@
 import { Pack, raycast, view, thumb, PHONE } from './gl.js';
 import { HERO, byId, baht, bitURL, SHIP_FREE } from './data.js';
-import { RM, TOUCH, clamp, lerp, easeIO, bezier, setFlav, addToCart, subtotal, onCart, unlock, scrollY_, scrollTo, esc } from './main.js';
+import { RM, TOUCH, clamp, lerp, easeIO, bezier, setFlav, addToCart, subtotal, onCart, scrollY_, scrollTo, esc } from './main.js';
+import { Pour, Pile, hexRGB, starburst, ringBadge, eyesSVG, smileySVG, icon, jiggle } from './fx.js';
 
 const SLOTS = [[0, 0, 430, 0, 0], [245, 24, 330, 4, 16], [452, 44, 312, 8, 26], [660, 80, 296, 12, 34], [860, 118, 280, 15, 40]];
 const glide = bezier(.25, .75, .2, 1), rise = bezier(.16, 1, .3, 1);
@@ -17,8 +18,17 @@ export function mountHome(app, withIntro) {
   app.innerHTML = `
   <section class="hero" id="hero" aria-label="เลือกสูตร">
     <div class="grid-bg"></div><div class="reveal" id="reveal"></div>
+    <div class="drift" id="drift" aria-hidden="true">${['spark','plus','paw','bolt','spark','ring','plus','paw','spark'].map((k,i)=>icon(k,'dr'+(i%3))).join('')}</div>
+    <div class="stk" id="stk" aria-hidden="true">
+      <div class="st st-burst" id="stBurst">${starburst('100%','เนื้อแท้')}</div>
+      <div class="st st-ring" id="stRing">${ringBadge('SLOW BAKED ✦ อบช้า ✦ SLOW BAKED ✦ อบช้า ✦','rgP')}</div>
+      <svg class="st st-scrib" id="stScrib" viewBox="0 0 170 110"><path pathLength="1" d="M10 70C4 40 30 18 66 18s62 14 62 34-24 26-42 22-22-20-4-26 46-2 60 24 6 30 6 30" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/></svg>
+      <div class="st st-eyes" id="stEyes">${eyesSVG()}</div>
+      <div class="st st-smile" id="stSmile">${smileySVG()}</div>
+    </div>
     <h1 class="htitle disp" id="title" aria-live="polite"></h1>
-    <p class="hint">ลากซ้ายขวา หรือแตะถุงเพื่อเลือกสูตร</p>
+    <div class="tear" id="tearWrap"><svg class="tear__arrow" viewBox="0 0 40 70" aria-hidden="true"><path id="tearA" pathLength="1" d="M22 66C10 52 8 36 14 10M5 20l9-12 10 10" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <button class="tag" id="tear" type="button">ฉีกซองเลย</button></div>
     <div class="hbar">
       <div class="hinfo"><h2 id="hTh"></h2><p id="hBlurb"></p>
         <div class="row"><span class="price" id="hPrice"></span></div>
@@ -29,8 +39,9 @@ export function mountHome(app, withIntro) {
         <button class="sq" id="next" type="button" aria-label="สูตรถัดไป"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></div></div>
     </div>
   </section>
-  <div class="ribbon" aria-hidden="true"><svg viewBox="0 0 1440 240" preserveAspectRatio="none"><path id="rbP" d="M-260 120 C 120 40, 380 220, 760 190 S 1300 40, 1700 110" fill="none" stroke="#fff" stroke-width="110"/><path d="M-260 120 C 120 40, 380 220, 760 190 S 1300 40, 1700 110" fill="none" stroke="#000" stroke-width="116" stroke-dasharray="0" opacity="0"/><text dy="22"><textPath id="rbT" href="#rbP">${'REAL FOOD FOR REAL PETS ✦ อบช้า เนื้อแท้ ✦ '.repeat(6)}</textPath></text></svg></div>
+  <canvas class="pourcv" id="pour" aria-hidden="true"></canvas>
   <section class="inside" id="inside" aria-label="ในถุงมีอะไร">
+    <svg class="tide" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true"><path id="tideF" fill="#000"/><path id="tideR" fill="none" stroke="var(--flav)" stroke-width="5"/></svg>
     <div class="pin"><div class="in-dark" id="inDark"></div>
       <div class="in-num" id="inNum">01</div>
       <h2 class="in-head" id="inHead"><span id="inEn">REAL MEAT FIRST</span><span class="in-th" id="inTh"></span></h2>
@@ -38,6 +49,14 @@ export function mountHome(app, withIntro) {
       <div id="inBar"></div><div class="storm" id="storm"></div>
     </div>
   </section>
+  <section class="hours" id="hours" aria-label="ได้เวลากินแล้ว">
+    <div class="pin">
+      <span class="edge e1">อบช้า 90°C</span><span class="edge e2">เนื้อแท้ก่อนเสมอ</span><span class="edge e3">ส่งทั่วไทย</span><span class="edge e4">ฉลากอ่านง่าย</span>
+      <div class="drift dk" aria-hidden="true">${['paw','spark','bolt','plus','paw','ring'].map((k,i)=>icon(k,'dr'+(i%3))).join('')}</div>
+      <div class="hw" id="hw"><span class="hl disp">DINNER</span><span class="hl disp">O'CLOCK</span><span class="hth">ได้เวลากินแล้ว เขย่าถุงทีไร น้องวิ่งมาทุกที</span></div>
+    </div>
+  </section>
+  <div class="ribbon" aria-hidden="true"><svg viewBox="0 0 1440 240" preserveAspectRatio="none"><path id="rbP" d="M-260 120 C 120 40, 380 220, 760 190 S 1300 40, 1700 110" fill="none" stroke="#fff" stroke-width="110"/><text dy="22"><textPath id="rbT" href="#rbP">${'REAL FOOD FOR REAL PETS ✦ อบช้า เนื้อแท้ ✦ '.repeat(6)}</textPath></text></svg></div>
   <section class="bento" id="bento" aria-label="เลือกให้น้อง">
     <div class="sechead"><h2><span class="kin"><span>PICK FOR</span></span><span class="kin"><span>YOUR PET</span></span></h2>
       <p>สูตรที่คุณเลือกด้านบนอยู่ในช่องใหญ่แล้ว ลองคำนวณปริมาณต่อวัน หรือไปเลือกตามประเภทน้องได้เลย</p></div>
@@ -57,6 +76,15 @@ export function mountHome(app, withIntro) {
       <div class="cell c-ship"><div><h3>FREE SHIP</h3><p class="th">ส่งฟรีครบ ${baht(SHIP_FREE)}</p></div><div><div class="meter"><i id="shipBar"></i></div><p id="shipTxt"></p></div></div>
       <div class="cell c-trial"><div class="packs"><img src="${thumb('chicken')}" alt=""><img src="${thumb('salmon')}" alt=""><img src="${thumb('tuna')}" alt=""></div>
         <div class="card"><h3 style="font-size:clamp(28px,2.6vw,40px)">ยังไม่แน่ใจ ลองก่อน</h3><p>ซองทดลอง 3 สูตร ซองละ 100 ก. ราคา ${baht(99)} ให้น้องเลือกเอง</p><button class="btn btn--ink" id="trial" type="button">ใส่ชุดทดลองลงตะกร้า</button></div></div>
+    </div>
+  </section>
+  <section class="rain" id="rain" aria-label="ขนมรางวัล">
+    <div class="pin" id="rainPin">
+      <span class="edge e1">ส่วนผสมเดียว</span><span class="edge e2">ไม่เติมเกลือ</span><span class="edge e3">หักแบ่งง่าย</span><span class="edge e4">อบช้า</span>
+      <div class="rw" id="rw">${[['PILE','THE'],['TREATS','HIGHER']].map((row,ri)=>`<div class="rrow">${row.map((w,k)=>{const i=ri*2+k;return `<svg class="rword" data-i="${i}" aria-hidden="true"><defs><clipPath id="rc${i}"><path/></clipPath></defs><text class="b">${w}</text><text class="f" clip-path="url(#rc${i})">${w}</text></svg>`}).join('')}</div>`).join('')}</div>
+      <h2 class="sr">กองขนมให้สูงขึ้น</h2>
+      <canvas class="pilecv" id="pile" aria-hidden="true"></canvas>
+      <div class="rain__cta"><p id="rainHint">${TOUCH ? 'ปัดนิ้วหรือเลื่อนจอ ขนมจะร่วงลงมา' : 'ขยับเมาส์ตรงนี้ ขนมจะร่วงลงมา'}</p><a class="btn btn--ink" href="#shop-treat">ไปเลือกขนม</a><button class="btn" id="rainClr" type="button">เก็บกวาด</button></div>
     </div>
   </section>`;
   const $ = s => app.querySelector(s);
@@ -192,10 +220,69 @@ export function mountHome(app, withIntro) {
   let stormFor = null;
   function stormSrc() { const p = byId(flav(target)); if (stormFor === p.id) return; stormFor = p.id; pieces.forEach((pc, i) => pc.im.src = bitURL(pc.own ? p.bits[i % p.bits.length] : pc.k)); }
 
-  /* ---------- intro (kinetic letters + colour flood) ---------- */
+  /* ---------- entrance (called when the loader foam opens) ---------- */
   setTitle(flav(target), 1, true); setFlav(byId(flav(target)).color);
-  if (withIntro && document.getElementById('intro')) runIntro(() => { const to = target, from = to - 3.6, t0 = performance.now(); pos = from; tw = { tick(now) { const t = clamp((now - t0) / 1700); pos = lerp(from, to, rise(t)); if (t >= 1) tw = null; } }; lastAct = performance.now() + 1500; });
-  else pos = 1;
+  if (!withIntro) pos = 1;
+  let entered = false, opened = false, tip = 0, tipTw = null;
+  const pour = new Pour($('#pour'));
+  const stk = $('#stk'), sts = [...stk.querySelectorAll('.st')];
+  function enter() {
+    if (entered) return; entered = true;
+    if (withIntro) { const to = target, from = to - 3.6, t0 = performance.now(); pos = from; tw = { tick(now) { const t = clamp((now - t0) / 1700); pos = lerp(from, to, rise(t)); if (t >= 1) tw = null; } }; }
+    lastAct = performance.now() + 2600;
+    if (!RM) {
+      sts.forEach((el, i) => el.animate([{ scale: 0, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 900, delay: 700 + i * 120, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }));
+      $('#stScrib path').animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 1000, delay: 900, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'backwards' });
+      $('#tearA').animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 1400, delay: 1200, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'backwards' });
+      $('#tearWrap').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, delay: 1700, fill: 'backwards' });
+    }
+    setTimeout(() => { if (!opened && hero.getBoundingClientRect().bottom > innerHeight * .5) tear(); }, RM ? 400 : 2500);
+  }
+  function tear() {
+    const st = arcState(0, Math.round(target), performance.now()), id = flav(target);
+    if (!opened) { opened = true; $('#tear').textContent = 'เลื่อนลงไปดูข้างใน'; $('#tearA').style.transform = 'rotate(180deg)'; }
+    else { scrollTo($('#inside').offsetTop); return; }
+    const t0 = performance.now(); tipTw = { tick(now) { const t = clamp((now - t0) / (RM ? 1 : 650)); tip = 1 - Math.pow(1 - t, 3) * Math.cos(t * 9) ; if (t >= 1) { tip = 1; tipTw = null; } } };
+    pour.rip(st.x + st.h * .05, st.y - st.h * .47, st.h * .66, byId(id).color, 0);
+    setTimeout(() => pour.start(), RM ? 0 : 320);
+  }
+  $('#tear').onclick = tear;
+  // stop-motion jiggle + eyes hop
+  const stopJig = RM ? () => {} : jiggle([{ el: $('#stBurst'), dur: 1600, off: 4, j: 2, base: -8 }, { el: $('#stRing'), dur: 800, off: -3, j: 3 }, { el: $('#stEyes'), dur: 1111, off: 5, j: 2 }, { el: $('#stSmile'), dur: 2000, off: 5, j: 2, base: 10 }, { el: $('#tearWrap'), dur: 1600, off: 0, j: 0, pulse: 1.08 }]);
+  let hopT = null; const hop = () => { if (RM) return; $('#stEyes').animate([{ translate: '0 0', easing: 'cubic-bezier(.33,1,.68,1)' }, { translate: '0 -50px', offset: .33, easing: 'cubic-bezier(.5,0,.5,1)' }, { translate: '0 0', offset: .8 }, { translate: '0 -10px', offset: .9 }, { translate: '0 0' }], { duration: 1200 }); hopT = setTimeout(hop, 3500 + Math.random() * 1000); };
+  hopT = setTimeout(hop, 3000);
+  // drifting icons
+  const drifts = [...app.querySelectorAll('.drift svg')].map(el => ({ el, box: el.parentNode, x: Math.random(), y: Math.random(), r: Math.random(), rot: Math.random() * 360 }));
+  // cursor parallax + title outline near cursor
+  let tx = 0, ty = 0, px = 0, py = 0, mx = -999, my = -999;
+  const onPtr = e => { tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; mx = e.clientX; my = e.clientY; };
+  if (!TOUCH) addEventListener('pointermove', onPtr);
+
+  /* ---------- hours: letters rise as ghosts, fill from the centre, wobble, warp ---------- */
+  const hw = $('#hw'), hls = [...hw.querySelectorAll('.hl')];
+  hls.forEach(l => { l.innerHTML = [...l.textContent].map(c => `<i style="--r:${Math.random().toFixed(3)}">${c}</i>`).join(''); });
+  const hletters = [...hw.querySelectorAll('i')];
+  function fitHours() { const c = document.createElement('canvas').getContext('2d'); c.font = '400 100px Anton'; const W = innerWidth * (PHONE() ? .9 : .82);
+    const sz = Math.min(...hls.map(l => W * 100 / c.measureText(l.textContent).width)); hls.forEach(l => l.style.fontSize = Math.min(sz, innerHeight * (innerHeight < 500 ? .25 : .34)) + 'px'); }
+  fitHours();
+  let hT = 0;
+
+  /* ---------- rain: words fill bottom-up with a wavy edge, treats pile up ---------- */
+  const rwords = [...app.querySelectorAll('.rword')];
+  function fitRain() { const c = document.createElement('canvas').getContext('2d'); c.font = '400 200px Anton';
+    rwords.forEach(sv => { const w = c.measureText(sv.querySelector('text').textContent).width, H = 175; sv.setAttribute('viewBox', `0 0 ${w.toFixed(0)} ${H}`); sv.dataset.w = w; sv.querySelectorAll('text').forEach(t => { t.setAttribute('y', 168); t.setAttribute('font-size', 200); }); }); }
+  fitRain();
+  const pile = new Pile($('#pile'), ['bone', 'drum', 'fish', 'kibble', 'bone', 'berry']);
+  let lastSpawn = 0, rainActive = false, lastTouchY = null, lastScroll = scrollY_(), autoRain = 0;
+  const rainPin = $('#rainPin');
+  rainPin.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const now = performance.now(); if (now - lastSpawn > 70) { lastSpawn = now; const r = $('#pile').getBoundingClientRect(); pile.add(e.clientX - r.left, e.clientY - r.top); } });
+  rainPin.addEventListener('touchmove', e => { const y = e.touches[0].clientY; if (lastTouchY != null && Math.abs(y - lastTouchY) > 60) { lastTouchY = y; pile.add(pile.W * (.2 + Math.random() * .6), pile.H * .12); } if (lastTouchY == null) lastTouchY = y; }, { passive: true });
+  rainPin.addEventListener('touchend', () => lastTouchY = null);
+  $('#rainClr').onclick = () => { pile.B.length = 0; };
+
+  const setInfoH = () => hero.style.setProperty('--infoH', app.querySelector('.hinfo').offsetHeight + 'px'); setInfoH();
+  const onResize2 = () => { pour.resize(); pile.resize(); fitHours(); fitRain(); setInfoH(); };
+  addEventListener('resize', onResize2);
 
   /* ---------- frame ---------- */
   let sOff = 0;
@@ -218,6 +305,32 @@ export function mountHome(app, withIntro) {
         pc.im.style.transform = `translate(${vw / 2 + Math.cos(pc.a) * rad - 50}px,${vh / 2 + Math.sin(pc.a) * rad * .8 - 50}px) scale(${sc}) rotate(${pc.spin * ss}deg)`;
         pc.im.style.opacity = Math.sin(Math.PI * ss) * clamp(5 * q) * clamp(6 * (1 - q)); });
     } else pieces.forEach(pc => pc.im.style.opacity = 0);
+    // stickers: parallax + drift
+    if (!TOUCH && !RM) { px = lerp(px, -tx * .025 * vh, .035); py = lerp(py, -ty * .022 * vh, .035); stk.style.transform = `translate(${px}px,${py}px)`; }
+    if (!RM) drifts.forEach(d => { const bh = d.box.clientHeight || vh; d.y -= (.2 * dt * d.r + .3) / bh; d.rot += dt * d.r * .03; if (d.y < -.08) { d.y = 1.05; d.x = Math.random(); }
+      d.el.style.transform = `translate(${d.x * d.box.clientWidth}px,${d.y * bh}px) rotate(${d.rot}deg)`; });
+    if (!TOUCH && !RM && hr.bottom > 0) title.querySelectorAll('i').forEach(l => { const r = l.getBoundingClientRect(); l.classList.toggle('ol', Math.hypot(r.left + r.width / 2 - mx, r.top + r.height / 2 - my) < Math.max(90, r.height * .6)); });
+    // hours
+    { const H = $('#hours'), r = H.getBoundingClientRect();
+      if (r.top < vh && r.bottom > 0) { const sp = clamp(-r.top / (H.offsetHeight - vh)), on = clamp((vh - r.top) / vh); hT = lerp(hT, clamp((on - .3) / .6), RM ? 1 : .07);
+        const f = clamp((sp - .05) / .55);
+        hletters.forEach((l, i) => { const rr = +l.style.getPropertyValue('--r'), lb = l.getBoundingClientRect(), cx = lb.left + lb.width / 2 - vw / 2, cy = lb.top + lb.height / 2 - vh / 2;
+          const dist = Math.hypot(cx / vw, cy / vh) * 1.6, solid = clamp(f * 2.2 - dist), dm = Math.hypot(lb.left + lb.width / 2 - mx, lb.top + lb.height / 2 - my), warp = TOUCH ? 0 : clamp(1 - dm / 180);
+          l.style.transform = `translateY(${(1 - hT) * (120 + rr * 100)}%) scaleY(${1 + warp * .22})`; l.style.opacity = hT; l.style.color = `rgba(0,0,0,${.0 + solid})`; });
+        if (!RM) hls.forEach((l, i) => l.style.translate = `${Math.sin(now / 900 + i * 2) * 1.2}vw 0`), hw.style.transform = `translateY(${lerp(6, -6, sp)}vh) skewY(${Math.sin(now / 1100) * 1.2}deg)`;
+      } }
+    // rain
+    { const R = $('#rain'), r = R.getBoundingClientRect(); rainActive = r.top < vh && r.bottom > 0;
+      if (rainActive) { const sp = clamp(-r.top / (R.offsetHeight - vh) + .25);
+        rwords.forEach((sv, i) => { const T = clamp((sp - [.05, .09, .13, .3][i]) / .32), w = +sv.dataset.w, H = 175, top = H * (1.05 - T * 1.15), path = [`M0 ${H + 10}`];
+          for (let x = 0; x <= w + 20; x += 20) path.push(`L${x} ${(top + Math.sin(x / 55 + now / 400 + i) * 7).toFixed(1)}`); path.push(`L${w + 20} ${H + 10}Z`); sv.querySelector('clipPath path').setAttribute('d', path.join('')); });
+        if (TOUCH) { const y = scrollY_(); if (Math.abs(y - lastScroll) > 80) { lastScroll = y; pile.add(pile.W * (.2 + Math.random() * .6), pile.H * .12); } }
+        if (autoRain < 14 && now - lastSpawn > 160 && r.top < vh * .3) { autoRain++; lastSpawn = now; pile.add(pile.W * (.15 + Math.random() * .7), -20); }
+        pile.frame(dt, now);
+      } }
+    // tide edge
+    { const tf = app.querySelector('#tideF'); if (tf && ir.top < vh && ir.top > -200) { const pts = []; for (let x = 0; x <= 1440; x += 40) pts.push([x, 110 + Math.sin(x / 140 + now / 700) * 26 + Math.sin(x / 61 - now / 500) * 10]);
+      const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1].toFixed(1)).join(''); tf.setAttribute('d', line + 'L1440 200L0 200Z'); app.querySelector('#tideR').setAttribute('d', pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + (p[1] - 7).toFixed(1)).join('')); } }
     // arc pool
     const jT = Math.round(target), p1 = clamp(1 - ir.top / vh), fade = 1 - clamp(1.6 * p1), base = Math.floor(pos);
     pool.forEach((pk, i) => { const j = base - 5 + i, k = j - pos; pk.k = j - target; if (j === jT || hr.bottom < 0) return pk.visible(false); pk.set(flav(j)); const st = arcState(k, j, now); st.y += hr.top; st.op *= fade; pk.place(st); });
@@ -230,34 +343,23 @@ export function mountHome(app, withIntro) {
       const sl = $('#slot').getBoundingClientRect(), p3 = clamp((vh - $('#bento').getBoundingClientRect().top) / (.75 * vh));
       if (p3 > 0) { const C = { x: sl.left + sl.width / 2, y: sl.top + sl.height / 2, h: sl.height, rz: -4, ry: Math.round(B.ry / 360) * 360 - 18, rx: 4, z: 30, op: 1, shadow: 0 }; st = mixS(st, C, easeIO(p3)); }
     }
+    tipTw?.tick(now);
+    const tipK = tip * (1 - clamp(p1 * 2.5));
+    if (tipK > 0.001) { st.rz += 26 * tipK; st.y -= st.h * .04 * tipK; }
     trav.place(st);
+    // pour from the torn corner (top-right of the traveller, rotated with it)
+    if (opened || pour.strip) {
+      const a = st.rz * Math.PI / 180, lx = st.h * .3, ly = -st.h * .5, o = hr.bottom > 0 && p1 < .35 ? { x: st.x + lx * Math.cos(a) - ly * Math.sin(a), y: st.y + lx * Math.sin(a) + ly * Math.cos(a), ang: a - .25 } : null;
+      const p = byId(flav(jT)); pour.rgb = hexRGB(p.color, .45); pour.bits = p.bits.concat('kibble', 'kibble');
+      pour.on = opened && !!o; pour.frame(o, dt, now);
+    }
   }
   const mixS = (a, b, t) => { const o = {}; for (const k of ['x', 'y', 'h', 'rz', 'ry', 'rx', 'z', 'op', 'shadow']) o[k] = lerp(a[k] || 0, b[k] || 0, t); return o; };
 
   const onResize = () => setTitle(flav(target), 1, true); addEventListener('resize', onResize);
-  return { frame, destroy() { pool.forEach(p => p.dispose()); trav.dispose(); removeEventListener('keydown', onKey); removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); offCart(); io.disconnect(); } };
+  return { frame, enter, destroy() { stopJig(); clearTimeout(hopT); removeEventListener('pointermove', onPtr); removeEventListener('resize', onResize2); pool.forEach(p => p.dispose()); trav.dispose(); removeEventListener('keydown', onKey); removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); offCart(); io.disconnect(); } };
 }
 
-function runIntro(done) {
-  const intro = document.getElementById('intro'), word = intro.querySelector('.intro__word');
-  const finish = () => { if (!intro.isConnected) return; intro.remove(); unlock(); done(); };
-  intro.querySelector('.intro__skip').onclick = finish;
-  if (RM) return finish();
-  word.querySelectorAll('span').forEach(s => s.innerHTML = [...s.textContent].map(c => `<i>${c}</i>`).join(''));
-  const cols = HERO.map(id => byId(id).color).concat('#000'), letters = [...word.querySelectorAll('i')];
-  letters.forEach((l, i) => {
-    l.animate([{ transform: 'translateY(110%) scaleY(.4)' }, { transform: 'translateY(-8%) scaleY(1.15)', offset: .6 }, { transform: 'none' }], { duration: 700, delay: 500 + i * 70, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards' });
-    cols.forEach((c, k) => setTimeout(() => l.style.color = c, 500 + i * 70 + k * 70));
-  });
-  intro.querySelector('.intro__th').animate([{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 1500, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
-  setTimeout(() => {
-    if (!intro.isConnected) return; const R = Math.hypot(innerWidth, innerHeight), c = byId(HERO[1]).color;
-    const pts = [[.5, 1.05, 1.1], [.15, 1, .55], [.85, 1.02, .6], [.32, .78, .45], [.7, .8, .5], [.05, .6, .4], [.95, .55, .42], [.5, .5, .9], [.25, .3, .5], [.78, .25, .55], [.5, .05, .7]];
-    pts.forEach(([x, y, s], i) => { const e = document.createElement('i'); e.style.cssText = `position:absolute;left:${x * 100}%;top:${y * 100}%;width:${R * s}px;height:${R * s}px;border-radius:50%;background:${c};transform:translate(-50%,-50%) scale(0)`; intro.appendChild(e);
-      e.animate([{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 550, delay: i * 35, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' }); });
-    setTimeout(() => intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = finish, 900);
-  }, 3000);
-}
 const arrow = () => `<svg viewBox="0 0 24 24" width="24" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M9 5h10v10"/></svg>`;
 function eyes(cx, cy) { return [-1, 1].map(s => `<g transform="translate(${cx + s * 15} ${cy})"><circle r="9" fill="#fff" stroke="#000" stroke-width="3"/><circle class="pupil" r="4.2" fill="#000"/></g>`).join(''); }
 function dog() { return `<svg viewBox="0 0 120 110" aria-hidden="true"><g stroke="#000" stroke-width="3.5" stroke-linejoin="round"><ellipse cx="60" cy="62" rx="40" ry="36" fill="#fff"/><path d="M24 40c-14 4-18 30-8 42 8-6 12-22 14-34zM96 40c14 4 18 30 8 42-8-6-12-22-14-34z" fill="#000"/><ellipse cx="60" cy="80" rx="18" ry="13" fill="#FFE2A6"/><ellipse cx="60" cy="74" rx="7" ry="5" fill="#000"/><path d="M60 79v6M52 88c4 4 12 4 16 0" fill="none" stroke-linecap="round"/></g>${eyes(60, 55)}</svg>`; }

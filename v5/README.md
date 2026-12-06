@@ -9,3 +9,12 @@ A standalone static version, separate from the Vite site in the repo root. Open 
 - On every page: a cart drawer (localStorage, free shipping from ฿990, demo checkout) and a sweet-tape-style footer with an arched top, rolling link letters, an arc wordmark and stickers you can throw.
 
 Products, prices and labels are sample data (`js/data.js`). The pouch geometry and label art are drawn in code (`js/gl.js`), so there are no image files.
+
+## Pearl-style effects (added)
+- Loader: rainbow letters plus a spinning ring with real load progress, then a foam dissolve that bursts into bubbles (`js/fx.js` `foam`).
+- Hero stickers: starburst, rotating ring badge, scribble and arrow that draw themselves, googly eyes that hop, floating icons, a stop-motion jiggle every 6 s and parallax that moves away from the cursor. Title letters turn into outlines near the cursor.
+- "ฉีกซองเลย" (tear open): the pouch tips, its top strip flies off and gravy pours out as a gooey stream with kibble mixed in (`Pour`). It opens by itself 2.5 s after the entrance.
+- A black tide edge rises into the story section.
+- "DINNER O'CLOCK": letters rise as outlines and fill solid from the centre; they wobble and warp near the cursor.
+- "PILE THE TREATS HIGHER": the words fill bottom-up behind a wavy edge, and treats rain from the cursor (on phones, from swipes and scrolling) and pile up with circle physics (`Pile`).
+- Responsive tiers: 320, 360, 390, 430, 768 portrait, phone landscape (844×390) and short desktops.

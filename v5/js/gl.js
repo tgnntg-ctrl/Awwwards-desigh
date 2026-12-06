@@ -35,6 +35,7 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 export const view = () => ({ vw, vh });
+export const bitImg = k => imgs[k];
 
 /* ---------- textures ---------- */
 const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; };
