@@ -433,7 +433,7 @@ let arcCtl = null;
 function initHome() {
   initFinder();
   // 3D arc hero → pinned inside → shop row (one travelling pack)
-  arcCtl = initArc(app, { gsap, ScrollTrigger, lenis });
+  arcCtl = initArc(app, { gsap, ScrollTrigger, lenis, addToCart, toFree: (ids) => totals([...state.items, ...ids.map((id) => ({ id, s: 0, f: 0, q: 1 }))], state.code).toFree });
   const ac = arcCtl; disposers.push(() => { ac.dispose(); if (arcCtl === ac) arcCtl = null; });
 
   // big words drift sideways, polaroids swing
@@ -926,18 +926,49 @@ document.addEventListener("click", (e) => {
 render(parse() || parse("#home"));
 document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
 addEventListener("load", () => ScrollTrigger.refresh());
+/* intro (first visit of a session): letters pop and flash the rainbow, sparkles spring in, colour floods the screen */
+const RAIN = ["#fd855c", "#5b93ba", "#e0607a", "#f4b6cf", "#82c4ec", "#f6d867"];
+function introPlay(L) {
+  return new Promise((res) => {
+    const W = $("#introWord"), sp = $("#introSpark"), fl = $("#introFlood");
+    W.innerHTML = ["ALL", "ABOUT", "PET!"].map((l) => `<span class="ln">${[...l].map((c) => `<span class="lt">${c}</span>`).join("")}</span>`).join("");
+    const lts = $$(".lt", W);
+    const PAW = `<svg viewBox="0 0 100 100"><g fill="#2a1a2e"><ellipse cx="50" cy="64" rx="19" ry="15"/><ellipse cx="23" cy="43" rx="8" ry="10.5"/><ellipse cx="39" cy="27" rx="8" ry="11"/><ellipse cx="61" cy="27" rx="8" ry="11"/><ellipse cx="77" cy="43" rx="8" ry="10.5"/></g></svg>`;
+    const BUB = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="#2a1a2e" stroke-width="2.4"/></svg>`;
+    sp.innerHTML = Array.from({ length: 12 }, (_, i) => `<i>${i % 3 ? BUB : PAW}</i>`).join("");
+    const wf = $("#wf", app), col = wf ? getComputedStyle(wf).getPropertyValue("--flav").trim() || "#ffb3cb" : "#ffe28a";
+    const D = Math.hypot(innerWidth, innerHeight);
+    const PTS = [[.5, 1.05, 1.1], [.15, 1, .55], [.85, 1.02, .6], [.32, .78, .45], [.7, .8, .5], [.05, .6, .4], [.95, .55, .42], [.5, .5, .9], [.25, .3, .5], [.78, .25, .55], [.5, .05, .7]];
+    fl.innerHTML = PTS.map(([x, y, k]) => `<i style="left:${x * 100}%;top:${y * 100}%;width:${D * k}px;height:${D * k}px;background:${col}"></i>`).join("");
+    const circles = $$("i", fl);
+    let finished = false;
+    const done = () => { if (finished) return; finished = true; tl.kill(); W.style.visibility = "hidden"; res(); };
+    const flash = (l) => RAIN.concat("#2a1a2e").forEach((c, k) => setTimeout(() => (l.style.color = c), 70 * k));
+    const tl = gsap.timeline({ onComplete: done });
+    lts.forEach((l, i) => { tl.to(l, { scale: 1, duration: 0.6, ease: "elastic.out(2, 0.5)" }, 0.25 + 0.06 * i); tl.call(() => flash(l), null, 0.25 + 0.06 * i); });
+    tl.to(".intro__tags span", { autoAlpha: 1, y: 0, duration: 1, ease: "elastic.out(0.8, 0.35)", stagger: 0.1 }, 1.0);
+    $$("i", sp).forEach((el, k) => tl.fromTo(el, { left: `${10 + Math.random() * 80}%`, top: `${10 + Math.random() * 80}%`, y: 200, rotation: (Math.random() - 0.5) * 720, scale: 0.5, opacity: 0 },
+      { y: 0, rotation: 0, scale: 1 - Math.random() * 0.4, opacity: 1, duration: 1.5, ease: "elastic.out(0.8, 0.35)" }, 1.2 + 0.06 * k));
+    tl.to(circles, { scale: 1, duration: 0.55, ease: "power3.out", stagger: 0.035 }, 2.1);
+    tl.to({}, { duration: 0.01 }, 2.75);
+    const skip = () => { if (finished) return; tl.pause(); gsap.to(circles, { scale: 1, duration: 0.3, ease: "power3.out", stagger: 0.015, onComplete: done }); };
+    $("#introSkip").addEventListener("click", skip);
+    L.addEventListener("pointerdown", (e) => { if (!e.target.closest("#introSkip")) skip(); });
+    addEventListener("keydown", skip, { once: true });
+  });
+}
 (async function boot() {
   const L = $("#loader");
   if (reduce) { L.remove(); heroIn(0); if (!store.consent()) showCookie(true); return; }
   lenis.stop();
-  const o = { v: 0 };
-  await Promise.all([
-    gsap.to(o, { v: 100, duration: 1.1, ease: "power2.inOut", onUpdate: () => { $("#loaderNum").textContent = Math.round(o.v); $("#loaderFill").style.height = o.v * 0.8 + "%"; } }),
-    document.fonts ? document.fonts.ready : null,
-  ]);
+  let seen = false;
+  try { seen = sessionStorage.getItem("aap-intro") === "1"; sessionStorage.setItem("aap-intro", "1"); } catch { /* storage off */ }
+  if (document.fonts) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
   ScrollTrigger.refresh();
-  heroIn(0.45);
-  await gsap.to(L, { yPercent: -100, duration: 0.7, ease: "power3.inOut", delay: 0.1 });
+  if (!seen) await introPlay(L);
+  else L.classList.add("quick");
+  heroIn(seen ? 0.1 : 0.05);
+  await gsap.to(L, { opacity: 0, duration: seen ? 0.3 : 0.35, ease: "power1.out" });
   L.remove(); lenis.start();
   if (!store.consent()) setTimeout(() => showCookie(true), 1200);
 })();

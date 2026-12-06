@@ -11,11 +11,12 @@
 <body>
   <a class="skip" href="#app">ข้ามไปเนื้อหา</a>
 
-  <div class="loader" id="loader" aria-hidden="true">
-    <div class="loader__in">
-      <div class="loader__bowl"><div class="loader__fill" id="loaderFill"></div><span id="loaderNum">0</span></div>
-      <p class="loader__t">กำลังเทอาหารใส่ชาม…</p>
-    </div>
+  <div class="intro" id="loader" aria-hidden="true">
+    <p class="intro__word" id="introWord"></p>
+    <div class="intro__tags"><span>น้องหมา</span><span>น้องแมว</span></div>
+    <div class="intro__spark" id="introSpark"></div>
+    <div class="intro__flood" id="introFlood"></div>
+    <button class="intro__skip" id="introSkip" type="button" tabindex="-1">ข้าม ›</button>
   </div>
 
   <div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
