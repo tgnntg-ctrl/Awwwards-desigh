@@ -2168,3 +2168,102 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .intro__flood i { position: absolute; border-radius: 50%; transform: translate(-50%, -50%) scale(0); }
 .intro__flood { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .intro__skip { position: absolute; right: 22px; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 3; height: 38px; padding: 0 18px; border-radius: 99px; background: rgba(255,255,255,.85); font: 500 13px var(--thai); box-shadow: var(--sh-sm); }
+
+/* =================== whole-site Moo-Moo / Woofle skin =================== */
+:root { --paper: #f6f4f1; --ink-deep: #120a14; }
+body { background: var(--paper); }
+/* colour-flood page heads */
+.fh { --fh: #f4b6cf; position: relative; isolation: isolate; background: var(--fh) !important; background-image: none !important; border: 0 !important; border-radius: 0 !important; margin: 0 !important;
+  padding-top: clamp(40px, 6vw, 90px) !important; padding-bottom: clamp(70px, 10vw, 150px) !important; overflow: hidden; }
+#app > .fh:first-child { margin-top: calc(-1 * (var(--hh) + var(--tb))) !important; padding-top: calc(var(--hh) + var(--tb) + clamp(30px, 5vw, 70px)) !important; }
+.about__hero.fh, .legal__head.fh, .cmp > .head.fh { margin-inline: calc(-1 * var(--pad)) !important; padding-inline: var(--pad) !important; margin-bottom: clamp(30px, 5vw, 60px) !important; }
+.about:has(.fh), .legal:has(.fh), .cmp:has(.fh) { padding-top: 18px; }
+.fh__deco { position: absolute; inset: 0; z-index: -1; pointer-events: none; color: rgba(255,255,255,.55); }
+.fh__rings { position: absolute; left: 50%; top: 50%; width: max(120vw, 900px); translate: -50% -50%; opacity: .7; }
+.fh__sp { position: absolute; width: clamp(16px, 1.8vw, 30px); aspect-ratio: 1; color: var(--ink); opacity: .85; }
+.fh__sp:nth-child(3n) { color: #fff; }
+.fh__sp svg { width: 100%; height: 100%; }
+.fh__dome { position: absolute; left: 0; bottom: -1px; width: 100%; height: clamp(40px, 7vw, 120px); fill: var(--paper); transform-origin: 50% 100%; pointer-events: none; z-index: 1; }
+.fh .bigt, .fh .h1, .fh .h2, .fh .ghero__h, .fh .prof__name { font-family: var(--thai); font-weight: 700; letter-spacing: -.02em; }
+.fh .bigt .o, .fh .bigt .pk, .fh .hl { color: #fff; background: none; -webkit-text-stroke: 0; text-shadow: 0 4px 0 rgba(42,26,46,.9); }
+.fh .hl::before, .fh .hl::after { display: none; }
+.fh-w, .flw { display: inline-block; white-space: nowrap; }
+.fh-w { overflow: clip; overflow-clip-margin: .2em; padding-bottom: .06em; vertical-align: bottom; }
+.fl, .pl { display: inline-block; }
+.fh .kick { background: var(--ink); color: #fff; border: 0; }
+.fh .crumb { opacity: .85; }
+.fh > *:not(.fh__deco):not(.fh__dome):not(.shophero__pets):not(.ok__burst) { position: relative; z-index: 2; }
+.fh .shophero__pets, .fh .promohero__stk { z-index: 2; }
+.fh .shophero__pets { bottom: clamp(30px, 6vw, 100px); }
+/* section titles */
+.h2 .flw { overflow: clip; overflow-clip-margin: .15em; vertical-align: bottom; padding-bottom: .04em; }
+/* pill buttons with a press-down shadow */
+.btn { border: 0; box-shadow: 0 5px 0 var(--deep, var(--ink-deep)); transition: transform .12s, box-shadow .12s, background .2s; }
+.btn:hover { transform: translateY(2px); box-shadow: 0 3px 0 var(--deep, var(--ink-deep)); }
+.btn:active { transform: translateY(5px); box-shadow: 0 0 0 var(--deep, var(--ink-deep)); }
+.btn--pink { --deep: #b0466c; background: #f4b6cf; }
+.btn--ink { --deep: #000; }
+.btn--line { --deep: rgba(42,26,46,.85); background: #fff; box-shadow: inset 0 0 0 2px var(--ink), 0 5px 0 var(--deep); }
+.btn--line:hover { box-shadow: inset 0 0 0 2px var(--ink), 0 3px 0 var(--deep); }
+.btn--line:active { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 var(--deep); }
+.btn:disabled { box-shadow: 0 2px 0 var(--deep, var(--ink-deep)); }
+.kick { border: 0; background: var(--ink); color: #fff; box-shadow: none; text-transform: uppercase; letter-spacing: .06em; font-size: 12.5px; }
+.kick--ink { color: var(--yellow); }
+.chip { border: 0; background: #fff; box-shadow: 0 3px 0 rgba(42,26,46,.14); }
+.chip.on { background: var(--ink); color: #fff; box-shadow: 0 3px 0 #000; }
+/* Woofle product cards: the whole card is the product colour */
+.card { background: var(--c); border: 0; border-radius: 28px; box-shadow: 0 18px 34px -26px rgba(40,30,20,.45); transition: transform .45s var(--ease), box-shadow .45s; }
+.card:hover { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 30px 50px -28px rgba(40,30,20,.5); }
+.card__media { background: transparent; border-bottom: 0; }
+.card__media::before { content: ""; position: absolute; left: 50%; top: 54%; width: 78%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; background: rgba(255,255,255,.35); transition: scale .5s var(--ease); }
+.card:hover .card__media::before { scale: 1.12; }
+.card__art { filter: drop-shadow(0 14px 12px rgba(42,26,46,.18)); }
+.card__body { padding: 4px 18px 18px; background: transparent; }
+.card__cat { color: var(--ink); opacity: .6; text-transform: uppercase; }
+.card h3 { font: 800 clamp(19px, 1.6vw, 23px)/1.05 var(--disp); text-transform: uppercase; letter-spacing: -.01em; }
+.card__th { opacity: .75; }
+.qadd { background: var(--ink); color: #fff; border: 0; box-shadow: 0 0 0 3px #fff; font-weight: 500; }
+.qadd:hover { background: var(--ink); scale: 1.1; transform: none; }
+.qadd--off { background: #fff; color: var(--ink); }
+.card .heart { background: rgba(255,255,255,.85); border-color: transparent; }
+.card .stock { background: rgba(255,255,255,.45); }
+/* colour bands with a Moo dome on top (home + promo) */
+main .cats, main .build, main .flash, main .sets, main .journey, main .club, main .branches, main .coupons {
+  margin: 0 !important; border: 0 !important; border-radius: 50% 50% 0 0 / clamp(36px, 6vw, 110px) clamp(36px, 6vw, 110px) 0 0 !important; padding-top: clamp(90px, 12vw, 170px); background-image: none !important; }
+main .cats { background-color: #f6d867 !important; }
+main .build { background-color: #a9e5cb !important; }
+main .flash { background-color: #fd855c !important; }
+main .sets { background-color: #d7c6ff !important; }
+main .journey { background-color: #82c4ec !important; }
+main .club { background-color: #f4b6cf !important; }
+main .branches { background-color: #fff6e9 !important; }
+main .coupons { background-color: #f6d867 !important; }
+main .build { padding-top: clamp(40px, 7vw, 110px); }
+main .flash .kick--ink { background: #fff; color: var(--ink); }
+main .flash .h2 { color: #fff; text-shadow: 0 4px 0 rgba(42,26,46,.9); }
+main .shelf, main .faq, main .words, main .recent, main .deals, main .trust, main .finder, main .shopbody, main .pgroup, main .related, main .pair { background: var(--paper); }
+.foot { margin-top: -5vw; }
+/* page change flood */
+.wipe { display: block; grid-template-columns: none; overflow: hidden; }
+.wipe i { position: absolute; border-radius: 50%; translate: -50% -50%; transform: scale(0); transform-origin: 50% 50%; }
+/* product page: the top floods with the product colour */
+.ps { position: relative; isolation: isolate; }
+#app > .ps:first-child { margin-top: calc(-1 * (var(--hh) + var(--tb))); padding-top: calc(var(--hh) + var(--tb) + clamp(40px, 5vw, 80px)); }
+.ps::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: min(92vh, 860px); background: var(--c); border-radius: 0 0 50% 50% / 0 0 clamp(40px, 7vw, 120px) clamp(40px, 7vw, 120px);
+  background-image: radial-gradient(circle at 25% 52%, transparent 0 22%, rgba(255,255,255,.35) 22.2% 22.5%, transparent 22.7% 33%, rgba(255,255,255,.28) 33.2% 33.5%, transparent 33.7% 44%, rgba(255,255,255,.2) 44.2% 44.5%, transparent 44.7%); }
+.ps-hero__shelf { background: rgba(255,255,255,.5); border: 0; border-radius: 50%; left: 4%; right: 4%; height: 22%; bottom: 46px !important; }
+.ps-views { border: 0; box-shadow: 0 4px 0 rgba(42,26,46,.18); }
+.ps-hero__sub { color: var(--ink); opacity: .8; }
+@media (max-width: 819px) {
+  .ps::before { height: 70vh; }
+  .fh__rings { width: 190vw; }
+  main .cats, main .build, main .flash, main .sets, main .journey, main .club, main .branches, main .coupons { padding-top: clamp(70px, 16vw, 110px); }
+}
+@media (prefers-reduced-motion: reduce) { .fh__dome { transform: none; } }
+.ghero.fh { max-width: none; padding-inline: max(var(--pad), calc((100vw - 1280px) / 2)) !important; }
+.fh .shophero__pets { left: auto; right: var(--pad); bottom: clamp(36px, 6vw, 96px); }
+.fh .shophero__sub { max-width: 32em; }
+.deal { border: 0 !important; border-radius: 28px; box-shadow: 0 6px 0 rgba(42,26,46,.14), 0 24px 40px -30px rgba(42,26,46,.4) !important; }
+.trust__i { border: 0 !important; background: #fff; border-radius: 99px; }
+.val, .mate, .branch, .box, .coupon, .polaroid, .word__info, .news__box, .finder__box { border-color: transparent !important; }
+@media (max-width: 819px) { .fh .shophero__pets { right: 8px; } .fh .shophero__pets > div { width: 92px; } }

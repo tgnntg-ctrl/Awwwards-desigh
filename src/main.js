@@ -19,6 +19,7 @@ import { checkout, orderPage, auth, account, PAY, DELIVERY, STATUS } from "./pag
 import * as store from "./store.js";
 import { searchBody, searchProducts, comparePage, about, privacy, terms } from "./extras.js";
 import { initProfile } from "./profile.js";
+import { floodify, floodAnim, floodIn, pageColor, wipeIn, wipeOut } from "./flood.js";
 import { initArc } from "./arc3d.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -285,7 +286,7 @@ menu.addEventListener("click", (e) => { if (e.target.closest("a") && !(circ && !
 const disposers = [];
 function reveals() {
   const els = $$(".head, .card, .deal, .cat, .set, .snap, .coupon, .acc details, .news__box, .polaroid, .word__info, .terms, .pair__item", app)
-    .filter((e) => !e.closest(".build, .pd__info, .ps-hero, .finder__grid, .wf"));
+    .filter((e) => !e.closest(".build, .pd__info, .ps-hero, .finder__grid, .wf, .fh"));
   gsap.set(els, { opacity: 0, y: 50 });
   ScrollTrigger.batch(els, {
     start: "top 90%", once: true,
@@ -296,6 +297,7 @@ function heroIn(delay = 0) {
   const tl = gsap.timeline({ delay });
   const heads = $$("[data-hero]", app);
   if (arcCtl) arcCtl.enter(delay + 0.1);
+  floodIn(app, gsap, delay);
   if (!$(".hero", app)) { if (heads.length) tl.to(heads, { yPercent: 0, rotation: 0, duration: 0.9, stagger: 0.09, ease: "back.out(1.6)" }, 0); return tl; }
   // home: one beat at a time — copy builds first, then the stage assembles piece by piece
   const cp = { clearProps: "transform,opacity" };
@@ -818,7 +820,9 @@ function parse(hash = location.hash) {
   if (m) { const p = byId(m[1]); return p ? { name: "product", key: "product-" + p.id, p } : { name: "shop", key: "shop", cat: "all" }; }
   return null;
 }
-let current = null, ctx = null, busy = false;
+let current = null, ctx = null, busy = false, pend = null;
+// a link tapped while a page change is still running goes next instead of being dropped
+const flush = () => { const q = pend || parse(); pend = null; if (q && q.key !== current) go(q); };
 function render(r) {
   ctx && ctx.revert();
   disposers.splice(0).forEach((f) => f && f());
@@ -835,6 +839,7 @@ function render(r) {
   $("#acctBtn").classList.toggle("in", !!user);
   $("#acctBtn").setAttribute("aria-label", user ? `บัญชีของ ${user.name}` : "เข้าสู่ระบบ / บัญชีของฉัน");
   app.innerHTML = html + footer();
+  floodify(app, r);
   current = r.key;
   $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.anchor === "branches" ? "branches" : r.name)));
   document.body.dataset.page = r.name;
@@ -854,6 +859,7 @@ function render(r) {
     if (r.name === "order") initOrder(r.id);
     if (r.name === "auth") initAuth();
     if (r.name === "account") initAccount();
+    floodAnim(app, { gsap, ScrollTrigger, reduce });
     reveals();
   }, app);
   disposers.push(footBalls());
@@ -891,27 +897,26 @@ async function circleGo(r, { x, y, c }) {
   gsap.set(el, { visibility: "hidden" });
 }
 async function go(r) {
-  if (busy) return; busy = true;
+  if (busy) { pend = r; return; } busy = true;
   if (circ && !reduce) {
     const c = circ; circ = null;
     await circleGo(r, c);
     if (r.anchor) toAnchor(r.anchor, true);
-    busy = false; app.focus({ preventScroll: true });
+    busy = false; app.focus({ preventScroll: true }); flush();
     return;
   }
   circ = null;
   setMenu(false); openCart(false);
-  const w = $("#wipe"), cols = $$("#wipe i");
-  if (reduce) { render(r); heroIn(0); busy = false; return; }
-  gsap.set(w, { visibility: "visible" });
-  await gsap.fromTo(cols, { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.45, stagger: 0.06, ease: "power3.in" });
+  const w = $("#wipe");
+  if (reduce) { render(r); heroIn(0); busy = false; flush(); return; }
+  await wipeIn(w, pageColor(r), gsap);
   render(r);
   heroIn(0.2);
-  await gsap.to(cols, { scaleY: 0, transformOrigin: "50% 0%", duration: 0.5, stagger: 0.06, ease: "power3.out" });
-  gsap.set(w, { visibility: "hidden" });
+  await wipeOut(w, gsap);
   if (r.anchor) toAnchor(r.anchor, true);
   busy = false;
   app.focus({ preventScroll: true });
+  flush();
 }
 addEventListener("hashchange", () => { const r = parse(); if (r && r.key !== current) go(r); });
 function refresh() { const y = lenis.scroll; render(parse() || parse("#home")); heroIn(0); lenis.scrollTo(y, { immediate: true, force: true }); }
