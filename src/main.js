@@ -1,13 +1,5 @@
-import "@fontsource/bricolage-grotesque/700.css";
-import "@fontsource/bricolage-grotesque/800.css";
-import "@fontsource/mitr/400.css";
-import "@fontsource/mitr/500.css";
-import "@fontsource/mitr/600.css";
-import "@fontsource/mitr/700.css";
-import "@fontsource/anuphan/400.css";
-import "@fontsource/anuphan/500.css";
-import "@fontsource/anuphan/600.css";
-import "@fontsource/sriracha/400.css";
+import "@fontsource-variable/noto-sans-thai/standard.css";
+import "@fontsource/anton/400.css";
 import "./style.css";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -20,7 +12,7 @@ import * as store from "./store.js";
 import { searchBody, searchProducts, comparePage, about, privacy, terms } from "./extras.js";
 import { initProfile } from "./profile.js";
 import { floodify, floodAnim, floodIn, pageColor, wipeIn, wipeOut } from "./flood.js";
-import { initArc } from "./arc3d.js";
+import { initHomeF, homeInF } from "./formal.js";
 
 gsap.registerPlugin(ScrollTrigger);
 const $ = (s, r = document) => r.querySelector(s);
@@ -296,7 +288,7 @@ function reveals() {
 function heroIn(delay = 0) {
   const tl = gsap.timeline({ delay });
   const heads = $$("[data-hero]", app);
-  if (arcCtl) arcCtl.enter(delay + 0.1);
+  homeInF(app, gsap, delay);
   floodIn(app, gsap, delay);
   if (!$(".hero", app)) { if (heads.length) tl.to(heads, { yPercent: 0, rotation: 0, duration: 0.9, stagger: 0.09, ease: "back.out(1.6)" }, 0); return tl; }
   // home: one beat at a time — copy builds first, then the stage assembles piece by piece
@@ -411,114 +403,8 @@ document.addEventListener("click", (e) => { if (!e.target.closest("#help")) clos
 addEventListener("keydown", (e) => { if (e.key === "Escape") closeHelp(); });
 
 /* =================== HOME =================== */
-function initFinder() {
-  const box = $("#finder", app); if (!box) return;
-  const sel = { pet: "dog", kind: "all" }, cells = $$(".finder__cell", box), more = $("#finderMore", box);
-  const PET = { dog: "น้องหมา", cat: "น้องแมว" };
-  const apply = (anim) => {
-    let n = 0; const shown = [];
-    cells.forEach((c) => { const ok = c.dataset.pets.split(" ").includes(sel.pet) && (sel.kind === "all" || c.dataset.kind === sel.kind); c.hidden = !ok; if (ok) { n++; shown.push(c); } });
-    $("#finderCount", box).innerHTML = n ? `เจอ <b>${n} ชิ้น</b> สำหรับ${PET[sel.pet]}` : "";
-    $("#finderEmpty", box).hidden = !!n;
-    more.href = "#shop-" + sel.pet; $("span", more).textContent = `ดูของ${PET[sel.pet]}ทั้งหมด →`;
-    if (anim && shown.length) gsap.fromTo(shown, { y: 24, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, duration: 0.45, ease: "back.out(1.6)", clearProps: "transform,opacity" });
-    ScrollTrigger.refresh();
-  };
-  $$("[data-fq]", box).forEach((g) => g.addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    $$("button", g).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
-    sel[g.dataset.fq] = b.dataset.v; apply(true);
-  }));
-  apply(false);
-}
-let arcCtl = null;
 function initHome() {
-  initFinder();
-  // 3D arc hero → pinned inside → shop row (one travelling pack)
-  arcCtl = initArc(app, { gsap, ScrollTrigger, lenis, addToCart, toFree: (ids) => totals([...state.items, ...ids.map((id) => ({ id, s: 0, f: 0, q: 1 }))], state.code).toFree });
-  const ac = arcCtl; disposers.push(() => { ac.dispose(); if (arcCtl === ac) arcCtl = null; });
-
-  // big words drift sideways, polaroids swing
-  $$(".word", app).forEach((w, i) => {
-    gsap.fromTo($(".word__big", w), { xPercent: i % 2 ? 10 : -10 }, { xPercent: i % 2 ? -6 : 6, ease: "none", scrollTrigger: { trigger: w, start: "top bottom", end: "bottom top", scrub: true } });
-    gsap.fromTo($(".polaroid", w), { rotation: i % 2 ? -14 : 14, y: 60 }, { rotation: i % 2 ? 4 : -4, y: -20, ease: "none", scrollTrigger: { trigger: w, start: "top bottom", end: "bottom top", scrub: true } });
-  });
-
-  // bowl builder (pinned): ingredients drop in, kibble piles up, the pack pops out
-  const bstage = $("#buildStage"), scene = $(".build__scene", app), drops = $$(".drop", app), kibs = $$(".kib", app), lis = $$(".build__list li", app);
-  const offs = [-34, 28, -8, 44, -22];
-  const tl = gsap.timeline({
-    scrollTrigger: { trigger: bstage, pin: true, start: "top top", end: () => "+=" + innerHeight * 1.9, scrub: 0.6, invalidateOnRefresh: true,
-      onUpdate: (s) => { const t = s.progress * tl.duration(); lis.forEach((li, i) => li.classList.toggle("on", t >= i + 0.25)); } },
-  });
-  // geometry helpers (scene-relative px, recomputed on refresh)
-  const W = () => scene.clientWidth, H = () => scene.clientHeight;
-  const rimY = () => H() - 0.04 * H() - 0.3575 * W();
-  const kc = (el) => { const x = +el.dataset.x, y = +el.dataset.y, kw = 0.14 * 0.56 * W(); return [0.22 * W() + x * 0.56 * W(), H() - (0.04 * H() + 0.33 * W() + y * 0.15 * W()) - kw / 2]; };
-  const bagC = () => [0.5 * W(), 0.02 * H() + 0.27 * W()];
-  drops.forEach((d, i) => {
-    const g = kibs.filter((k) => +k.dataset.g === i);
-    const hit = () => [0.5 * W() + offs[i], rimY()];
-    tl.fromTo(d, { x: offs[i] * 2, y: -80, opacity: 0, rotation: -40, scale: 1, scaleY: 1 }, { x: offs[i], y: () => rimY() - 0.12 * W(), opacity: 1, rotation: 30, duration: 0.75, ease: "power2.in" }, i)
-      .to(d, { scaleY: 0.45, scaleX: 1.35, opacity: 0, duration: 0.15, ease: "power1.out" }, i + 0.72)
-      // the ingredient bursts into kibble of its own colour + shape, which bounce onto the pile
-      .fromTo(g, { x: (k, el) => hit()[0] - kc(el)[0], scale: 0.2, opacity: 0 }, { x: 0, scale: 1, opacity: 1, duration: 0.5, ease: "power2.out", stagger: 0.04 }, i + 0.75)
-      .fromTo(g, { y: (k, el) => hit()[1] - kc(el)[1] - 40 }, { y: 0, duration: 0.5, ease: "bounce.out", stagger: 0.04, immediateRender: false }, i + 0.75);
-  });
-  // then the whole bowl of kibble swirls up into the bag, which fills from the bottom
-  tl.fromTo(".build__pack", { opacity: 0, scale: 0.6, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: "back.out(1.7)" }, 5.0)
-    .to(".build__bowl", { keyframes: { rotation: [0, -3, 3, -2, 0] }, duration: 0.5, ease: "none" }, 5.0)
-    .to(kibs, { x: (k, el) => bagC()[0] - kc(el)[0], y: (k, el) => bagC()[1] - kc(el)[1], scale: 0.25, rotation: "+=300", opacity: 0, duration: 0.55, ease: "power2.in", stagger: { each: 0.025, from: "random" } }, 5.3)
-    .fromTo(".build__fill", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.15, ease: "none" }, 5.4)
-    .to(".build__pack", { scale: 1.12, duration: 0.15, ease: "power2.out" }, 6.55)
-    .to(".build__pack", { scale: 1, duration: 0.4, ease: "elastic.out(1, .4)" }, 6.7)
-    .fromTo(".build__puff i", { x: 0, opacity: 1, scale: 1 }, { x: () => 0.2 * W(), opacity: 0, scale: 0.4, duration: 0.5, ease: "power2.out", immediateRender: false }, 6.55)
-    .fromTo(".build__eq", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2)" }, 6.8)
-    .to({}, { duration: 0.6 });
-
-  // shelf: every product, swipe on touch, drag / wheel / arrows on desktop
-  const belt = $("#shelfBelt"), prog = $("#shelfProg"), prev = $("#shelfPrev"), next = $("#shelfNext");
-  if (belt) {
-    const upd = () => {
-      const max = belt.scrollWidth - belt.clientWidth, p = max > 0 ? belt.scrollLeft / max : 1;
-      const vis = belt.clientWidth / belt.scrollWidth;
-      prog.style.transform = `translateX(${p * (1 - vis) * 100}%) scaleX(${vis})`;
-      prev.disabled = belt.scrollLeft < 4; next.disabled = belt.scrollLeft > max - 4;
-    };
-    const step = () => { const it = $(".item", belt); return it ? (it.offsetWidth + 40) * 2 : 400; };
-    prev.onclick = () => belt.scrollBy({ left: -step(), behavior: "smooth" });
-    next.onclick = () => belt.scrollBy({ left: step(), behavior: "smooth" });
-    belt.addEventListener("scroll", upd, { passive: true });
-    belt.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") next.onclick(); if (e.key === "ArrowLeft") prev.onclick(); });
-    // vertical mouse wheel over the shelf keeps scrolling the page; horizontal (trackpad) moves the shelf natively
-    let down = null, moved = false;
-    belt.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest("button")) return; down = { x: e.clientX, l: belt.scrollLeft }; moved = false; });
-    const mv = (e) => { if (!down) return; const dx = e.clientX - down.x; if (!moved && Math.abs(dx) > 6) { moved = true; belt.classList.add("drag"); } if (moved) belt.scrollLeft = down.l - dx; };
-    const up = () => { if (!down) return; down = null; requestAnimationFrame(() => belt.classList.remove("drag")); };
-    addEventListener("pointermove", mv); addEventListener("pointerup", up);
-    belt.addEventListener("click", (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
-    addEventListener("resize", upd); upd();
-    disposers.push(() => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("resize", upd); });
-  }
-
-  // journey: serpentine path draws, a dog walks it
-  const map = $("#journeyMap"), jp = $("#jPath"), jg = $("#jGhost"), jdog = $("#jDog");
-  let L = 0;
-  const buildPath = () => {
-    const W = map.clientWidth, H = map.clientHeight, mob = W < 600;
-    const xs = mob ? [0.5, 0.88, 0.12, 0.88, 0.12, 0.5] : [0.5, 0.78, 0.22, 0.78, 0.22, 0.5];
-    const ys = [0, 0.2, 0.45, 0.68, 0.9, 1];
-    const pts = xs.map((x, i) => [x * W, ys[i] * H]);
-    let d = `M${pts[0][0]},${pts[0][1]}`;
-    for (let i = 0; i < pts.length - 1; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], my = (y1 + y2) / 2; d += ` C${x1},${my} ${x2},${my} ${x2},${y2}`; }
-    jp.setAttribute("d", d); jg.setAttribute("d", d);
-    L = jp.getTotalLength(); jp.style.strokeDasharray = L; jp.style.strokeDashoffset = L;
-  };
-  buildPath();
-  const walk = (p) => { jp.style.strokeDashoffset = L * (1 - p); const a = jp.getPointAtLength(L * p), b = jp.getPointAtLength(Math.min(L, L * p + 2)); jdog.style.transform = `translate(${a.x}px, ${a.y}px) scaleX(${b.x < a.x ? -1 : 1})`; jdog.style.opacity = p < 0.015 ? 0 : 1; };
-  walk(0);
-  ScrollTrigger.create({ trigger: map, start: "top 65%", end: "bottom 65%", scrub: true, onUpdate: (s) => walk(s.progress), onRefresh: (s) => { buildPath(); walk(s.progress); } });
-  gsap.from(".stop", { scale: 0.5, opacity: 0, rotation: -10, stagger: 0.1, duration: 0.7, ease: "back.out(1.8)", scrollTrigger: { trigger: map, start: "top 70%" } });
+  disposers.push(initHomeF(app, { gsap, ScrollTrigger, reduce }));
 
   const fm = $("[data-faq-more]");
   fm?.addEventListener("click", () => {
@@ -931,35 +817,18 @@ document.addEventListener("click", (e) => {
 render(parse() || parse("#home"));
 document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
 addEventListener("load", () => ScrollTrigger.refresh());
-/* intro (first visit of a session): letters pop and flash the rainbow, sparkles spring in, colour floods the screen */
-const RAIN = ["#fd855c", "#5b93ba", "#e0607a", "#f4b6cf", "#82c4ec", "#f6d867"];
+/* intro (first visit of a session): the logo draws in, the wordmark rises, then the sheet lifts */
 function introPlay(L) {
   return new Promise((res) => {
-    const W = $("#introWord"), sp = $("#introSpark"), fl = $("#introFlood");
-    W.innerHTML = ["ALL", "ABOUT", "PET!"].map((l) => `<span class="ln">${[...l].map((c) => `<span class="lt">${c}</span>`).join("")}</span>`).join("");
-    const lts = $$(".lt", W);
-    const PAW = `<svg viewBox="0 0 100 100"><g fill="#2a1a2e"><ellipse cx="50" cy="64" rx="19" ry="15"/><ellipse cx="23" cy="43" rx="8" ry="10.5"/><ellipse cx="39" cy="27" rx="8" ry="11"/><ellipse cx="61" cy="27" rx="8" ry="11"/><ellipse cx="77" cy="43" rx="8" ry="10.5"/></g></svg>`;
-    const BUB = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="#2a1a2e" stroke-width="2.4"/></svg>`;
-    sp.innerHTML = Array.from({ length: 12 }, (_, i) => `<i>${i % 3 ? BUB : PAW}</i>`).join("");
-    const wf = $("#wf", app), col = wf ? getComputedStyle(wf).getPropertyValue("--flav").trim() || "#ffb3cb" : "#ffe28a";
-    const D = Math.hypot(innerWidth, innerHeight);
-    const PTS = [[.5, 1.05, 1.1], [.15, 1, .55], [.85, 1.02, .6], [.32, .78, .45], [.7, .8, .5], [.05, .6, .4], [.95, .55, .42], [.5, .5, .9], [.25, .3, .5], [.78, .25, .55], [.5, .05, .7]];
-    fl.innerHTML = PTS.map(([x, y, k]) => `<i style="left:${x * 100}%;top:${y * 100}%;width:${D * k}px;height:${D * k}px;background:${col}"></i>`).join("");
-    const circles = $$("i", fl);
-    let finished = false;
-    const done = () => { if (finished) return; finished = true; tl.kill(); W.style.visibility = "hidden"; res(); };
-    const flash = (l) => RAIN.concat("#2a1a2e").forEach((c, k) => setTimeout(() => (l.style.color = c), 70 * k));
-    const tl = gsap.timeline({ onComplete: done });
-    lts.forEach((l, i) => { tl.to(l, { scale: 1, duration: 0.6, ease: "elastic.out(2, 0.5)" }, 0.25 + 0.06 * i); tl.call(() => flash(l), null, 0.25 + 0.06 * i); });
-    tl.to(".intro__tags span", { autoAlpha: 1, y: 0, duration: 1, ease: "elastic.out(0.8, 0.35)", stagger: 0.1 }, 1.0);
-    $$("i", sp).forEach((el, k) => tl.fromTo(el, { left: `${10 + Math.random() * 80}%`, top: `${10 + Math.random() * 80}%`, y: 200, rotation: (Math.random() - 0.5) * 720, scale: 0.5, opacity: 0 },
-      { y: 0, rotation: 0, scale: 1 - Math.random() * 0.4, opacity: 1, duration: 1.5, ease: "elastic.out(0.8, 0.35)" }, 1.2 + 0.06 * k));
-    tl.to(circles, { scale: 1, duration: 0.55, ease: "power3.out", stagger: 0.035 }, 2.1);
-    tl.to({}, { duration: 0.01 }, 2.75);
-    const skip = () => { if (finished) return; tl.pause(); gsap.to(circles, { scale: 1, duration: 0.3, ease: "power3.out", stagger: 0.015, onComplete: done }); };
-    $("#introSkip").addEventListener("click", skip);
-    L.addEventListener("pointerdown", (e) => { if (!e.target.closest("#introSkip")) skip(); });
-    addEventListener("keydown", skip, { once: true });
+    const W = $("#introWord"), t = W.textContent;
+    W.innerHTML = [...t].map((c) => `<span class="lt">${c === " " ? "&nbsp;" : c}</span>`).join("");
+    const tl = gsap.timeline({ onComplete: res });
+    tl.fromTo(".intro__mark", { scale: 0.6, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.7, ease: "back.out(2)" }, 0.1)
+      .fromTo("#introWord .lt", { yPercent: 110 }, { yPercent: 0, duration: 0.8, ease: "power4.out", stagger: 0.03 }, 0.35)
+      .fromTo(".intro__sub", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.6 }, 0.8)
+      .to({}, { duration: 0.5 });
+    const skip = () => tl.progress(1);
+    L.addEventListener("pointerdown", skip); addEventListener("keydown", skip, { once: true });
   });
 }
 (async function boot() {
@@ -973,7 +842,7 @@ function introPlay(L) {
   if (!seen) await introPlay(L);
   else L.classList.add("quick");
   heroIn(seen ? 0.1 : 0.05);
-  await gsap.to(L, { opacity: 0, duration: seen ? 0.3 : 0.35, ease: "power1.out" });
+  await (seen ? gsap.to(L, { opacity: 0, duration: 0.3, ease: "power1.out" }) : gsap.to(L, { yPercent: -100, duration: 0.8, ease: "power3.inOut" }));
   L.remove(); lenis.start();
   if (!store.consent()) setTimeout(() => showCookie(true), 1200);
 })();

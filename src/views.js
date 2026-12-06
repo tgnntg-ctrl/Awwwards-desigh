@@ -2,7 +2,7 @@ import { PRODUCTS, CATS, COUPONS, SHIP, BRANCHES, byId, baht, priceOf, kindOf, b
 import { inWish, inCompare, recent, myReviews, hasBought, notifyFor } from "./store.js";
 import { stockBadge, stockNote, reviewsBlock, cmpBtn, recentRow, sampleReviews, ratingOf, stars } from "./extras.js";
 import { story } from "./story.js";
-import { arcHome } from "./arc3d.js";
+import { homeF } from "./formal.js";
 import { productArt, dog, cat, INGS, bowl, kibble, paw, squiggle, sticker, tape, star, kib } from "./toon.js";
 
 const catTh = (c) => (CATS.find((x) => x.id === c) || {}).th || "";
@@ -53,113 +53,7 @@ const FLASH = PRODUCTS.filter((p) => p.flash);
 
 /* ======================= HOME ======================= */
 export const home = () => `
-${arcHome()}
-
-<div class="band" aria-hidden="true"><div class="band__row">${Array(2).fill(`<span>ส่งฟรีเมื่อช้อปครบ ${baht(SHIP.free)}</span><i>✦</i><span>โค้ด HELLOPET ลด ฿100</span><i>✦</i><span>ปาเต้แมว ซื้อ 2 แถม 1</span><i>✦</i><span>แฟลชเซลทุกวัน เที่ยงคืนรีเซ็ต</span><i>✦</i>`).join("")}</div></div>
-
-<section class="trust" aria-label="บริการของร้าน">
-  ${[["🚚", "ส่งฟรี", `ครบ ${baht(SHIP.free)}`], ["⚡", "ส่งไว", "กทม. ถึงพรุ่งนี้"], ["✅", "ของแท้ 100%", "จากตัวแทนจำหน่าย"], ["🔁", "เปลี่ยนคืนได้", "ภายใน 7 วัน"], ["🏪", "รับที่สาขา", "ไม่มีค่าส่ง"], ["💬", "ถามได้ทุกวัน", "10:00–20:00"]]
-    .map(([e, t, d]) => `<div class="trust__i"><span>${e}</span><p><b>${t}</b><small>${d}</small></p></div>`).join("")}
-</section>
-
-${recentRow(recent())}
-<section class="deals">
-  <article class="deal deal--flash">${tape("#b4d9ff", -8)}<p class="deal__k">⚡ แฟลชเซลวันนี้</p><h3>ลดสูงสุด 25%</h3><p>หมดเขตในอีก ${cd(false)}</p><a class="btn btn--ink btn--sm" href="#promo"><span>ดูสินค้าแฟลช</span></a></article>
-  <article class="deal deal--coupon">${tape("#ffb3cb", 6)}<p class="deal__k">🎟️ คูปองลูกค้าใหม่</p><h3>ลด ฿100</h3><p>เมื่อช้อปครบ ฿500 ใช้โค้ด <code>HELLOPET</code></p><button class="btn btn--ink btn--sm" data-coupon="HELLOPET"><span>เก็บโค้ด</span></button></article>
-  <article class="deal deal--b2g1">${tape("#ffe28a", -4)}<p class="deal__k">🐟 ปาเต้แมว</p><h3>ซื้อ 2 แถม 1</h3><p>ใส่ 3 กระป๋องในตะกร้า ระบบลดให้อัตโนมัติ</p><a class="btn btn--ink btn--sm" href="#product-petal-pate"><span>เลือกรสเลย</span></a></article>
-</section>
-
-<section class="cats">
-  <div class="head"><p class="kick">เลือกตามน้อง</p><h2 class="h2">ช้อปตาม<span class="hl">หมวด</span></h2></div>
-  <div class="cats__grid">
-    ${[["dog", dog(), "#ffb3cb"], ["cat", cat(), "#ffe28a"], ["treat", productArt(byId("honey-bites")), "#ffcc99"], ["care", productArt(byId("silk-coat")), "#a9e5cb"], ["toy", productArt(byId("cloud-bone")), "#d7c6ff"], ["set", productArt(byId("kitty-box")), "#b4d9ff"]]
-      .map(([id, art, c], i) => `<a class="cat" href="#shop-${id}" style="--c:${c};--r:${[-3, 2, -1.5, 3, -2, 1.5][i]}deg" data-cursor="ไปเลย"><div class="cat__art">${art}</div><b>${catTh(id)}</b><span>${PRODUCTS.filter((p) => p.cat === id).length} รายการ →</span></a>`).join("")}
-  </div>
-</section>
-
-<section class="finder" id="finder">
-  <div class="head"><p class="kick">ช้อปง่ายๆ</p><h2 class="h2">เลือกของให้<span class="hl hl--b">ตรงกับน้อง</span></h2></div>
-  <div class="finder__box">
-    <div class="finder__q"><p>น้องของคุณคือ</p><div class="finder__opts" data-fq="pet">
-      <button class="fopt on" data-v="dog" aria-pressed="true"><span>${dog()}</span>น้องหมา</button>
-      <button class="fopt" data-v="cat" aria-pressed="false"><span>${cat()}</span>น้องแมว</button>
-    </div></div>
-    <div class="finder__q"><p>กำลังหา</p><div class="finder__opts finder__opts--k" data-fq="kind">
-      ${[["all", "✦", "ทั้งหมด"], ["food", "🍖", "อาหาร"], ["treat", "🍪", "ขนม"], ["toy", "🎾", "ของเล่น"], ["care", "🫧", "อาบน้ำ"], ["health", "🛡️", "เห็บหมัด"], ["set", "🎁", "เซ็ตคุ้ม"]].map(([v, e, t], i) => `<button class="chip${i ? "" : " on"}" data-v="${v}" aria-pressed="${!i}"><i>${e}</i>${t}</button>`).join("")}
-    </div></div>
-  </div>
-  <p class="finder__count" id="finderCount" role="status"></p>
-  <div class="grid grid--4 finder__grid" id="finderGrid">${PRODUCTS.map((p) => `<div class="finder__cell" data-pets="${p.pets.join(" ")}" data-kind="${kindOf(p)}">${card(p)}</div>`).join("")}</div>
-  <div class="finder__empty" id="finderEmpty" hidden>${cat()}<p>หมวดนี้สำหรับน้องยังไม่มีของ เร็วๆ นี้นะ ลองดูหมวดอื่นก่อน</p></div>
-  <div class="finder__more"><a class="btn btn--line" id="finderMore" href="#shop-dog" data-magnetic><span>ดูของน้องหมาทั้งหมด →</span></a></div>
-</section>
-
-<section class="words" id="words">
-  ${[["กิน", "อร่อย", "rose-dog", "#ffb3cb", "เม็ดกรอบ หอมไก่"], ["เล่น", "สนุก", "cloud-bone", "#d7c6ff", "บีบแล้วมีเสียง!"], ["หอม", "ฟุ้ง", "silk-coat", "#a9e5cb", "กลิ่นพีชอ่อนๆ"]].map(([a, b, id, c, note], i) => {
-    const p = byId(id);
-    return `<div class="word word--${i}" style="--c:${c}">
-      <h2 class="word__big"><span>${a}</span><em>${b}</em></h2>
-      <a class="polaroid" href="#product-${id}" style="--r:${[6, -7, 5][i]}deg" data-cursor="ดูเลย">${tape(["#ffe28a", "#b4d9ff", "#ffb3cb"][i], [-12, 8, -6][i])}<div class="polaroid__img" style="--c:${p.c}">${productArt(p)}</div><p class="hand">${note}</p></a>
-      <div class="word__info"><div class="word__bdg">${badges(p)}</div><p class="card__cat">${catTh(p.cat)}</p><h3>${p.name}</h3><p class="word__short">${p.short}</p><ul class="word__hl">${(p.highlights || []).slice(0, 3).map((h) => `<li>${h}</li>`).join("")}</ul>${priceHtml(p)}<div class="word__cta"><button class="btn btn--ink btn--sm" data-add="${p.id}"><span>ใส่ตะกร้า</span></button><a class="word__more" href="#product-${p.id}">ดูรายละเอียด →</a></div><span class="word__paw">${paw()}</span></div>
-    </div>`;
-  }).join("")}
-</section>
-
-<section class="build" id="build">
-  <div class="build__stage" id="buildStage">
-    <div class="build__copy">
-      <p class="kick">ข้างในมีอะไร?</p>
-      <h2 class="h2">ทุกเม็ดมาจาก<br /><span class="hl hl--y">ของจริง</span></h2>
-      <ol class="build__list">${INGS.slice(0, 5).map((g, i) => `<li data-i="${i}" style="--c:${g.c}"><span class="build__ico">${g.svg}</span><b>${g.t}</b><em>${g.d}</em></li>`).join("")}</ol>
-    </div>
-    <div class="build__scene">
-      <div class="build__drops">${INGS.slice(0, 5).map((g, i) => `<div class="drop" data-i="${i}">${g.svg}</div>`).join("")}</div>
-      <div class="build__kib">${INGS.slice(0, 5).flatMap((g, i) => Array.from({ length: 5 }, (_, k) => {
-        const w = 1 - i * 0.15, x = 0.5 + ((k - 2) / 4) * w * 0.86 + (((i * 7 + k * 3) % 5) - 2) * 0.012, y = i * 0.21 + ((k * 5 + i) % 3) * 0.03;
-        return `<span class="kib" data-g="${i}" data-x="${x.toFixed(3)}" data-y="${y.toFixed(3)}" style="--x:${x.toFixed(3)};--y:${y.toFixed(3)};--r:${((i * 53 + k * 71) % 120) - 60}deg">${kib(g.k)}</span>`;
-      })).join("")}</div>
-      <div class="build__bowl">${bowl("#ffb3cb")}</div>
-      <a class="build__pack" href="#product-rose-dog" data-cursor="ดูเลย" aria-label="Happy Kibble"><span class="build__ghost">${productArt(byId("rose-dog"))}</span><span class="build__fill">${productArt(byId("rose-dog"))}</span></a>
-      <div class="build__puff" aria-hidden="true">${Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45}deg"></i>`).join("")}</div>
-      <div class="build__eq"><span class="hand">ผสมกันแล้วได้…</span><b>Happy Kibble!</b></div>
-    </div>
-  </div>
-</section>
-
-<section class="flash" id="flash">
-  <div class="flash__head">
-    <div><p class="kick kick--ink">⚡ Flash Sale</p><h2 class="h2">ลดแรง<br />ถึงเที่ยงคืน</h2></div>
-    ${cd(true)}
-  </div>
-  <div class="grid grid--flash">${FLASH.map(card).join("")}
-    <a class="flash__more" href="#promo"><span class="hand">ยังมีอีก!</span><b>ดูโปรทั้งหมด →</b>${sticker("SALE", "#ffb3cb", -12)}</a>
-  </div>
-</section>
-
-<section class="shelf" id="shelf">
-  <div class="head head--row"><div><p class="kick">ชั้นวางของเรา</p><h2 class="h2">ของมันต้องมี <span class="hl">ทุกชิ้น</span></h2></div><a class="btn btn--line" href="#shop" data-magnetic><span>ดูทั้งหมด</span></a></div>
-  <div class="shelf__bar"><p class="shelf__hint">👆 ปัด หรือลาก ดูสินค้าทั้งร้าน <b>${PRODUCTS.length} ชิ้น</b></p><div class="shelf__nav"><button class="arw" id="shelfPrev" aria-label="เลื่อนซ้าย">←</button><button class="arw" id="shelfNext" aria-label="เลื่อนขวา">→</button></div></div>
-  <div class="shelf__belt" id="shelfBelt" data-lenis-prevent tabindex="0" aria-label="ชั้นวางสินค้าทั้งหมด เลื่อนซ้ายขวาได้"><div class="shelf__inner"><div class="shelf__track" id="shelfTrack">${PRODUCTS.map((p, i) => `<div class="item" style="--c:${p.c}"><a href="#product-${p.id}" class="item__link" data-cursor="ดูเลย" draggable="false"><div class="item__art">${productArt(p)}</div><span class="tag" style="--r:${[-6, 5, -3, 7][i % 4]}deg">${p.name}<b>${baht(priceOf(p))}${p.off ? ` <s>${baht(p.sizes[0].p)}</s>` : ""}</b></span>${p.off ? `<span class="item__off">-${p.off}%</span>` : p.deal === "b2g1" ? `<span class="item__off">2 แถม 1</span>` : p.bundle ? `<span class="item__off">เซ็ต</span>` : ""}</a><button class="qadd item__add" data-add="${p.id}" aria-label="ใส่ ${p.name} ลงตะกร้า">+</button></div>`).join("")}</div><div class="shelf__plank"></div></div></div>
-  <div class="shelf__prog" aria-hidden="true"><i id="shelfProg"></i></div>
-</section>
-
-<section class="sets">
-  <div class="head"><p class="kick">เซ็ตคุ้ม</p><h2 class="h2">จัดมาให้แล้ว<br /><span class="hl hl--b">ถูกกว่าซื้อแยก</span></h2></div>
-  <div class="sets__grid">${PRODUCTS.filter((p) => p.bundle).map((p) => {
-    const sep = +p.feed[p.feed.length - 1][1].replace(/[^\d]/g, "");
-    return `<a class="set" href="#product-${p.id}" style="--c:${p.c}" data-cursor="ดูเลย"><div class="set__art">${productArt(p)}</div><div class="set__info"><h3>${p.name}</h3><p>${p.th}</p><ul>${p.highlights.slice(0, 3).map((h) => `<li>${h}</li>`).join("")}</ul><div class="set__price">${priceHtml(p)}<span class="save">ประหยัด ${baht(sep - p.sizes[0].p)}</span></div></div></a>`;
-  }).join("")}</div>
-</section>
-
-<section class="journey" id="journey">
-  <div class="head"><p class="kick">สั่งง่ายมาก</p><h2 class="h2">จากร้าน<span class="hl hl--y">ถึงชาม</span>น้อง</h2></div>
-  <div class="journey__map" id="journeyMap">
-    <svg class="journey__svg" id="jSvg" aria-hidden="true"><path id="jGhost" fill="none" stroke="#2a1a2e" stroke-opacity=".18" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/><path id="jPath" fill="none" stroke="#ffb3cb" stroke-width="9" stroke-linecap="round"/></svg>
-    <div class="journey__dog" id="jDog">${dog()}</div>
-    ${[["01", "เลือกของ", "กรองตามน้อง ดูรายละเอียดครบ", "🛒", "#ffe28a"], ["02", "ใส่โค้ด", "ส่วนลดคิดให้อัตโนมัติในตะกร้า", "🎟️", "#ffb3cb"], ["03", "แพ็กด้วยรัก", "ห่อกันกระแทก แถมสติกเกอร์", "📦", "#a9e5cb"], ["04", "ถึงบ้าน", "กรุงเทพฯ 1 วัน ต่างจังหวัด 2–3 วัน", "🏠", "#b4d9ff"]]
-      .map(([n, t, d, e, c], i) => `<div class="stop stop--${i}" style="--c:${c}"><span class="stop__e">${e}</span><p class="stop__n">${n}</p><h3>${t}</h3><p>${d}</p></div>`).join("")}
-  </div>
-</section>
+${homeF(card)}
 
 <section class="branches" id="branches">
   <div class="head head--row"><div><p class="kick">มาหาเราได้</p><h2 class="h2">สาขา<span class="hl hl--y">ใกล้คุณ</span></h2></div><p class="note">ข้อมูลสาขาเป็นตัวอย่าง รอใส่ที่อยู่จริงของร้าน</p></div>
@@ -178,12 +72,6 @@ ${recentRow(recent())}
     </article>`;
   }).join("")}</div>
   <div class="branches__pick">🏪 <b>สั่งออนไลน์ รับที่สาขา</b> เลือก "รับที่สาขา" ตอนชำระเงิน ไม่มีค่าส่ง พร้อมรับภายใน 2 ชั่วโมง</div>
-</section>
-
-<section class="club">
-  <div class="head"><p class="kick">AllAboutPet Club</p><h2 class="h2">แก๊งน้องๆ <span class="hl">ของเรา</span></h2><p class="note">ภาพประกอบตัวอย่าง รอรูปน้องจริงจากลูกค้า แท็ก #AllAboutPet</p></div>
-  <div class="club__wall">${[["มะลิ", "cat", "#ffe28a"], ["โมจิ", "dog", "#ffb3cb"], ["ข้าวตู", "dog", "#a9e5cb"], ["ส้มจี๊ด", "cat", "#d7c6ff"], ["บัตเตอร์", "dog", "#b4d9ff"], ["ทาโร่", "cat", "#ffcc99"]]
-    .map(([n, k, c], i) => `<figure class="snap" style="--c:${c};--r:${[-6, 4, -3, 7, -5, 3][i]}deg">${tape(["#ffe28a", "#b4d9ff", "#ffb3cb"][i % 3], [-10, 8, -4][i % 3])}<div class="snap__img">${k === "cat" ? cat(["#ffcc99", "#fff6e9", "#9a8a9e"][i % 3], ["#e08a3c", "#e7d6c4", "#6e5f73"][i % 3]) : dog(["#fff6e9", "#f2c08f", "#fff6e9"][i % 3], ["#b07a54", "#a0603a", "#2a1a2e"][i % 3])}</div><figcaption class="hand">${n}</figcaption></figure>`).join("")}</div>
 </section>
 
 <section class="faq" id="faq">
@@ -329,22 +217,19 @@ const BALLS = [
   ["cloud-bone", 9], ["mark", 6.5, "♥", "#b4d9ff"], ["dream-ball", 8], ["mark", 7, "-25%", "#fff6e9"], ["kitty-box", 9], ["mark", 6.5, "ส่งฟรี", "#d7c6ff"],
 ];
 export const footer = () => `
-<footer class="foot" id="foot">
-  <nav class="foot__nav" aria-label="ลิงก์ท้ายเว็บ"><ul>
-    ${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["สาขา", "#branches"], ["เกี่ยวกับเรา", "#about"], ["บัญชีของฉัน", "#account"]].map(([t, h], i) => `<li style="--r:${[-7, 4, -3, 6, -4][i]}deg;--y:${[0.25, -0.15, 0.4, -0.1, 0.2][i]}em;--x:${[0, -0.1, 0.05, -0.05, 0.1][i]}em"><a class="foot__link" href="${h}"><span class="foot__label">${rollChars(t)}</span></a></li>`).join("")}
-  </ul></nav>
-  <div class="foot__bottom" id="footBottom">
-    <div class="foot__mark">${paw()}</div>
-    <h2 class="foot__head" aria-label="All About Pet">${arcLine("ALL ABOUT")}${arcLine("PET!")}</h2>
-    <div class="foot__balls" id="footBalls">${BALLS.map(([id, d, t, c], i) => {
-      const p = byId(id);
-      if (p) return `<a class="ball" href="#product-${p.id}" style="--d:${d};--bc:${p.c}" aria-label="${p.name}">${productArt(p)}</a>`;
-      return `<span class="ball ball--mark" style="--d:${d};--bc:${c}" aria-hidden="true">${id === "paw" ? paw() : `<b>${t}</b>`}</span>`;
-    }).join("")}</div>
+<footer class="foot fz" id="foot">
+  <div class="fz__top">
+    <div class="fz__cta"><p class="fz__k">มีคำถามเรื่องน้อง?</p><p class="fz__h">ทักมาคุยกัน<br />ได้ทุกวัน</p><p class="fz__s">LINE @allaboutpet · เปิดทุกวัน 10:00–20:00</p></div>
+    <nav class="fz__nav" aria-label="ลิงก์ท้ายเว็บ">
+      <div><p>ร้านค้า</p><a href="#shop-dog">น้องหมา</a><a href="#shop-cat">น้องแมว</a><a href="#shop-treat">ขนม</a><a href="#shop-toy">ของเล่น</a><a href="#promo">โปรโมชัน</a></div>
+      <div><p>ช่วยเหลือ</p><a href="#branches">สาขา</a><a href="#faq">คำถามที่พบบ่อย</a><a href="#compare">เปรียบเทียบสินค้า</a><a href="#account">บัญชีของฉัน</a></div>
+      <div><p>เกี่ยวกับ</p><a href="#about">เรื่องของเรา</a><a href="#privacy">ความเป็นส่วนตัว</a><a href="#terms">ข้อกำหนด</a></div>
+    </nav>
   </div>
+  <p class="fz__word" aria-hidden="true">ALL ABOUT PET</p>
   <div class="foot__bar">
     <p>© 2026 AllAboutPet</p>
-    <nav aria-label="นโยบาย"><a href="#privacy">ความเป็นส่วนตัว</a><a href="#terms">ข้อกำหนด</a><button type="button" data-cookie-open>ตั้งค่าคุกกี้</button><a href="#compare">เปรียบเทียบสินค้า</a></nav>
-    <p>LINE @allaboutpet · IG @allaboutpet · เปิดทุกวัน 10:00–20:00</p>
+    <nav aria-label="นโยบาย"><a href="#privacy">ความเป็นส่วนตัว</a><a href="#terms">ข้อกำหนด</a><button type="button" data-cookie-open>ตั้งค่าคุกกี้</button></nav>
+    <p>LINE @allaboutpet · IG @allaboutpet</p>
   </div>
 </footer>`;
