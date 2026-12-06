@@ -217,19 +217,22 @@ const BALLS = [
   ["cloud-bone", 9], ["mark", 6.5, "♥", "#b4d9ff"], ["dream-ball", 8], ["mark", 7, "-25%", "#fff6e9"], ["kitty-box", 9], ["mark", 6.5, "ส่งฟรี", "#d7c6ff"],
 ];
 export const footer = () => `
-<footer class="foot fz" id="foot">
-  <div class="fz__top">
-    <div class="fz__cta"><p class="fz__k">มีคำถามเรื่องน้อง?</p><p class="fz__h">ทักมาคุยกัน<br />ได้ทุกวัน</p><p class="fz__s">LINE @allaboutpet · เปิดทุกวัน 10:00–20:00</p></div>
-    <nav class="fz__nav" aria-label="ลิงก์ท้ายเว็บ">
-      <div><p>ร้านค้า</p><a href="#shop-dog">น้องหมา</a><a href="#shop-cat">น้องแมว</a><a href="#shop-treat">ขนม</a><a href="#shop-toy">ของเล่น</a><a href="#promo">โปรโมชัน</a></div>
-      <div><p>ช่วยเหลือ</p><a href="#branches">สาขา</a><a href="#faq">คำถามที่พบบ่อย</a><a href="#compare">เปรียบเทียบสินค้า</a><a href="#account">บัญชีของฉัน</a></div>
-      <div><p>เกี่ยวกับ</p><a href="#about">เรื่องของเรา</a><a href="#privacy">ความเป็นส่วนตัว</a><a href="#terms">ข้อกำหนด</a></div>
-    </nav>
+<footer class="foot" id="foot">
+  <nav class="foot__nav" aria-label="ลิงก์ท้ายเว็บ"><ul>
+    ${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["สาขา", "#branches"], ["เกี่ยวกับเรา", "#about"], ["บัญชีของฉัน", "#account"]].map(([t, h], i) => `<li style="--r:${[-7, 4, -3, 6, -4][i]}deg;--y:${[0.25, -0.15, 0.4, -0.1, 0.2][i]}em;--x:${[0, -0.1, 0.05, -0.05, 0.1][i]}em"><a class="foot__link" href="${h}"><span class="foot__label">${rollChars(t)}</span></a></li>`).join("")}
+  </ul></nav>
+  <div class="foot__bottom" id="footBottom">
+    <div class="foot__mark">${paw()}</div>
+    <h2 class="foot__head" aria-label="All About Pet">${arcLine("ALL ABOUT")}${arcLine("PET!")}</h2>
+    <div class="foot__balls" id="footBalls">${BALLS.map(([id, d, t, c], i) => {
+      const p = byId(id);
+      if (p) return `<a class="ball" href="#product-${p.id}" style="--d:${d};--bc:${p.c}" aria-label="${p.name}">${productArt(p)}</a>`;
+      return `<span class="ball ball--mark" style="--d:${d};--bc:${c}" aria-hidden="true">${id === "paw" ? paw() : `<b>${t}</b>`}</span>`;
+    }).join("")}</div>
   </div>
-  <p class="fz__word" aria-hidden="true">ALL ABOUT PET</p>
   <div class="foot__bar">
     <p>© 2026 AllAboutPet</p>
-    <nav aria-label="นโยบาย"><a href="#privacy">ความเป็นส่วนตัว</a><a href="#terms">ข้อกำหนด</a><button type="button" data-cookie-open>ตั้งค่าคุกกี้</button></nav>
-    <p>LINE @allaboutpet · IG @allaboutpet</p>
+    <nav aria-label="นโยบาย"><a href="#privacy">ความเป็นส่วนตัว</a><a href="#terms">ข้อกำหนด</a><button type="button" data-cookie-open>ตั้งค่าคุกกี้</button><a href="#compare">เปรียบเทียบสินค้า</a></nav>
+    <p>LINE @allaboutpet · IG @allaboutpet · เปิดทุกวัน 10:00–20:00</p>
   </div>
 </footer>`;

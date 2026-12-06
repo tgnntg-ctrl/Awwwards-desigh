@@ -3,7 +3,7 @@
 import { PRODUCTS, CATS, byId } from "./data.js";
 import { productArt } from "./toon.js";
 
-export const INK = "#1c1a17", RED = "#e2372b";
+export const INK = "#1c1a17", RED = "#ec4b92";
 /* ---------------- the hero dog: our bulldog in loose ink ----------------
    Hand-drawn brush style on cream: black-and-white bulldog markings (our mascot's coat),
    round yellow glasses and a red scarf. Drawn from code; parts are grouped for animation. */
@@ -76,10 +76,10 @@ export function dogSvg() {
       </g>
     </g>
     <g id="dScarf">
-      <path d="M300 588Q400 646 500 588L494 624Q400 680 306 624Z" fill="${RED}"/>
-      <path d="M344 636L400 740L456 636Q400 662 344 636Z" fill="${RED}"/>
-      <path d="M352 650L400 738M400 652V720" fill="none" stroke="#b8281e" stroke-width="3" stroke-linecap="round" opacity=".6"/>
-      <g id="dKnot"><path d="M490 600L580 578L560 618Z" fill="${RED}"/><path d="M490 614L572 646L536 664Z" fill="${RED}"/><circle cx="492" cy="608" r="14" fill="${RED}"/></g>
+      <path d="M300 588Q400 646 500 588L494 624Q400 680 306 624Z" fill="#ec4b92"/>
+      <path d="M344 636L400 740L456 636Q400 662 344 636Z" fill="#ec4b92"/>
+      <path d="M352 650L400 738M400 652V720" fill="none" stroke="#c9306f" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+      <g id="dKnot"><path d="M490 600L580 578L560 618Z" fill="#ec4b92"/><path d="M490 614L572 646L536 664Z" fill="#ec4b92"/><circle cx="492" cy="608" r="14" fill="#ec4b92"/></g>
     </g>
   </g>
 </svg>`;
