@@ -49,7 +49,7 @@ export const baht = n => '฿' + n.toLocaleString('th-TH');
 export const SHIP_FREE = 990, SHIP = 50;
 
 // Ingredient stickers: flat shapes, thick black outline
-const S = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${inner}</g></svg>`;
+const S = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${inner}</g></svg>`;
 export const BITS = {
   drum: S('<path d="M30 70c-12-12-6-36 12-46s38-4 42 10-8 30-24 36c-8 3-12 6-16 10" fill="#E8A057"/><path d="M44 80l-14 12m4-26l-14 10" fill="none"/><circle cx="22" cy="84" r="7" fill="#fff"/><circle cx="16" cy="76" r="7" fill="#fff"/><path d="M48 34c8-4 18-2 22 4" fill="none" stroke="#fff" stroke-width="4"/>'),
   fish: S('<path d="M10 50c14-20 44-26 64-10l16-12v44l-16-12C54 76 24 70 10 50z" fill="#FF8E7A"/><circle cx="30" cy="46" r="5" fill="#000" stroke="none"/><path d="M46 38c6 6 6 18 0 24m12-22c4 5 4 15 0 20" fill="none"/>'),

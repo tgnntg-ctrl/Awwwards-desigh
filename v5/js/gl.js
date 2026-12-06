@@ -53,7 +53,7 @@ function band(c, W, H, col) {
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ALLABOUTPET', W / 2, H * .144);
 }
 function face(c, x, y, r, pet, col) {
-  c.lineWidth = r * .07; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.lineCap = 'round';
+  c.lineWidth = r * .055; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.lineCap = 'round';
   const light = mix(col, '#ffffff', .55);
   if (pet === 'cat') {
     c.fillStyle = light;
@@ -84,7 +84,7 @@ export function drawFront(p, W) {
   let s2 = fit(c, l2, '400 $px Anton', W * .125, W * .86); y2 += s2 * 1.0; c.fillText(l2, W / 2, y2);
   c.font = `800 ${W * .052}px Kanit`; c.fillText(p.th, W / 2, y2 + W * .085);
   const cy = H * .7, r = W * .2;
-  c.fillStyle = '#fff'; c.lineWidth = W * .012; c.strokeStyle = '#000'; c.beginPath(); c.arc(W / 2, cy, r, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.lineWidth = W * .008; c.strokeStyle = '#000'; c.beginPath(); c.arc(W / 2, cy, r, 0, 7); c.fill(); c.stroke();
   face(c, W / 2, cy + r * .05, r * .82, p.pet, p.color);
   p.bits.slice(0, 3).forEach((k, i) => { const z = W * [.18, .16, .14][i], pos = [[.17, .62], [.83, .64], [.82, .8]][i]; c.drawImage(imgs[k], W * pos[0] - z / 2, H * pos[1] - z / 2, z, z); });
   // bottom pill
@@ -100,7 +100,7 @@ export function drawBack(p, W) {
   const c = cv.getContext('2d'); c.fillStyle = p.color; c.fillRect(0, 0, W, H);
   seals(c, W, H, p.color); band(c, W, H, p.color);
   const x0 = W * .08, w = W * .84; let y = H * .225;
-  c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = W * .008; c.fillRect(x0, y, w, H * .36); c.strokeRect(x0, y, w, H * .36);
+  c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = W * .006; c.fillRect(x0, y, w, H * .36); c.strokeRect(x0, y, w, H * .36);
   c.fillStyle = '#000'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   c.font = `400 ${W * .07}px Anton`; c.fillText('NUTRITION', x0 + W * .04, y + W * .09);
   c.font = `600 ${W * .032}px Anuphan`; c.fillText('คุณค่าทางโภชนาการ (ต่อ 100 ก.)', x0 + W * .04, y + W * .135);

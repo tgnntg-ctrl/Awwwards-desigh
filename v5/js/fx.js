@@ -113,7 +113,7 @@ export function ringBadge(txt, id) {
   <g class="spin"><text font-family="Anton" font-size="23" letter-spacing="1"><textPath href="#${id}" textLength="462" lengthAdjust="spacing">${txt}</textPath></text></g>
   <g fill="#000"><ellipse cx="100" cy="114" rx="17" ry="14"/><circle cx="76" cy="94" r="8"/><circle cx="90" cy="78" r="8"/><circle cx="110" cy="78" r="8"/><circle cx="124" cy="94" r="8"/></g></svg>`;
 }
-export const eyesSVG = () => `<svg viewBox="0 0 90 60"><g stroke="#000" stroke-width="5"><ellipse cx="30" cy="30" rx="17" ry="26" fill="#fff"/><ellipse cx="66" cy="30" rx="17" ry="26" fill="#fff"/></g><ellipse cx="35" cy="38" rx="8" ry="11"/><ellipse cx="71" cy="38" rx="8" ry="11"/><path d="M4 18l-4-6M4 34H-3" stroke="#000" stroke-width="4" stroke-linecap="round"/></svg>`;
+export const eyesSVG = () => `<svg viewBox="0 0 90 60"><g stroke="#000" stroke-width="4"><ellipse cx="30" cy="30" rx="17" ry="26" fill="#fff"/><ellipse cx="66" cy="30" rx="17" ry="26" fill="#fff"/></g><ellipse cx="35" cy="38" rx="8" ry="11"/><ellipse cx="71" cy="38" rx="8" ry="11"/><path d="M4 18l-4-6M4 34H-3" stroke="#000" stroke-width="4" stroke-linecap="round"/></svg>`;
 export const smileySVG = () => `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#FFC23D" stroke="#000" stroke-width="6"/><circle cx="42" cy="50" r="7"/><circle cx="78" cy="50" r="7"/><path d="M34 72c10 16 42 16 52 0" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg>`;
 export const ICONS = {
   spark: '<path d="M20 0C22 14 26 18 40 20C26 22 22 26 20 40C18 26 14 22 0 20C14 18 18 14 20 0Z"/>',

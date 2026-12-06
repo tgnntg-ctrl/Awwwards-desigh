@@ -48,7 +48,8 @@ export function mountProduct(app, id) {
   </section></div>
   <section class="related"><div class="sechead"><h2 style="font-size:clamp(48px,7vw,110px)">YOU MAY<br>ALSO LIKE</h2><p>สูตรอื่นสำหรับ${PET[p.pet]} สลับให้น้องไม่เบื่อ</p></div><div class="pgrid">${rel.map(card).join('')}</div></section>`;
   const $ = s => app.querySelector(s);
-  const fitV = () => { const vh = $('.vhead'); if (PHONE()) return vh.style.fontSize = ''; const c = document.createElement('canvas').getContext('2d'); c.font = '400 100px Anton';
+  const fitV = () => { const vh = $('.vhead'); const c = document.createElement('canvas').getContext('2d'); c.font = '400 100px Anton';
+    if (PHONE()) { const w = c.measureText(vh.textContent.replace(/\s+/g, ' ') + '  ').width; vh.style.fontSize = Math.min(46, (innerWidth - 28) * 100 / w) + 'px'; return; }
     const w = Math.max(...[...vh.children].map(s => c.measureText(s.textContent).width)); vh.style.fontSize = Math.min(118 * Math.min(innerWidth / 1440, innerHeight / 900), innerHeight * .64 * 100 / w) + 'px'; };
   fitV(); addEventListener('resize', fitV);
   let size = 0, qty = 1;
