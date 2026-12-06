@@ -13,6 +13,7 @@ import { searchBody, searchProducts, comparePage, about, privacy, terms } from "
 import { initProfile } from "./profile.js";
 import { floodify, floodAnim, floodIn, pageColor, wipeIn, wipeOut } from "./flood.js";
 import { initHomeF, homeInF } from "./formal.js";
+import { initArc, initPack3D } from "./arc3d.js";
 
 gsap.registerPlugin(ScrollTrigger);
 const $ = (s, r = document) => r.querySelector(s);
@@ -405,6 +406,11 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") closeHelp(); });
 /* =================== HOME =================== */
 function initHome() {
   disposers.push(initHomeF(app, { gsap, ScrollTrigger, reduce }));
+  // 3D product wheel under the dog: packs sweep in when it scrolls into view, then travel down to their cards
+  const ac = initArc(app, { gsap, ScrollTrigger, lenis, addToCart, toFree: (ids) => totals([...state.items, ...ids.map((id) => ({ id, s: 0, f: 0, q: 1 }))], state.code).toFree });
+  disposers.push(() => ac.dispose());
+  const wh = $(".wf-hero", app);
+  if (wh) ScrollTrigger.create({ trigger: wh, start: "top 70%", once: true, onEnter: () => ac.enter(0) });
 
   const fm = $("[data-faq-more]");
   fm?.addEventListener("click", () => {
@@ -495,11 +501,17 @@ function initProduct(p) {
   }
   const main = $("#psArt", app), slides = $$(".ps-view", main), tabs = $$(".ps-views button", main);
   let v = 0;
-  const go = (n) => { const N = slides.length; v = (n + N) % N; slides.forEach((s, i) => { s.classList.toggle("on", i === v); s.setAttribute("aria-hidden", i !== v); }); tabs.forEach((t, i) => { t.classList.toggle("on", i === v); t.setAttribute("aria-selected", i === v); }); };
+  let go = (n) => { const N = slides.length; v = (n + N) % N; slides.forEach((s, i) => { s.classList.toggle("on", i === v); s.setAttribute("aria-hidden", i !== v); }); tabs.forEach((t, i) => { t.classList.toggle("on", i === v); t.setAttribute("aria-selected", i === v); }); };
   tabs.forEach((t, i) => t.addEventListener("click", () => go(i)));
+  // a real 3D pack in the stage: front / back tabs flip it, drag to turn it
+  const stage = $(".ps-stage", main), pk = initPack3D(stage, p, { gsap });
+  disposers.push(() => pk.dispose());
+  const baseGo = go;
+  go = (n) => { baseGo(n); main.classList.toggle("life-on", slides.length > 2 && v === slides.length - 1); if (v < 2 && slides.length > 2) pk.flip(v); };
+  stage?.addEventListener("pk3dside", (e) => { if (v !== e.detail) baseGo(e.detail); });
   let sx = null;
   main.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
-  main.addEventListener("touchend", (e) => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) go(v + (dx < 0 ? 1 : -1)); sx = null; });
+  main.addEventListener("touchend", (e) => { if (sx === null || (stage && stage.classList.contains("has3d"))) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) go(v + (dx < 0 ? 1 : -1)); sx = null; });
 
   const shown = { v: priceOf(p) };
   const upd = () => {
@@ -527,7 +539,7 @@ function initProduct(p) {
   $("#qMinus").addEventListener("click", () => { sel.q = Math.max(1, sel.q - 1); upd(); });
   $("#qPlus").addEventListener("click", () => { sel.q = Math.min(30, sel.q + 1); upd(); });
   const art = () => $(".ps-view.on", main);
-  $("#addCart").addEventListener("click", () => addToCart(p.id, sel.s, sel.f, sel.q, art()));
+  $("#addCart").addEventListener("click", () => { if (p.stock !== 0) pk.burst(); addToCart(p.id, sel.s, sel.f, sel.q, art()); });
   $("#mbarAdd").addEventListener("click", () => addToCart(p.id, sel.s, sel.f, sel.q, art()));
   $("#buyNow").addEventListener("click", () => { addToCart(p.id, sel.s, sel.f, sel.q); openCart(true); });
   $("#psAdd")?.addEventListener("click", () => addToCart(p.id, sel.s, sel.f, sel.q, $(".ps-buy__art", app)));

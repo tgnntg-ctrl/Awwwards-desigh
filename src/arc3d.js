@@ -310,20 +310,20 @@ function backCanvas(p, front, R) {
   const f = Math.min(Wd / 11, Hd / 15);
   x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillStyle = INK;
   let y = Y + f * 1.1;
-  x.font = `800 ${f * 0.9}px "Bricolage Grotesque", sans-serif`; x.fillText("AllAboutPet", X + Wd / 2, y);
+  x.font = `400 ${f * 0.9}px Anton, sans-serif`; x.fillText("AllAboutPet", X + Wd / 2, y);
   y += f * 0.85;
-  x.font = `500 ${f * 0.55}px Mitr, sans-serif`; x.fillText(`${p.name} · ${p.sizes[0].s}`, X + Wd / 2, y);
+  x.font = `500 ${f * 0.55}px "Noto Sans Thai Variable", sans-serif`; x.fillText(`${p.name} · ${p.sizes[0].s}`, X + Wd / 2, y);
   y += f * 0.55;
   const rows = p.nutrition ? p.nutrition.map(([k, v]) => [k, (k === "ไขมัน" || k === "ไฟเบอร์" || k === "ความชื้น" ? "≤ " : "≥ ") + v + "%"]) : (p.highlights || []).slice(0, 4).map((h) => [h, ""]);
   const rowH = f * 0.78, ph = f * 1.55 + rows.length * rowH + f * 0.35;
   if (y + ph < Y + Hd) {
     x.fillStyle = "rgba(255,255,255,.93)"; rr(x, X, y, Wd, ph, f * 0.35); x.fill();
     x.fillStyle = INK; x.textAlign = "left";
-    x.font = `600 ${f * 0.62}px Mitr, sans-serif`; x.fillText(p.nutrition ? "ข้อมูลโภชนาการ" : "จุดเด่น", X + f * 0.45, y + f * 0.85);
+    x.font = `600 ${f * 0.62}px "Noto Sans Thai Variable", sans-serif`; x.fillText(p.nutrition ? "ข้อมูลโภชนาการ" : "จุดเด่น", X + f * 0.45, y + f * 0.85);
     x.fillRect(X + f * 0.45, y + f * 1.12, Wd - f * 0.9, Math.max(1, f * 0.05));
     rows.forEach(([k, v], i) => {
       const yy = y + f * 1.55 + i * rowH + rowH * 0.62;
-      x.font = `${i < 2 && p.nutrition ? 500 : 400} ${f * (p.nutrition ? 0.5 : 0.42)}px Mitr, sans-serif`;
+      x.font = `${i < 2 && p.nutrition ? 500 : 400} ${f * (p.nutrition ? 0.5 : 0.42)}px "Noto Sans Thai Variable", sans-serif`;
       x.textAlign = "left"; x.fillText(p.nutrition ? k : "✓ " + k, X + f * 0.45, yy, Wd - f * 0.9);
       if (v) { x.textAlign = "right"; x.fillText(v, X + Wd - f * 0.45, yy); }
       x.globalAlpha = 0.25; x.fillRect(X + f * 0.45, yy + rowH * 0.3, Wd - f * 0.9, Math.max(1, f * 0.03)); x.globalAlpha = 1;
@@ -333,8 +333,8 @@ function backCanvas(p, front, R) {
   x.textAlign = "center"; x.fillStyle = INK;
   const ing = (p.ingredients || []).join(", ");
   if (ing && y + f * 1.6 < Y + Hd) {
-    x.font = `600 ${f * 0.5}px Mitr, sans-serif`; x.fillText("ส่วนผสม", X + Wd / 2, y); y += f * 0.62;
-    x.font = `400 ${f * 0.4}px Mitr, sans-serif`;
+    x.font = `600 ${f * 0.5}px "Noto Sans Thai Variable", sans-serif`; x.fillText("ส่วนผสม", X + Wd / 2, y); y += f * 0.62;
+    x.font = `400 ${f * 0.4}px "Noto Sans Thai Variable", sans-serif`;
     for (const ln of wrapText(x, ing, Wd * 0.94)) { if (y + f * 1.5 > Y + Hd) break; x.fillText(ln, X + Wd / 2, y); y += f * 0.52; }
     y += f * 0.2;
   }
@@ -381,7 +381,7 @@ export function initArc(app, { gsap, ScrollTrigger, lenis, addToCart, toFree }) 
 
   /* ---------- title ---------- */
   const measure = document.createElement("canvas").getContext("2d");
-  const wordW = (t) => { measure.font = `800 100px "Bricolage Grotesque", sans-serif`; return measure.measureText(t.toUpperCase()).width; };
+  const wordW = (t) => { measure.font = `400 100px Anton, sans-serif`; return measure.measureText(t.toUpperCase()).width; };
   function titleSize(name) {
     if (phone()) return Math.min(clamp(innerWidth * 0.125, 40, 64), ((innerWidth - 36) * 100) / wordW(name));
     return Math.min(96 * U, (760 * U * 100) / wordW(name));
@@ -807,7 +807,7 @@ export function initArc(app, { gsap, ScrollTrigger, lenis, addToCart, toFree }) 
   cleanup.push(() => gsap.ticker.remove(frame));
 
   /* ---------- assets ---------- */
-  const fontsReady = document.fonts ? Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'), document.fonts.load("500 20px Mitr"), document.fonts.load("600 20px Mitr"), document.fonts.load("400 20px Mitr")]).catch(() => {}) : Promise.resolve();
+  const fontsReady = document.fonts ? Promise.all([document.fonts.load("400 40px Anton"), document.fonts.load('500 20px "Noto Sans Thai Variable"'), document.fonts.load('600 20px "Noto Sans Thai Variable"')]).catch(() => {}) : Promise.resolve();
   if (gl) {
     fontsReady.then(() => Promise.all(PRODS.map(buildAsset))).then((list) => {
       if (dead) return;
@@ -841,6 +841,98 @@ export function initArc(app, { gsap, ScrollTrigger, lenis, addToCart, toFree }) 
     dispose() {
       dead = true; cleanup.forEach((f) => f()); if (S.wheelTl) S.wheelTl.kill(); document.body.classList.remove("dragging");
       if (gl) { gl.canvas.remove(); gl.packs.forEach((p) => { p.g.visible = false; p.sh.visible = false; }); }
+    },
+  };
+}
+
+/* ---------------- product page: one pack you can turn by hand ----------------
+   Drag to spin it, the "front / back" tabs flip it 180°, and adding to the cart bursts its ingredients out. */
+export function initPack3D(host, p, { gsap } = {}) {
+  const none = { flip() {}, burst() {}, dispose() {} };
+  if (!host || p.img) return none;
+  let renderer;
+  const canvas = document.createElement("canvas"); canvas.className = "pk3d";
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { return none; }
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(-0.6, 0.9, 1.4); scene.add(key);
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100); camera.position.set(0, 0, 7.4);
+  const opt = { transparent: true, alphaTest: 0.5, roughness: 0.45, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.32, envMapIntensity: 0.42 };
+  const front = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial(opt));
+  const back = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial(opt));
+  const g = new THREE.Group(); g.add(front, back); g.rotation.order = "ZYX"; g.visible = false; scene.add(g);
+  host.appendChild(canvas);
+  const S = { ry: -18, to: -18, vel: 0, drag: null, side: 0, t0: performance.now(), on: true, dead: false };
+  const fit = () => { const r = host.getBoundingClientRect(); if (!r.width) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); };
+  fit();
+  const ro = new ResizeObserver(fit); ro.observe(host);
+  const io = new IntersectionObserver(([e]) => { S.on = e.isIntersecting; }); io.observe(host);
+  buildAsset(p).then((a) => {
+    if (S.dead) return;
+    front.geometry = a.geoF; back.geometry = a.geoB;
+    front.material.map = a.front; back.material.map = a.back;
+    front.material.needsUpdate = back.material.needsUpdate = true;
+    const s = 2.3 / a.BH * Math.min(1, a.BH / 1.25); g.scale.set(s, s, s);
+    g.visible = true; host.classList.add("has3d");
+    if (!reduce && gsap) gsap.from(S, { ry: -200, duration: 1.4, ease: "power3.out" });
+  }).catch(() => {});
+  // drag to turn
+  const down = (e) => { if (e.button) return; S.drag = { x: e.clientX, ry: S.ry, t: performance.now(), lx: e.clientX }; host.setPointerCapture?.(e.pointerId); host.classList.add("grab"); };
+  const move = (e) => {
+    if (!S.drag) return;
+    const dx = e.clientX - S.drag.x, now = performance.now();
+    S.ry = S.drag.ry + dx * 0.6; S.to = S.ry;
+    S.vel = ((e.clientX - S.drag.lx) * 0.6) / Math.max(1, now - S.drag.t) * 16; S.drag.t = now; S.drag.lx = e.clientX;
+  };
+  const up = () => {
+    if (!S.drag) return; S.drag = null; host.classList.remove("grab");
+    // settle on whichever face is nearer after the flick
+    const proj = S.ry + S.vel * 14; S.to = Math.round(proj / 180) * 180;
+    S.side = ((Math.round(proj / 180) % 2) + 2) % 2; S.vel = 0;
+    host.dispatchEvent(new CustomEvent("pk3dside", { detail: S.side }));
+  };
+  host.addEventListener("pointerdown", down); host.addEventListener("pointermove", move);
+  host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up);
+  const frame = (t) => {
+    if (S.dead) return;
+    requestAnimationFrame(frame);
+    if (!S.on || !g.visible) return;
+    if (!S.drag) S.ry += (S.to - S.ry) * (reduce ? 1 : 0.09);
+    const idle = reduce ? 0 : Math.sin((t - S.t0) / 1300);
+    g.rotation.set(idle * 0.04, (S.ry + (S.drag ? 0 : idle * 6)) * Math.PI / 180, (-6 + idle * 1.2) * Math.PI / 180);
+    g.position.y = reduce ? 0 : Math.sin((t - S.t0) / 1700) * 0.06;
+    renderer.render(scene, camera);
+  };
+  requestAnimationFrame(frame);
+  return {
+    flip(side) {
+      if (side === S.side) { S.to += 360; return; }
+      S.side = side; S.to = Math.round(S.to / 180) * 180 + 180;
+    },
+    // ingredients fly out of the pack (the "storm"), once per add
+    burst() {
+      if (reduce || !gsap) return;
+      const ks = ingsFor(p), r = host.getBoundingClientRect();
+      for (let i = 0; i < 14; i++) {
+        const el = document.createElement("i"); el.className = "pk3d-bit"; el.innerHTML = ingSvg(ks[i % ks.length]);
+        host.appendChild(el);
+        const a = (i / 14) * Math.PI * 2 + Math.random() * 0.4, d = (0.42 + Math.random() * 0.3) * Math.max(r.width, r.height);
+        gsap.fromTo(el, { x: 0, y: 0, scale: 0.2, rotation: 0, opacity: 1 },
+          { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.8, scale: 0.7 + Math.random() * 0.6, rotation: (Math.random() - 0.5) * 540, duration: 1 + Math.random() * 0.5, ease: "power3.out", onComplete: () => el.remove() });
+        gsap.to(el, { opacity: 0, duration: 0.4, delay: 0.8 + Math.random() * 0.4 });
+      }
+      S.to += 360;
+    },
+    dispose() {
+      S.dead = true; ro.disconnect(); io.disconnect();
+      host.removeEventListener("pointerdown", down); host.removeEventListener("pointermove", move);
+      host.removeEventListener("pointerup", up); host.removeEventListener("pointercancel", up);
+      renderer.dispose(); renderer.forceContextLoss?.(); canvas.remove();
     },
   };
 }

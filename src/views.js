@@ -3,6 +3,7 @@ import { inWish, inCompare, recent, myReviews, hasBought, notifyFor } from "./st
 import { stockBadge, stockNote, reviewsBlock, cmpBtn, recentRow, sampleReviews, ratingOf, stars } from "./extras.js";
 import { story } from "./story.js";
 import { homeF } from "./formal.js";
+import { arcHome } from "./arc3d.js";
 import { productArt, dog, cat, INGS, bowl, kibble, paw, squiggle, sticker, tape, star, kib } from "./toon.js";
 
 const catTh = (c) => (CATS.find((x) => x.id === c) || {}).th || "";
@@ -53,7 +54,7 @@ const FLASH = PRODUCTS.filter((p) => p.flash);
 
 /* ======================= HOME ======================= */
 export const home = () => `
-${homeF(card)}
+${homeF(card, arcHome())}
 
 <section class="branches" id="branches">
   <div class="head head--row"><div><p class="kick">มาหาเราได้</p><h2 class="h2">สาขา<span class="hl hl--y">ใกล้คุณ</span></h2></div><p class="note">ข้อมูลสาขาเป็นตัวอย่าง รอใส่ที่อยู่จริงของร้าน</p></div>
@@ -216,11 +217,25 @@ const BALLS = [
   ["rose-dog", 10], ["butter-cat", 9.5], ["mark", 7.5, "SALE", "#ffe28a"], ["honey-bites", 8.5], ["petal-pate", 8.5], ["paw", 6.5, "", "#a9e5cb"],
   ["cloud-bone", 9], ["mark", 6.5, "♥", "#b4d9ff"], ["dream-ball", 8], ["mark", 7, "-25%", "#fff6e9"], ["kitty-box", 9], ["mark", 6.5, "ส่งฟรี", "#d7c6ff"],
 ];
+const TICK = ["อาหารดี", "ขนมอร่อย", "ของเล่นสนุก", "อาบน้ำหอม", "ส่งไวทั่วไทย", "คัดทุกชิ้นเหมือนเลือกให้น้องที่บ้าน"];
+const tickRow = (dir) => `<div class="tape__run${dir ? " tape__run--rev" : ""}">${[0, 1].map(() => `<span>${TICK.map((w) => `${w}<i>✦</i>`).join("")}</span>`).join("")}</div>`;
+const STICKERS = [["rose-dog", "dog", "น้องหมา", -8], ["petal-pate", "cat", "น้องแมว", 6], ["dream-ball", "toy", "ของเล่น", -4], ["silk-coat", "care", "อาบน้ำ", 9]];
+const SOCIAL = [
+  ["LINE", '<path d="M12 4C7 4 3 7.2 3 11.2c0 3.6 3.2 6.6 7.5 7.1l-.4 2.3c-.1.5.4.8.8.6l3.4-2.4c4.4-.6 7.7-3.6 7.7-7.6C22 7.2 17 4 12 4z" />'],
+  ["Instagram", '<rect x="4" y="4" width="16" height="16" rx="5" /><circle cx="12" cy="12" r="3.6" /><circle cx="17" cy="7" r="1" fill="currentColor" />'],
+  ["Facebook", '<path d="M14 8h3V4.5h-3c-2.5 0-4 1.6-4 4V11H7.5v3.4H10V20h3.5v-5.6H16l.6-3.4h-3.1V8.9c0-.6.3-.9.5-.9z" />'],
+  ["TikTok", '<path d="M14 4v10.5a3 3 0 1 1-3-3M14 4c.4 2.4 2 4 4.5 4.3" />'],
+];
 export const footer = () => `
-<footer class="foot" id="foot">
-  <nav class="foot__nav" aria-label="ลิงก์ท้ายเว็บ"><ul>
-    ${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["สาขา", "#branches"], ["เกี่ยวกับเรา", "#about"], ["บัญชีของฉัน", "#account"]].map(([t, h], i) => `<li style="--r:${[-7, 4, -3, 6, -4][i]}deg;--y:${[0.25, -0.15, 0.4, -0.1, 0.2][i]}em;--x:${[0, -0.1, 0.05, -0.05, 0.1][i]}em"><a class="foot__link" href="${h}"><span class="foot__label">${rollChars(t)}</span></a></li>`).join("")}
-  </ul></nav>
+<section class="stick" aria-label="ปิดท้าย">
+  <div class="stick__tapes" aria-hidden="true"><div class="tape tape--y">${tickRow(0)}</div><div class="tape tape--p">${tickRow(1)}</div></div>
+  <h2 class="stick__h"><span>ติดใจ</span><span>ตั้งแต่คำแรก!</span></h2>
+  <p class="stick__p">ทุกถุง ทุกกล่อง เราอ่านฉลากและลองเองก่อนขึ้นชั้น อยากรู้อะไรทักมาถามได้เลย</p>
+  <a class="btn btn--pink" href="#shop"><span>ไปเลือกของให้น้อง</span></a>
+  <ul class="stick__row">${STICKERS.map(([id, c, th, r], i) => { const p = byId(id); return p ? `<li style="--r:${r}deg;--i:${i};--bc:${p.c}"><a class="stk2" href="#shop-${c}"><span class="stk2__art">${productArt(p)}</span><b>${th}</b></a></li>` : ""; }).join("")}</ul>
+</section>
+<footer class="foot foot--st" id="foot">
+  <nav class="foot__mini" aria-label="ลิงก์ท้ายเว็บ">${[["ร้านค้า", "#shop"], ["โปรโมชัน", "#promo"], ["สาขา", "#branches"], ["เกี่ยวกับเรา", "#about"], ["บัญชีของฉัน", "#account"]].map(([t, h]) => `<a href="${h}">${t}</a>`).join("")}</nav>
   <div class="foot__bottom" id="footBottom">
     <div class="foot__mark">${paw()}</div>
     <h2 class="foot__head" aria-label="All About Pet">${arcLine("ALL ABOUT")}${arcLine("PET!")}</h2>
@@ -230,6 +245,7 @@ export const footer = () => `
       return `<span class="ball ball--mark" style="--d:${d};--bc:${c}" aria-hidden="true">${id === "paw" ? paw() : `<b>${t}</b>`}</span>`;
     }).join("")}</div>
   </div>
+  <div class="foot__soc">${SOCIAL.map(([n, d]) => `<a href="#about" aria-label="${n} @allaboutpet (ตัวอย่าง)" title="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg></a>`).join("")}</div>
   <div class="foot__bar">
     <p>© 2026 AllAboutPet</p>
     <nav aria-label="นโยบาย"><a href="#privacy">ความเป็นส่วนตัว</a><a href="#terms">ข้อกำหนด</a><button type="button" data-cookie-open>ตั้งค่าคุกกี้</button><a href="#compare">เปรียบเทียบสินค้า</a></nav>

@@ -112,7 +112,6 @@ export function catSvg() {
 }
 
 /* ---------------- markup ---------------- */
-const PICKS = ["rose-dog", "butter-cat", "honey-bites", "petal-pate"].map(byId).filter(Boolean);
 const ROWS = ["dog", "cat", "treat", "toy", "care", "set"].map((id) => CATS.find((c) => c.id === id)).filter(Boolean);
 const firstOf = (id) => PRODUCTS.find((p) => (id === "set" ? p.bundle : p.cat === id));
 const words = (t) => t.split(" ").map((w) => `<span class="fx-w">${w}</span>`).join(" ");
@@ -125,16 +124,13 @@ export const heroF = () => `
   <p class="fx-hint" aria-hidden="true">แตะน้องได้นะ</p>
 </section>`;
 
-export const homeF = (card) => `
+export const homeF = (card, arc = "") => `
 ${heroF()}
 <section class="fx-intro">
   <p class="fx-say">${words("เราคัดอาหาร ขนม และของใช้ทุกชิ้น เหมือนเลือกให้น้องที่บ้าน อ่านฉลากให้แล้ว แพ็กไว ส่งถึงหน้าบ้าน")}</p>
   <div class="fx-cta"><a class="btn btn--pink" href="#shop"><span>เลือกซื้อสินค้า</span></a><a class="btn btn--line" href="#promo"><span>โปรโมชันเดือนนี้</span></a></div>
 </section>
-<section class="fx-best">
-  <div class="fx-head"><p class="fx-k">แนะนำ</p><h2 class="fx-h">ของที่น้องๆ ชอบ</h2><a class="fx-more" href="#shop">ดูสินค้าทั้งหมด →</a></div>
-  <div class="grid grid--4">${PICKS.map(card).join("")}</div>
-</section>
+${arc}
 <section class="fx-cats" id="fxCats">
   <div class="fx-head"><p class="fx-k">หมวดสินค้า</p><h2 class="fx-h">เลือกตามหมวด</h2></div>
   <ul class="fx-rows">${ROWS.map((c, i) => { const p = firstOf(c.id); return `<li><a href="#shop-${c.id}" data-i="${i}"><em>${String(i + 1).padStart(2, "0")}</em><span>${c.th}</span><i aria-hidden="true">→</i></a></li>`; }).join("")}</ul>
