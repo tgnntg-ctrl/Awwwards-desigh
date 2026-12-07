@@ -111,7 +111,9 @@ a:hover>.rl,a:focus-visible>.rl,button:hover>.rl,button:focus-visible>.rl{text-s
 .intro__word span{display:inline-block;overflow:hidden;padding-top:.04em}
 .intro__skip{position:absolute;top:52px;right:16px;z-index:2;min-height:44px;padding:0 16px;border:var(--line);background:#fff;font-weight:700}
 #wipe{position:fixed;inset:0;z-index:99;pointer-events:none;overflow:hidden}
-#wipe i{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(0)}
+#wipe .wp{position:absolute;inset:-2px 0;transform:translateY(100%);will-change:transform;display:grid;place-items:center;border-top:3px solid #000}
+#wipe .wp--k{background:#000}
+#wipe .wp img{width:clamp(72px,14vmin,120px);height:auto;border-radius:50%;filter:drop-shadow(5px 5px 0 rgba(0,0,0,.35))}
 
 /* ---------- hero (home) ---------- */
 .hero{position:relative;height:100svh;min-height:560px;background:var(--stage);overflow:hidden;touch-action:pan-y;cursor:grab;transition:background-color 0s}

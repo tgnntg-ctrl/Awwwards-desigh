@@ -172,14 +172,21 @@ function colorOf(r) { return r.v === 'admin' ? '#FFC23D' : r.v === 'cart' || r.v
 export const decoded = (root, n = 14, ms = 400) => { const imgs = [...root.querySelectorAll('img')].slice(0, n).map(i => i.decode ? i.decode().catch(() => {}) : 0);
   return Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, ms))]); };
 export const settle = () => decoded($('#app')).then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
+/* page change: two solid panels (black, then the new page's colour with the logo) rise from the bottom and cover the screen,
+   the new page mounts and paints underneath, then the panels carry on upward and the new page settles up into place.
+   Everything that moves is transform-only, so the compositor runs it even while the main thread is busy mounting. */
 async function wipe(color, mid) {
   if (RM || first) return mid();
-  const w = $('#wipe'); w.innerHTML = ''; const R = Math.hypot(innerWidth, innerHeight);
-  const pts = [[.5, 1.05, 1.1], [.12, .9, .6], [.88, .95, .6], [.3, .6, .55], [.72, .58, .6], [.5, .3, .9], [.15, .15, .6], [.85, .12, .65]];
-  const els = pts.map(([x, y, s], i) => { const e = document.createElement('i'); e.style.cssText = `left:${x * 100}%;top:${y * 100}%;width:${R * s}px;height:${R * s}px;background:${i % 3 === 2 ? '#000' : color}`; w.appendChild(e); return e; });
-  await Promise.all(els.map((e, i) => e.animate([{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 520, delay: i * 40, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' }).finished));
-  await mid(); await settle(); // let the new page lay out and paint while it is still covered
-  await w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }).finished; w.innerHTML = ''; w.getAnimations().forEach(a => a.cancel());
+  const w = $('#wipe'); w.innerHTML = `<i class="wp wp--k"></i><i class="wp" style="background:${color}"><img src="img/mark.svg" alt=""></i>`;
+  const [k, c] = w.children, IN = 'cubic-bezier(.7,0,.25,1)', OUT = 'cubic-bezier(.65,0,.3,1)';
+  k.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, easing: IN, fill: 'forwards' });
+  await c.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, delay: 70, easing: IN, fill: 'forwards' }).finished;
+  await mid(); await settle(); // the new page lays out, decodes its first images and paints while covered
+  const app = $('#app');
+  app.animate([{ transform: 'translateY(60px)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  k.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' });
+  await c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' }).finished;
+  w.innerHTML = '';
 }
 async function go() {
   const r = routeOf(location.hash);

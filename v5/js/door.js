@@ -7,9 +7,8 @@
       Every pack you add flies into it and drops in; the newest packs peek over the rim. Tap it to see your boxes. */
 import { PRODUCTS, baht } from './data.js';
 import { thumb } from './gl.js';
-import { RM, bezier, settle, decoded, cartItems, cartCount, subtotal, onCart } from './main.js';
+import { RM, settle, decoded, cartItems, cartCount, subtotal, onCart } from './main.js';
 
-const E = { press: bezier(.45, 0, .55, 1), open: bezier(.22, .8, .25, 1), back: bezier(.3, 0, .3, 1), walk: bezier(.65, 0, .3, 1), fade: bezier(.2, .7, .2, 1) };
 let tap = [innerWidth / 2, innerHeight * .9];
 addEventListener('pointerdown', e => { tap = [e.clientX, e.clientY]; }, { capture: true, passive: true });
 
@@ -34,7 +33,7 @@ function shelves(n) {
 
 export async function shopDoors(color, mid) {
   if (RM) return mid();
-  const ov = document.createElement('div'); ov.className = 'sd'; ov.setAttribute('aria-hidden', 'true'); ov.style.setProperty('--flav', color);
+  const ov = document.createElement('div'); ov.className = 'sd'; ov.setAttribute('aria-hidden', 'true'); ov.style.setProperty('--flav', color); ov.style.opacity = 0;
   const wide = innerWidth >= 1000, dw = Math.min(innerWidth * .92, Math.min(innerHeight * .62, 720) * .98), per = Math.max(3, Math.round(dw / 100));
   const win = side => `<div class="sd__win ${side}"><div class="sd__wgl">${PRODUCTS.slice(side === 'l' ? 0 : 3, side === 'l' ? 3 : 6).map(p => `<span class="sd__ped"><img src="${thumb(p.id)}" alt=""></span>`).join('')}<b class="sd__new disp">NEW · ใหม่</b></div></div>`;
   ov.innerHTML = `<div class="sd__scene">
@@ -53,32 +52,36 @@ export async function shopDoors(color, mid) {
   document.body.appendChild(ov);
   const $ = s => ov.querySelector(s), L = $('.sd__door.l'), R = $('.sd__door.r'), shL = L.querySelector('.sd__sh'), shR = R.querySelector('.sd__sh');
   const dim = $('.sd__dim'), scene = $('.sd__scene'), sign = $('.sd__open'), bell = $('.sd__bell');
-  let skip = false; const doSkip = () => { skip = true; }; ov.addEventListener('pointerdown', doSkip); addEventListener('keydown', doSkip, { once: true });
-  const tween = (ms, f) => new Promise(res => { const t0 = performance.now(); (function k(t) { const p = skip ? 1 : Math.min(1, (t - t0) / ms); f(p); p < 1 ? requestAnimationFrame(k) : res(); })(t0); });
+  let skip = false; const anims = []; const doSkip = () => { skip = true; anims.forEach(a => { try { a.finish(); } catch {} }); }; ov.addEventListener('pointerdown', doSkip); addEventListener('keydown', doSkip, { once: true });
   const wait = ms => skip ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
   const MAX = 84;
   const set = a => { L.style.transform = `rotateY(${a}deg)`; R.style.transform = `rotateY(${-a}deg)`; const s = Math.max(0, a) / MAX * .5; shL.style.opacity = shR.style.opacity = s; sign.style.transform = `rotate(${-Math.max(0, a) * .35}deg)`; };
   set(0);
-  // 1. the shop front grows out of the tap point
-  // images decode first (no blank packs on the shelves), then the shop front fades and settles in: opacity + scale only,
-  // which the compositor runs without repainting the whole scene each frame
-  await decoded(ov, 30, 350);
+  // 1. the shop front fades in over the current page (opacity + a little scale: compositor only, no repaint per frame)
+  await decoded(ov, 30, 300);
   ov.style.transformOrigin = `${tap[0]}px ${tap[1]}px`;
-  await ov.animate([{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'none' }], { duration: skip ? 1 : 340, easing: 'cubic-bezier(.2,.7,.2,1)' }).finished;
-  // mount the shop underneath now, while the doors are still shut and nothing moves, then let it paint
-  await mid(); await settle();
-  await wait(60);
-  // 2. bell + a small pull before the push
+  await ov.animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: skip ? 1 : 320, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' }).finished;
+  ov.style.opacity = 1; ov.getAnimations().forEach(a => a.cancel());
+  // 2. the bell rings (runs on the compositor) while the shop page mounts underneath and paints, so nothing looks frozen
   if (!skip) { bell.animate([{ rotate: '0deg' }, { rotate: '24deg' }, { rotate: '-20deg' }, { rotate: '14deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], { duration: 900, easing: 'ease-out' }); $('.sd__ding').classList.add('on'); }
-  await tween(180, p => set(-1.6 * E.press(p)));
-  // 3. doors swing inward; the lights come on; the shop page mounts underneath once they are mostly open
-  await tween(640, p => { set(-1.6 + (MAX + 4 + 1.6) * E.open(p)); dim.style.opacity = .74 * (1 - E.fade(Math.min(1, p * 1.4))); });
-  await tween(200, p => set(MAX + 4 - 4 * E.back(p)));
-  // 4. walk through the doorway
+  const t1 = performance.now(); await mid(); await settle();
+  await wait(Math.max(0, 420 - (performance.now() - t1)));
+  // 3. press, swing inward, bump the stop: one keyframe animation per part, run by the compositor (smooth even on slow phones)
+  const D = 1020, run = (el, kf, o = {}) => { const a = el.animate(kf, { duration: D, fill: 'forwards', ...o }); anims.push(a); return a; };
+  const swing = sg => [{ transform: 'rotateY(0deg)', easing: 'cubic-bezier(.45,0,.55,1)' }, { transform: `rotateY(${sg * -1.6}deg)`, offset: .18, easing: 'cubic-bezier(.22,.8,.25,1)' },
+    { transform: `rotateY(${sg * (MAX + 4)}deg)`, offset: .82, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: `rotateY(${sg * MAX}deg)` }];
+  run(L, swing(1)); run(R, swing(-1));
+  [shL, shR].forEach(el => run(el, [{ opacity: 0 }, { opacity: 0, offset: .18 }, { opacity: .5, offset: .82 }, { opacity: .48 }]));
+  run(sign, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(0deg)', offset: .18 }, { transform: 'rotate(-34deg)', offset: .7 }, { transform: 'rotate(-26deg)' }]);
+  await run(dim, [{ opacity: .74 }, { opacity: .74, offset: .18 }, { opacity: 0, offset: .62 }, { opacity: 0 }]).finished;
+  // 4. walk through the doorway: the shop front grows past us and fades while the shop page comes forward to meet us
   const r = $('.sd__way').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.3, tx = innerWidth / 2 - cx, ty = innerHeight / 2 - cy;
-  scene.style.transformOrigin = `${cx}px ${cy}px`; $('.sd__skip').remove();
-  await tween(680, p => { const k = E.walk(p); scene.style.transform = `translate(${tx * k}px,${ty * k}px) scale(${1 + (S - 1) * k})`; ov.style.opacity = p < .55 ? 1 : 1 - E.fade((p - .55) / .45); });
+  const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.25, tx = innerWidth / 2 - cx, ty = innerHeight / 2 - cy;
+  scene.style.transformOrigin = `${cx}px ${cy}px`; $('.sd__skip')?.remove();
+  const W = 760;
+  run(scene, [{ transform: 'none' }, { transform: `translate(${tx}px,${ty}px) scale(${S})` }], { duration: W, easing: 'cubic-bezier(.55,0,.3,1)' });
+  document.querySelector('#app').animate([{ transform: 'scale(.9)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: W, delay: skip ? 0 : 160, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+  await run(ov, [{ opacity: 1 }, { opacity: 1, offset: .25 }, { opacity: 0 }], { duration: W, easing: 'linear' }).finished;
   removeEventListener('keydown', doSkip); ov.remove();
 }
 
