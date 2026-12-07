@@ -21,7 +21,7 @@ const statusOf = statusTh;
 const trackHTML = o => { const t = o.how === 'home' && trackOf(o); return t ? `<p class="bxp__trk"><span>${CARRIERS[t.c].th}</span><b>${t.no}</b><button type="button" data-copytrk="${t.no}">คัดลอกเลขพัสดุ</button></p>` : ''; };
 
 /* ---------- 3D box ---------- */
-const PAW = '<svg class="bx__paw" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="8" ry="7"/><circle cx="9" cy="17" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="24" cy="9" r="4"/><circle cx="31" cy="17" r="4"/></svg>';
+const PAW = '<img class="bx__paw" src="img/mark.svg" alt="">';
 const ICONS = ['<path d="M8 20V6M4 10l4-4 4 4M18 20V6M14 10l4-4 4 4"/>', '<path d="M4 13a9 9 0 0 1 18 0zM13 13v6a2 2 0 0 1-4 0M13 4v0"/>', '<path d="M8 4h10l-1 7a4 4 0 0 1-8 0zM13 15v6M9 21h8"/>'].map(p => `<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`).join('');
 const CUTTER = '<svg viewBox="0 0 120 30" aria-hidden="true"><path d="M92 9 L118 15 L92 21 Z" fill="#DDE3EA" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M96 12 L112 15 L96 18" fill="none" stroke="#9AA6B2" stroke-width="1.5"/><rect x="4" y="4" width="90" height="22" rx="6" fill="#FFC23D" stroke="#000" stroke-width="2.5"/><rect x="12" y="9" width="44" height="12" rx="3" fill="#000"/><rect x="62" y="1" width="14" height="8" rx="2" fill="#E8664A" stroke="#000" stroke-width="2"/><path d="M16 15h36" stroke="#FFC23D" stroke-width="2" stroke-dasharray="3 4"/></svg>';
 const dims = n => n <= 3 ? [220, 150, 110] : n <= 8 ? [280, 190, 130] : [340, 228, 150];
@@ -114,7 +114,7 @@ const PAINT = {
     for (let y = 0; y < H; y += 230) { const g = c.createLinearGradient(0, y, 0, y + 230); g.addColorStop(0, 'rgba(0,0,0,.65)'); g.addColorStop(6 / 230, 'rgba(0,0,0,.65)'); g.addColorStop(40 / 230, 'rgba(0,0,0,.25)'); g.addColorStop(120 / 230, 'rgba(0,0,0,.05)'); g.addColorStop(1, 'rgba(0,0,0,.05)'); c.fillStyle = g; c.fillRect(0, y, W, 230); }
     edge(c, W, H, 2); },
   deck(c, W, H) { c.fillStyle = '#6C727A'; c.fillRect(0, 0, W, H); c.fillStyle = '#9AA0A8'; for (let x = 0; x < W; x += 14) c.fillRect(x, 0, 3, H); edge(c, W, H, 2); },
-  mat(c, W, H) { c.fillStyle = '#2F6B57'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(255,255,255,.07)';
+  mat(c, W, H) { c.fillStyle = '#55695E'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(255,255,255,.07)';
     for (let x = 0; x < W; x += 24) c.fillRect(x, 0, 1, H); for (let y = 0; y < H; y += 24) c.fillRect(0, y, W, 1);
     c.fillStyle = 'rgba(255,255,255,.16)'; for (let x = 0; x < W; x += 120) c.fillRect(x, 0, 2, H); for (let y = 0; y < H; y += 120) c.fillRect(0, y, W, 2); edge(c, W, H, 3); }
 };

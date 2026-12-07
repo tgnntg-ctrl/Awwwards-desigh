@@ -150,7 +150,7 @@ export function mountPromos(app) {
     const a = easeIO(clamp((Y - .15) / .6)), s = clamp((Y - S0) / (S1 - S0)), b = easeIO(clamp((Y - S1) / .5)), m = clamp((Y - 3.65) / .8), c = easeIO(clamp((Y - 4.3) / .5)), l = clamp((Y - 4.6) / .4);
     const br = BRANDS[live], ps = promosOf(br.id);
     // background + overlays
-    pin.style.background = rgb(mixA(mixA(hex(br.color), hex('#FFF3EC'), b), hex('#1D0D08'), c));
+    pin.style.background = rgb(mixA(mixA(mixA(hex(br.color), hex('#F4ECDD'), .44), hex('#FFF3EC'), b), hex('#1D0D08'), c));
     const op = { pHero: (1 - smooth(.05, .35, Y)), pStory: smooth(.55, .8, Y) * (1 - smooth(3.1, 3.3, Y)), pLine: smooth(4.55, 4.85, Y) };
     for (const [id, o] of Object.entries(op)) { const el = $('#' + id); el.style.opacity = o; el.style.visibility = o < .01 ? 'hidden' : 'visible'; el.style.pointerEvents = o < .5 ? 'none' : ''; }
     const man = $('#pMan'), mo = smooth(3.25, 3.6, Y) * (1 - smooth(4.3, 4.55, Y));

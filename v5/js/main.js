@@ -249,7 +249,7 @@ async function leave(color, enter) {
   foam($('#foam'), color, 1600, () => { intro.remove(); unlock(); enter?.(); });
 }
 (async () => {
-  intro.style.background = colorOf(routeOf(location.hash));
+  intro.style.background = `color-mix(in oklab, ${colorOf(routeOf(location.hash))} 56%, #F4ECDD)`;
   letters(); staffEgg();
   intro.querySelector('.intro__skip').onclick = () => { leaving = false; intro.remove(); unlock(); cur?.enter?.(); };
   try { await initGL(); } catch (e) { console.error(e); }
