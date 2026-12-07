@@ -27,39 +27,22 @@ const fract = v => v - Math.floor(v), clampR = v => Math.max(0, Math.min(1, v));
 /* ---------- gooey pour: soft dots thresholded at low res + kibble pellets ---------- */
 export class Pour {
   constructor(canvas) {
-    this.cv = canvas; this.c = canvas.getContext('2d'); this.lo = document.createElement('canvas'); this.lc = this.lo.getContext('2d', { willReadFrequently: true });
-    this.dot = document.createElement('canvas'); this.dot.width = this.dot.height = 32;
-    const d = this.dot.getContext('2d'), g = d.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); d.fillStyle = g; d.fillRect(0, 0, 32, 32);
+    this.cv = canvas; this.c = canvas.getContext('2d');
     this.on = false; this.rgb = [0, 0, 0]; this.bits = ['kibble']; this.resize();
-    const N = innerWidth < 600 ? 180 : 300; this.P = Array.from({ length: N }, (_, i) => ({ dead: true, d: i / N }));
-    this.K = Array.from({ length: innerWidth < 600 ? 18 : 30 }, (_, i) => ({ dead: true, d: i / 30 }));
+    // solid pieces only (no liquid)
+    const N = innerWidth < 600 ? 28 : 44; this.K = Array.from({ length: N }, (_, i) => ({ dead: true, d: i / N }));
     this.strip = null;
   }
-  resize() { this.W = innerWidth; this.H = innerHeight; const dpr = Math.min(devicePixelRatio, 2); this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.s = 3; this.lo.width = Math.ceil(this.W / this.s); this.lo.height = Math.ceil(this.H / this.s); this.u = Math.min(this.W / 1440, this.H / 900) * (this.W < 820 ? 1.6 : 1); }
-  start() { const now = performance.now(); this.on = true; this.P.forEach(p => { p.dead = true; p.born = now + p.d * 260; }); this.K.forEach(k => { k.dead = true; k.born = now + 120 + k.d * 900; }); }
+  resize() { this.W = innerWidth; this.H = innerHeight; const dpr = Math.min(devicePixelRatio, 2); this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0); this.u = Math.min(this.W / 1440, this.H / 900) * (this.W < 820 ? 1.6 : 1); }
+  start() { const now = performance.now(); this.on = true; this.K.forEach(k => { k.dead = true; k.born = now + 60 + k.d * 700; }); }
   rip(x, y, w, color, rz) { this.strip = { x, y, w, h: w * .13, color, vx: 4, vy: -9, a: rz * Math.PI / 180, va: .09, life: 1 }; }
   spawn(o, p) { const sp = (1.6 + Math.random() * 2.4) * this.u * 2.2, ang = o.ang + (Math.random() - .5) * .5;
     Object.assign(p, { dead: false, x: o.x + (Math.random() - .5) * 10 * this.u, y: o.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: (10 + Math.random() * 12) * this.u }); }
   frame(o, dt, now) {
-    const k = Math.min(3, dt / 16.67), g = .32 * this.u * 2 * k, { c, lc, W, H, s } = this;
-    c.clearRect(0, 0, W, H); lc.clearRect(0, 0, this.lo.width, this.lo.height);
-    let alive = 0; lc.globalCompositeOperation = 'lighter';
-    for (const p of this.P) {
-      if (p.dead) { if (this.on && o && now >= p.born) this.spawn(o, p); else continue; }
-      p.vy += g; p.vx *= .995; p.x += p.vx * k; p.y += p.vy * k; alive++;
-      if (p.y > H + 60) { p.dead = true; p.born = now; continue; }
-      const r = p.r / s * 2.2; lc.drawImage(this.dot, p.x / s - r, p.y / s - r, r * 2, r * 2);
-    }
-    if (alive) {
-      const im = lc.getImageData(0, 0, this.lo.width, this.lo.height), d = im.data, [R, G, B] = this.rgb;
-      for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255, t = a < .3 ? 0 : a > .6 ? 1 : (a - .3) / .3, hi = a > .95 ? .14 : 0;
-        d[i] = R + (255 - R) * hi; d[i + 1] = G + (255 - G) * hi; d[i + 2] = B + (255 - B) * hi; d[i + 3] = t * 255; }
-      lc.globalCompositeOperation = 'source-over'; lc.putImageData(im, 0, 0);
-      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.filter = 'blur(1.5px)'; c.drawImage(this.lo, 0, 0, this.lo.width * s, this.lo.height * s); c.filter = 'none';
-    }
+    const k = Math.min(3, dt / 16.67), g = .32 * this.u * 2 * k, { c, W, H } = this;
+    c.clearRect(0, 0, W, H);
     for (const q of this.K) {
-      if (q.dead) { if (this.on && o && now >= q.born) { this.spawn(o, q); q.r *= 1.2; q.a = Math.random() * 6; q.va = (Math.random() - .5) * .2; q.img = bitImg(this.bits[Math.floor(Math.random() * this.bits.length)]); } else continue; }
+      if (q.dead) { if (this.on && o && now >= q.born) { this.spawn(o, q); q.r *= 1.2; q.a = (Math.random() - .5) * .8; q.va = (Math.random() - .5) * .03; q.img = bitImg(this.bits[Math.floor(Math.random() * this.bits.length)]); } else continue; }
       q.vy += g; q.x += q.vx * k; q.y += q.vy * k; q.a += q.va * k;
       if (q.y > H + 60) { q.dead = true; q.born = now + Math.random() * 400; continue; }
       if (q.img) { c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.drawImage(q.img, -q.r, -q.r, q.r * 2, q.r * 2); c.restore(); }
@@ -77,26 +60,26 @@ export const hexRGB = (h, dark = 0) => [1, 3, 5].map(i => Math.round(parseInt(h.
 
 /* ---------- treat pile: rain from cursor, circle physics, grows on the floor ---------- */
 export class Pile {
-  constructor(canvas, kinds) { this.cv = canvas; this.c = canvas.getContext('2d'); this.kinds = kinds; this.B = []; this.max = innerWidth < 600 ? 60 : 100; this.resize(); }
+  constructor(canvas, kinds) { this.cv = canvas; this.c = canvas.getContext('2d'); this.kinds = kinds; this.B = []; this.max = innerWidth < 600 ? 36 : 100; this.resize(); }
   resize() { const r = this.cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2); this.W = r.width; this.H = r.height; this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.U = this.H / 4.56; this.size = Math.min(this.H * .1, this.W * .19) * (this.W < 600 ? 1.1 : 1); }
+    this.U = this.H / 4.56; this.size = Math.min(this.H * .1, this.W * .19) * (this.W < 600 ? .85 : 1); }
   add(x, y) {
     const k = this.kinds[this.B.length % this.kinds.length], b = this.B.length >= this.max ? this.B.shift() : {};
-    Object.assign(b, { x: x + (Math.random() - .5) * 12, y, vx: (Math.random() - .5) * 40, vy: 0, a: Math.random() * 6.28, va: (Math.random() - .5) * 4, img: bitImg(k), born: performance.now(), r: this.size * .36 });
+    Object.assign(b, { x: x + (Math.random() - .5) * 12, y, vx: (Math.random() - .5) * 40, vy: 0, a: (Math.random() - .5) * .5, va: 0, img: bitImg(k), born: performance.now(), r: this.size * .36 });
     this.B.push(b);
   }
   frame(dt, now) {
     const d = Math.min(.05, dt / 1000), { B, W, H, U, c } = this;
     for (const b of B) {
-      b.vy = Math.min(2.2 * U, b.vy + 5 * U * d); b.x += b.vx * d; b.y += b.vy * d; b.a += Math.max(-1, Math.min(1, b.va)) * d;
-      if (b.y > H - b.r) { b.y = H - b.r; b.vy *= -.05; b.vx *= .9; b.va *= .9; }
+      b.vy = Math.min(2.2 * U, b.vy + 5 * U * d); b.x += b.vx * d; b.y += b.vy * d; 
+      if (b.y > H - b.r) { b.y = H - b.r; b.vy *= -.05; b.vx *= .9; }
       if (b.x < b.r) { b.x = b.r; b.vx *= -.4; } if (b.x > W - b.r) { b.x = W - b.r; b.vx *= -.4; }
     }
     for (let pass = 0; pass < 3; pass++) for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
       const a = B[i], e = B[j], dx = e.x - a.x, dy = e.y - a.y, m = a.r + e.r; if (Math.abs(dx) > m || Math.abs(dy) > m) continue;
       const dd = Math.hypot(dx, dy) || .01; if (dd >= m) continue;
       const o = (m - dd) / 2, nx = dx / dd, ny = dy / dd; a.x -= nx * o; a.y -= ny * o; e.x += nx * o; e.y += ny * o;
-      const rv = (e.vx - a.vx) * nx + (e.vy - a.vy) * ny; if (rv < 0) { const q = rv * .5; a.vx += nx * q; a.vy += ny * q; e.vx -= nx * q; e.vy -= ny * q; a.va += q * .002; e.va -= q * .002; }
+      const rv = (e.vx - a.vx) * nx + (e.vy - a.vy) * ny; if (rv < 0) { const q = rv * .5; a.vx += nx * q; a.vy += ny * q; e.vx -= nx * q; e.vy -= ny * q; }
     }
     c.clearRect(0, 0, W, H);
     for (const b of B) { const sc = Math.min(1, (now - b.born) / 200), z = this.size * sc; c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.drawImage(b.img, -z / 2, -z / 2, z, z); c.restore(); }

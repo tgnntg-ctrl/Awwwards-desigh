@@ -335,7 +335,7 @@ export function mountHome(app, withIntro) {
       if (rainActive) { const sp = clamp(-r.top / (R.offsetHeight - vh) + .25);
         rwords.forEach((sv, i) => { const T = clamp((sp - [.05, .09, .13, .3][i]) / .32), w = +sv.dataset.w, H = 175, top = H * (1.05 - T * 1.15), path = [`M0 ${H + 10}`];
           for (let x = 0; x <= w + 20; x += 20) path.push(`L${x} ${(top + Math.sin(x / 55 + now / 400 + i) * 7).toFixed(1)}`); path.push(`L${w + 20} ${H + 10}Z`); sv.querySelector('clipPath path').setAttribute('d', path.join('')); });
-        if (TOUCH) { const y = scrollY_(); if (Math.abs(y - lastScroll) > 80) { lastScroll = y; pile.add(pile.W * (.2 + Math.random() * .6), pile.H * .12); } }
+        if (TOUCH) { const y = scrollY_(); if (Math.abs(y - lastScroll) > 140) { lastScroll = y; pile.add(pile.W * (.2 + Math.random() * .6), pile.H * .12); } }
         if (autoRain < 14 && now - lastSpawn > 160 && r.top < vh * .3) { autoRain++; lastSpawn = now; pile.add(pile.W * (.15 + Math.random() * .7), -20); }
         pile.frame(dt, now);
       } }
@@ -361,7 +361,7 @@ export function mountHome(app, withIntro) {
     // pour from the torn corner (top-right of the traveller, rotated with it)
     if (opened || pour.strip) {
       const a = st.rz * Math.PI / 180, lx = st.h * .3, ly = -st.h * .5, o = hr.bottom > 0 && p1 < .35 ? { x: st.x + lx * Math.cos(a) - ly * Math.sin(a), y: st.y + lx * Math.sin(a) + ly * Math.cos(a), ang: a - .25 } : null;
-      const p = byId(flav(jT)); pour.rgb = hexRGB(p.color, .45); pour.bits = p.bits.concat('kibble', 'kibble');
+      const p = byId(flav(jT)); pour.bits = p.bits.concat('kibble', 'kibble', 'kibble', 'kibble', 'kibble', 'kibble');
       pour.on = opened && !!o; pour.frame(o, dt, now);
     }
   }
