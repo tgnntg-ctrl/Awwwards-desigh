@@ -87,7 +87,7 @@ function draw(drop) {
   bk.querySelector('.bk__in').innerHTML = packs(unitIds());
   bk.querySelector('.bk__tag').innerHTML = n ? `<b>${n}</b> ชิ้น · ${baht(subtotal())}` : 'ตะกร้ายังว่าง';
   bk.setAttribute('aria-label', n ? `ตะกร้า ${n} ชิ้น รวม ${baht(subtotal())} แตะเพื่อดูตะกร้า` : 'ตะกร้ายังว่าง แตะเพื่อดูตะกร้า');
-  bk.classList.toggle('empty', !n);
+  bk.classList.toggle('bk--empty', !n);
   if (drop && !RM) {
     const its = bk.querySelectorAll('.bk__it'), last = its[its.length - 1];
     last?.animate([{ transform: 'translateY(-90%) rotate(calc(var(--r) - 25deg))', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translateY(8%) rotate(var(--r))', offset: .7 }, { transform: 'translateY(0) rotate(var(--r))' }], { duration: 480, easing: 'cubic-bezier(.3,0,.3,1)' });
