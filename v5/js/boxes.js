@@ -2,7 +2,7 @@
    Boxes are plain CSS 3D (divs), no WebGL: the open box is the unpaid cart, taped boxes are past orders.
    Unpaid box sits closed (no tape). Tap it: the camera swings to a top view and the flaps open. Back or leave: the flaps close.
    Pay: short flaps, long flaps, tape along the seam, address label, done. Orders live in this browser only. */
-import { byId, baht, SHIP_FREE, SHIP, brandOf, brandById } from './data.js';
+import { byId, baht, SHIP_FREE, SHIP, brandOf, brandById, PRODUCTS } from './data.js';
 import { thumb } from './gl.js';
 import { RM, clamp, easeIO, esc, toast, cartItems, lineP, subtotal, cartCount, setQty, removeLine, clearCart, addToCart, onCart } from './main.js';
 import { me, fmtPhone, normPhone } from './auth.js';
@@ -29,7 +29,8 @@ const ANG = { closed: [0, 0], loose: [104, 118], open: [178, 184] }; // [short, 
 export function makeBox({ items = [], state = 'loose', taped = false, tag = '', label = null, card = null, basket = false }) {
   // basket: the unpaid cart is a woven shopping basket (open top, handle, no flaps); paying packs it into a taped box
   const [w, d, h0] = dims(units(items) || 1), h = basket ? Math.round(h0 * .72) : h0, fs = Math.min(w, d) * .45, fl = d / 2, tw = Math.max(26, d * .2);
-  const el = document.createElement('div'); el.className = basket ? 'bx bx--bk' : 'bx'; el.style.setProperty('--h', h + 'px');
+  const el = document.createElement('div'); el.className = basket ? 'bx bx--bk' : 'bx';
+  const TA = 9, tp = Math.round(h * Math.sin(TA * Math.PI / 180)), clip = `clip-path:polygon(0 0,100% 0,calc(100% - ${tp}px) 100%,${tp}px 100%);`, hw = Math.round(w * .6), hh = Math.round(h * 1.1); el.style.setProperty('--h', h + 'px');
   const T = (x, y, z, rest = '') => `transform:translate3d(${x}px,${y}px,${z}px) ${rest}`;
   // contents: one pack per unit (max 14), tossed in loose: each pack's spot comes from its own key (product + unit no.),
   // so adding one more never moves the others. Open boxes get bubble wrap lining the walls.
@@ -48,12 +49,18 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
       + `<div class="bx__bw" style="width:${d - 6}px;height:${bh}px;${T(ix, -iy, h - 1, 'rotateZ(90deg) rotateX(-81deg)')}"></div>`
       + `<div class="bx__bw" style="width:${d - 6}px;height:${bh}px;${T(-ix, -iy, h - 1, 'rotateZ(90deg) rotateX(-99deg)')}"></div>`; }
   el.innerHTML = `<div class="bx__sh" style="width:${w}px;height:${d}px;${T(-w / 2 + 12, -d / 2 + 12, .5)}"></div>
-    <div class="bx__f bx__bot" style="width:${w}px;height:${d}px;${T(-w / 2, -d / 2, 1)}">${n ? '' : '<span class="disp">EMPTY</span>'}</div>${inner}
-    <div class="bx__f bx__w bx__in" style="width:${w}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateX(-90deg)')}"></div>
-    <div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${T(w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}">${basket ? '' : `${PAW}<span>KEEP DRY · เก็บในที่แห้ง</span>`}</div>
-    <div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}">${basket ? '' : `${PAW}<span>KEEP DRY · เก็บในที่แห้ง</span>`}</div>
-    ${basket ? `<div class="bx__f bx__w bx__front" style="width:${w}px;height:${h}px;${T(-w / 2, d / 2, h, 'rotateX(-90deg)')}"><div class="bx__bkt">${PAW}<b class="disp">ALLABOUTPET</b><span>${esc(tag || 'ตะกร้า')}</span></div></div>
-    <div class="bx__hdl" style="width:${w * .62}px;height:${h * 1.15}px;${T(-w * .31, 0, h, 'rotateX(90deg)')}"></div>` : `<div class="bx__f bx__w bx__front" style="width:${w}px;height:${h}px;${T(-w / 2, d / 2, h, 'rotateX(-90deg)')}">
+    ${basket ? `<div class="bx__f bx__bot" style="width:${w - 2 * tp}px;height:${d - 2 * tp}px;${T(-w / 2 + tp, -d / 2 + tp, 1)}">${n ? '' : '<span class="disp">EMPTY</span>'}</div>${inner}
+    <div class="bx__f bx__w bx__in" style="width:${w}px;height:${h}px;${clip}${T(-w / 2, -d / 2, h, `rotateX(${-90 + TA}deg)`)}"></div>`
+    : `<div class="bx__f bx__bot" style="width:${w}px;height:${d}px;${T(-w / 2, -d / 2, 1)}">${n ? '' : '<span class="disp">EMPTY</span>'}</div>${inner}
+    <div class="bx__f bx__w bx__in" style="width:${w}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateX(-90deg)')}"></div>`}
+    ${basket ? `<div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${clip}${T(w / 2, -d / 2, h, `rotateZ(90deg) rotateX(${-90 + TA}deg)`)}"></div>
+    <div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${clip}${T(-w / 2, -d / 2, h, `rotateZ(90deg) rotateX(${-90 - TA}deg)`)}"></div>
+    <div class="bx__f bx__w bx__front" style="width:${w}px;height:${h}px;${clip}${T(-w / 2, d / 2, h, `rotateX(${-90 - TA}deg)`)}"><i class="bx__cloth"></i><div class="bx__bkt"><i class="bx__str"></i>${PAW}<b class="disp">ALLABOUTPET</b><span>${esc(tag || 'ตะกร้า')}</span></div></div>
+    <div class="bx__rim" style="width:${w + 10}px;height:${d + 10}px;${T(-w / 2 - 5, -d / 2 - 5, h + 1)}"></div>
+    <div class="bx__hdl" style="width:${hw}px;height:${hh}px;${T(-hw / 2, 0, h + 3, 'rotateX(90deg)')}"><svg viewBox="0 0 ${hw} ${hh}" aria-hidden="true"><path d="M7 0C7 ${hh * 1.3} ${hw - 7} ${hh * 1.3} ${hw - 7} 0" fill="none" stroke="#000" stroke-width="15"/><path d="M7 0C7 ${hh * 1.3} ${hw - 7} ${hh * 1.3} ${hw - 7} 0" fill="none" stroke="#C68A3A" stroke-width="9"/><path d="M7 0C7 ${hh * 1.3} ${hw - 7} ${hh * 1.3} ${hw - 7} 0" fill="none" stroke="#7a4d18" stroke-width="9" stroke-dasharray="3 5"/><path d="M7 0C7 ${hh * 1.3} ${hw - 7} ${hh * 1.3} ${hw - 7} 0" fill="none" stroke="#F2C77C" stroke-width="2" transform="translate(0 -2)"/></svg></div>`
+    : `<div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${T(w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}">${PAW}<span>KEEP DRY · เก็บในที่แห้ง</span></div>
+    <div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}">${PAW}<span>KEEP DRY · เก็บในที่แห้ง</span></div>`}
+    ${basket ? '' : `<div class="bx__f bx__w bx__front" style="width:${w}px;height:${h}px;${T(-w / 2, d / 2, h, 'rotateX(-90deg)')}">
       <div class="bx__brand">${PAW}<b class="disp">ALLABOUTPET</b><small>PET FOOD · BANGKOK</small>${tag && !label ? `<span class="bx__stk">${esc(tag)}</span>` : ''}</div>
       ${label ? `<div class="bx__ship"><i>SHIP TO · ผู้รับ</i><b>${esc(label.to)}</b><span>${esc(label.addr)}</span><em>${esc(label.no)}</em></div>` : ''}
       <div class="bx__icons" aria-hidden="true">${ICONS}</div><span class="bx__size">BOX-${units(items) <= 3 ? 'S' : units(items) <= 8 ? 'M' : 'L'} · ${w}×${d}×${h}</span></div>`}
@@ -116,6 +123,17 @@ const PAINT = {
     for (let y = 0; y < H; y += 230) { const g = c.createLinearGradient(0, y, 0, y + 230); g.addColorStop(0, 'rgba(0,0,0,.65)'); g.addColorStop(6 / 230, 'rgba(0,0,0,.65)'); g.addColorStop(40 / 230, 'rgba(0,0,0,.25)'); g.addColorStop(120 / 230, 'rgba(0,0,0,.05)'); g.addColorStop(1, 'rgba(0,0,0,.05)'); c.fillStyle = g; c.fillRect(0, y, W, 230); }
     edge(c, W, H, 2); },
   deck(c, W, H) { c.fillStyle = '#6C727A'; c.fillRect(0, 0, W, H); c.fillStyle = '#9AA0A8'; for (let x = 0; x < W; x += 14) c.fillRect(x, 0, 3, H); edge(c, W, H, 2); },
+  // shop wall: cream boards, a yellow wainscot, warm light pools under the lamps
+  shop(c, W, H) { c.fillStyle = '#F1E6D2'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(120,90,50,.08)'; for (let x = 0; x < W; x += 46) c.fillRect(x, 0, 2, H * .9);
+    c.fillStyle = '#FFC23D'; c.fillRect(0, H * .9, W, H * .1); c.fillStyle = '#000'; c.fillRect(0, H * .9, W, 5);
+    for (let x = 300; x < W; x += 600) glow(c, x, H * .12, 300, 420, 'rgba(255,236,170,.6)');
+    const g = c.createLinearGradient(0, H * .6, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); c.fillStyle = g; c.fillRect(0, 0, W, H); },
+  // the cashier counter top: long warm planks with grain, darker seams, a soft light pool in the middle
+  counter(c, W, H) { c.fillStyle = '#C98B4E'; c.fillRect(0, 0, W, H); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let y = 0; y < H; y += 96) { c.fillStyle = `rgba(${rnd() < .5 ? '255,230,190' : '90,50,20'},${(.04 + rnd() * .08).toFixed(3)})`; c.fillRect(0, y, W, 96);
+      c.strokeStyle = 'rgba(90,50,20,.18)'; c.lineWidth = 1.2; for (let k = 0; k < 7; k++) { const yy = y + 8 + rnd() * 80; c.beginPath(); c.moveTo(0, yy); for (let x = 0; x <= W; x += 120) c.lineTo(x, yy + Math.sin(x / 180 + k) * 3); c.stroke(); }
+      c.fillStyle = 'rgba(40,20,5,.55)'; c.fillRect(0, y, W, 3); for (let x = (rnd() * 700) | 0; x < W; x += 700 + ((rnd() * 500) | 0)) c.fillRect(x, y, 3, 96); }
+    glow(c, W * (900 / W), H * .45, 520, 420, 'rgba(255,240,205,.32)'); edge(c, W, H, 3); },
   mat(c, W, H) { c.fillStyle = '#55695E'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(255,255,255,.07)';
     for (let x = 0; x < W; x += 24) c.fillRect(x, 0, 1, H); for (let y = 0; y < H; y += 24) c.fillRect(0, y, W, 1);
     c.fillStyle = 'rgba(255,255,255,.16)'; for (let x = 0; x < W; x += 120) c.fillRect(x, 0, 2, H); for (let y = 0; y < H; y += 120) c.fillRect(0, y, W, 2); edge(c, W, H, 3); }
@@ -124,15 +142,37 @@ function glow(c, x, y, rx, ry, col, mid) { c.save(); c.translate(x, y); c.scale(
 function edge(c, W, H, b) { c.strokeStyle = '#000'; c.lineWidth = b; c.strokeRect(b / 2, b / 2, W - b, H - b); }
 function paintCv(root) { root.querySelectorAll('canvas[data-cv]:not([data-done])').forEach(el => { const R = +el.dataset.r, W = parseFloat(el.style.width), H = parseFloat(el.style.height), c = el.getContext('2d'); if (!c) return;
   c.scale(el.width / W, el.height / H); PAINT[el.dataset.cv](c, W, H, 0); el.dataset.done = 1; }); }
+/* the cashier corner: a hanging CASHIER sign, two wall shelves of real packs, a till and a card reader on the counter */
+function cashier(x0, FZ, XS) {
+  // the shop wall stands right behind the counter (y = -470), so it fills the top of the screen behind the title
+  const L = PRODUCTS.length ? PRODUCTS : [], WY = -470, W = XS - x0;
+  let s = cv('shop', W, 1290, .32, `translate3d(${x0}px,${WY}px,${FZ + 1290}px) rotateX(-90deg)`)
+    + `<div class="wh whsign" style="transform:translate3d(-260px,${WY + 4}px,${FZ + 830}px) rotateX(-90deg)"><b class="disp">CASHIER</b><span>จ่ายเงินที่นี่ · PAY HERE</span></div>`;
+  [[150, 0], [380, 7]].forEach(([z, o]) => {
+    s += cub(x0 + 30, WY, z - 22, W - 60, 56, 22, '#C98B4E', { sides: false });
+    for (let k = 0, x = x0 + 60; x < XS - 120; k++, x += 112) { const p = L[(k + o) % L.length]; if (!p) break;
+      s += `<img class="wh whp" src="${thumb(p.id)}" alt="" style="transform:translate3d(${x}px,${WY + 26}px,${z + 123}px) rotateX(-90deg)">`; } });
+  return s;
+}
+/* till + card reader stand on the counter, so they live in the boxes' world (the counter would hide them otherwise) */
+function till() {
+  return `<div class="wh whsign whsign--s" style="transform:translate3d(-150px,-372px,74px) rotateX(-90deg)"><b class="disp">CASHIER</b><span>จ่ายเงินที่นี่</span></div>` + cub(70, -400, 0, 150, 110, 56, '#2E2A26', { front: 'linear-gradient(transparent 58%,#000 58% 62%,transparent 62%),' })
+    + cub(96, -392, 56, 100, 18, 70, '#3A3530', { front: 'linear-gradient(#9FE07C,#9FE07C) 50% 40%/76% 46% no-repeat,' })
+    + cub(184, -372, 56, 30, 30, 26, '#F4ECDD')
+    + cub(-210, -330, 0, 52, 72, 22, '#3A3530', { front: 'linear-gradient(#FFC23D,#FFC23D) 50% 50%/70% 40% no-repeat,' });
+}
 function warehouse(x0, x1) {
-  const FZ = -90, RY = -1330, RD = 150, RW = 520, LV = [0, 230, 460], TOP = 690, C = ['#FFC23D', '#E8664A', '#5DB7F2', '#FF9EC7', '#B89BF5', '#8BD17C'];
+  const FZ = -90, RY = -860, RD = 150, RW = 520, LV = [0, 230, 460], TOP = 690, C = ['#FFC23D', '#E8664A', '#5DB7F2', '#FF9EC7', '#B89BF5', '#8BD17C'];
   let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   const WY = -1520, W = x1 - x0;
   // back wall + floor (concrete, slab joints, light pools, safety line)
-  let s = cv('wall', W, 1250, .32, `translate3d(${x0}px,${WY}px,${FZ + 1250}px) rotateX(-90deg)`)
+  const XS = 300; // left of XS: the cashier; right of it: the shelf of paid boxes
+  let s = cv('shop', W, 1250, .32, `translate3d(${x0}px,${WY}px,${FZ + 1250}px) rotateX(-90deg)`)
     + cv('floor', W, -420 - WY, .32, `translate3d(${x0}px,${WY}px,${FZ}px)`) + `
-    <i class="wh whline" style="width:${W}px;height:22px;transform:translate3d(${x0}px,-470px,${FZ + .5}px)"></i>`;
-  for (let x = x0 + 60; x + RW < x1 - 40; x += RW + 110) {
+    <i class="wh whline" style="width:${x1 - XS}px;height:22px;transform:translate3d(${XS}px,-470px,${FZ + .5}px)"></i>`;
+  s += cashier(x0, FZ, XS);
+  s += `<div class="wh whsign whsign--o" style="transform:translate3d(${XS + 140}px,${WY + 3}px,${FZ + 1120}px) rotateX(-90deg)"><b class="disp">ORDERS</b><span>ชั้นกล่องที่ชำระแล้ว · กำลังส่ง</span></div>`;
+  for (let x = XS + 120; x + RW < x1 - 40; x += RW + 110) {
     s += cv('sh', RW + 140, RD + 260, .12, `translate3d(${x - 70}px,${RY - 60}px,${FZ + .6}px)`, 'q0');
     s += cv('back', RW, TOP + 20, .4, `translate3d(${x}px,${RY + 4}px,${FZ + TOP + 20}px) rotateX(-90deg)`);
     // decks + orange beams
@@ -163,7 +203,8 @@ export function mountCart(app) {
     <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWhW" aria-hidden="true"><div class="bxt__wh" id="bxWh"></div></div><div class="bxt__world" id="bxWorld"><div id="bxMatW"></div></div></div>
     <div class="bxt__head"><p class="bxt__k disp">MY CART · กล่องของฉัน</p><h1 class="bxt__h disp">YOUR BOXES</h1>
       <p class="bxt__s"><span><i class="dot o"></i>ตะกร้า = ของที่ยังไม่ชำระ</span><span><i class="dot c"></i>กล่องปิดเทป = ชำระแล้ว กำลังส่ง</span></p></div>
-    <p class="bxt__hint" id="bxHint">แตะตะกร้าหรือกล่องเพื่อดูของข้างใน</p>
+    <p class="bxt__hint" id="bxHint">แตะตะกร้าเพื่อดูของข้างใน</p>
+    <button type="button" class="bxt__peek" id="bxPeek"></button>
     <div class="bxt__nav" id="bxNav"><button type="button" class="bxt__arr" data-mv="-1" aria-label="กล่องก่อนหน้า">←</button><button type="button" class="bxt__arr" data-mv="1" aria-label="กล่องถัดไป">→</button></div>
     <div class="bxt__bar" id="bxBar"></div>
     <button type="button" class="bxt__back" id="bxBack" hidden>← กลับไปที่โต๊ะ</button>
@@ -191,15 +232,28 @@ export function mountCart(app) {
     boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
     const x0 = -900, x1 = (boxes.length - 1) * GAP + 900, wk = x0 + '|' + x1;
     if ($('#bxWh').dataset.k !== wk) { $('#bxWh').dataset.k = wk; $('#bxWh').innerHTML = warehouse(x0, x1); paintCv($('#bxWh'));
-      const mw = $('#bxMatW'); mw.innerHTML = cv('mat', x1 - x0, 1500, .5, `translate3d(${x0}px,-420px,0)`, 'bxt__mat'); paintCv(mw); world.querySelector(':scope>.bxt__mat')?.remove(); world.prepend(mw.firstChild); }
-    drop(cb); $('#bxNav').hidden = boxes.length < 2;
+      const mw = $('#bxMatW'); mw.innerHTML = cv('counter', x1 - x0, 1500, .5, `translate3d(${x0}px,-420px,0)`, 'bxt__mat'); paintCv(mw); world.querySelector(':scope>.bxt__mat')?.remove(); world.querySelector(':scope>.bxt__till')?.remove();
+      const td = document.createElement('div'); td.className = 'bxt__till'; td.innerHTML = till(); world.prepend(td); world.prepend(mw.firstChild); }
+    drop(cb); zone = '';
     const n = cartCount();
     $('#bxBar').innerHTML = n ? `<span class="bxt__sum"><b>ตะกร้า ${n} ชิ้น</b> ${baht(subtotal())}</span><a class="bxt__go" href="#checkout">ชำระเงิน →</a>` : `<span class="bxt__sum"><b>ตะกร้ายังว่าง</b></span><a class="bxt__go" href="#shop">ไปร้านค้า →</a>`;
   }
   // the widest box on the table sets the zoom: about two-thirds of a phone, a third of a big screen, never taller than the view allows
   const bigW = () => Math.max(220, ...boxes.map(b => b.g.w));
   const maxS = () => (boxes.length - 1) * GAP;
+  /* the square block: at the counter it points right to the shelf of paid boxes; on the shelf it points back */
+  let zone = '';
+  const SHELF = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3 37H45M3 21H45" stroke="#000" stroke-width="3"/><rect x="7" y="7" width="15" height="13" fill="#D7A263" stroke="#000" stroke-width="2.5"/><rect x="25" y="10" width="15" height="10" fill="#D7A263" stroke="#000" stroke-width="2.5"/><rect x="12" y="25" width="20" height="11" fill="#D7A263" stroke="#000" stroke-width="2.5"/><path d="M14.5 7V20M32.5 10V20M22 25V36" stroke="#FFC23D" stroke-width="3"/></svg>';
+  function peek() {
+    const n = boxes.length - 1, z = scroll >= GAP / 2 ? 'o' : 'c'; if (z + n === zone) return; zone = z + n;
+    const el = $('#bxPeek'); el.classList.toggle('back', z === 'o'); el.classList.toggle('none', !n);
+    el.innerHTML = z === 'o' ? `<span class="pk__ar" aria-hidden="true">‹</span><span class="pk__t"><b>เคาน์เตอร์ · ตะกร้า</b><span>${cartCount() ? `${cartCount()} ชิ้น ยังไม่ชำระ` : 'ตะกร้ายังว่าง'}</span></span>`
+      : `${SHELF}<span class="pk__t"><b>ชั้นกล่องที่ชำระแล้ว</b><span>${n ? `${n} กล่อง · ปัดไปทางขวา` : 'ยังว่าง จ่ายเงินแล้วกล่องมาอยู่ตรงนี้'}</span></span>${n ? '<span class="pk__ar" aria-hidden="true">›</span>' : ''}`;
+    el.setAttribute('aria-label', z === 'o' ? 'กลับไปที่เคาน์เตอร์ ตะกร้า' : n ? `ไปที่ชั้นกล่องที่ชำระแล้ว ${n} กล่อง` : 'ชั้นกล่องที่ชำระแล้ว ยังว่าง');
+    $('#bxHint').hidden = z === 'o'; $('#bxNav').hidden = z !== 'o' || n < 2;
+  }
   function pose() {
+    peek();
     const W = view.clientWidth, H = view.clientHeight, ph = W < 760, t = st.tgt;
     if (focus < 0) { Object.assign(t, { tilt: ph ? 52 : 56, k: ph ? clamp(Math.min(W * .64 / bigW(), H / 760), .6, 1.15) : clamp(Math.min(W * (W < 1100 ? .5 : .36) / bigW(), H / 640), .6, 1.6), fx: scroll, fy: ph ? 10 : 40, fz: 70, X: W / 2, Y: H * (ph ? .58 : .56) }); return; }
     const b = boxes[focus], g = b.g, open = b.kind === 'cart' || b.cut, fw = g.w + (open ? 2 * g.fs : 0), fd = open ? g.d * 2 : g.d * 1.2;
@@ -357,6 +411,7 @@ export function mountCart(app) {
   view.addEventListener('wheel', e => { if (focus >= 0 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); kick(); sTarget = clamp(sTarget + e.deltaX * 1.2, 0, maxS()); clearTimeout(view._w); view._w = setTimeout(() => { sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); kick(); }, 160); }, { passive: false });
   $('#bxNav').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { sTarget = clamp(Math.round(sTarget / GAP + +b.dataset.mv) * GAP, 0, maxS()); kick(); } });
   $('#bxBack').onclick = close;
+  $('#bxPeek').onclick = () => { if (boxes.length < 2) return; sTarget = scroll >= GAP / 2 ? 0 : GAP; kick(); };
   const onKey = e => { if (e.key === 'Escape') { if (!okEl.hidden) { hideOk(); return; } close(); } if (focus < 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) sTarget = clamp(Math.round(sTarget / GAP + (e.key === 'ArrowRight' ? 1 : -1)) * GAP, 0, maxS()), kick(); };
   addEventListener('keydown', onKey);
   const onRs = () => { pose(); kick(); }; addEventListener('resize', onRs);

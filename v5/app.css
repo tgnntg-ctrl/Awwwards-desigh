@@ -1975,18 +1975,38 @@ body.ro-promos #cdAdd,body.ro-promos [data-cedit],body.ro-promos .pcl__ft .sw,bo
 @media print{.bk,.sd{display:none}}
 body:has(.bk.on) .toast{bottom:auto;top:84px;transform:translate(-50%,-160px)}body:has(.bk.on) .toast.on{transform:translate(-50%,0)}
 
-/* ---------- cart basket (3D, same rig as the boxes): woven walls, thick rim, handle; no flaps or tape ---------- */
+/* ---------- cart basket: tapered woven wicker, rope rim, wicker handle, gingham liner (same 3D rig as the boxes) ---------- */
 .bx--bk .bx__fl,.bx--bk .bx__tape,.bx--bk .bx__tend,.bx--bk .bx__lbl{display:none}
-.bx--bk .bx__f{border:2.5px solid #000;background-color:#D9A048;
-  background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.32) 0 2px,transparent 2px 20px),repeating-linear-gradient(0deg,rgba(255,240,200,.35) 0 4px,transparent 4px 9px,rgba(0,0,0,.14) 9px 11px,transparent 11px 13px)}
-.bx--bk .bx__w{border-top:9px solid #000;box-shadow:inset 0 3px 0 #F0C46A}
-.bx--bk .bx__side{background-color:#C48A3C}
-.bx--bk .bx__in{background-color:#A9772F}
-.bx--bk .bx__bot{background-color:#8F6427;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.25) 0 2px,transparent 2px 20px)}
-.bx--bk .bx__front{display:grid;place-items:center;padding:0}
-.bx__bkt{display:flex;align-items:center;gap:.4em;background:#FFFCF6;border:2px solid #000;padding:.3em .6em;font-size:calc(var(--h) * .11);line-height:1;rotate:-2deg;box-shadow:3px 3px 0 rgba(0,0,0,.35)}
+.bx--bk .bx__w{border:0;background:linear-gradient(rgba(255,235,190,.18),rgba(40,20,0,.28)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14'%3E%3Crect width='22' height='14' fill='%23B9802F'/%3E%3Cpath d='M0 3.5h11M11 10.5h11' stroke='%23EDBE6E' stroke-width='5.4'/%3E%3Cpath d='M11 3.5h11M0 10.5h11' stroke='%23A36C26' stroke-width='5.4'/%3E%3Cpath d='M0 1h22M0 8h22' stroke='%23FFE2A6' stroke-width='.9' opacity='.7'/%3E%3Cpath d='M0 6.2h22M0 13.2h22' stroke='%234a2c0c' stroke-width='1.1'/%3E%3Cpath d='M11 0v14M.6 0v14' stroke='%233a2208' stroke-width='1.8'/%3E%3C/svg%3E") 0 0/22px 14px}
+.bx--bk .bx__side{filter:brightness(.82)}
+.bx--bk .bx__in{filter:brightness(.62)}
+.bx--bk .bx__bot{border:2px solid #000;background:repeating-linear-gradient(0deg,rgba(227,75,46,.5) 0 10px,transparent 10px 20px),repeating-linear-gradient(90deg,rgba(227,75,46,.5) 0 10px,transparent 10px 20px),#FFF6E8}
+.bx--bk .bx__bot span{color:rgba(120,30,10,.35)}
+.bx__rim{border:10px solid transparent;border-image:repeating-linear-gradient(45deg,#E2AE5E 0 5px,#9A6424 5px 8px,#C88E3E 8px 12px) 10;box-shadow:0 0 0 2px #000,inset 0 0 0 2px #000;pointer-events:none}
+.bx__hdl{pointer-events:none}.bx__hdl svg{display:block;width:100%;height:100%;overflow:visible}
+.bx--bk .bx__front{display:grid;place-items:center;padding:0;overflow:visible}
+.bx__cloth{position:absolute;left:7%;top:-2px;width:26%;height:46%;background:repeating-linear-gradient(0deg,rgba(227,75,46,.5) 0 10px,transparent 10px 20px),repeating-linear-gradient(90deg,rgba(227,75,46,.5) 0 10px,transparent 10px 20px),#FFF6E8;clip-path:polygon(0 0,100% 0,34% 100%);filter:drop-shadow(0 2px 0 rgba(0,0,0,.4))}
+.bx__bkt{position:relative;display:flex;align-items:center;gap:.4em;background:#FFFCF6;border:2px solid #000;padding:.3em .6em;font-size:calc(var(--h) * .11);line-height:1;rotate:-4deg;margin-top:12%;box-shadow:3px 3px 0 rgba(0,0,0,.35)}
+.bx__str{position:absolute;left:50%;bottom:100%;width:2px;height:2.2em;background:#3a2208;rotate:18deg;transform-origin:50% 100%}
 .bx__bkt .bx__paw{width:1.5em;height:1.5em;mix-blend-mode:multiply}
 .bx__bkt b{font-size:1.15em;font-weight:400;letter-spacing:.03em}
 .bx__bkt span{font:800 .8em/1 var(--th);background:var(--flav);border:2px solid #000;padding:.2em .45em}
-.bx__hdl{border:9px solid #000;border-top:0;border-radius:0 0 999px 999px;box-shadow:inset 0 -4px 0 #F0C46A,inset 4px 0 0 #F0C46A,inset -4px 0 0 #F0C46A;pointer-events:none}
-.dot.o{border-radius:0 0 5px 5px;background:repeating-linear-gradient(90deg,#000 0 1.5px,#D9A048 1.5px 4px);border-top-width:4px}
+.dot.o{border-radius:0 0 5px 5px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14'%3E%3Crect width='22' height='14' fill='%23B9802F'/%3E%3Cpath d='M0 3.5h11M11 10.5h11' stroke='%23EDBE6E' stroke-width='5.4'/%3E%3Cpath d='M11 3.5h11M0 10.5h11' stroke='%23A36C26' stroke-width='5.4'/%3E%3Cpath d='M0 1h22M0 8h22' stroke='%23FFE2A6' stroke-width='.9' opacity='.7'/%3E%3Cpath d='M0 6.2h22M0 13.2h22' stroke='%234a2c0c' stroke-width='1.1'/%3E%3Cpath d='M11 0v14M.6 0v14' stroke='%233a2208' stroke-width='1.8'/%3E%3C/svg%3E") 0 0/11px 7px;border-top-width:4px}
+/* cashier corner + order shelf signs, wall shelves of real packs */
+.whsign{width:520px;height:170px;background:#000;color:#fff;border:0;display:grid;place-content:center;text-align:center;gap:6px;box-shadow:14px 14px 0 rgba(0,0,0,.18)}
+.whsign b{font-size:84px;line-height:.9;color:#FFC23D;letter-spacing:.04em}.whsign span{font:800 24px/1 var(--th)}
+.whsign--s{width:190px;height:74px;gap:2px;box-shadow:6px 6px 0 rgba(0,0,0,.25)}.whsign--s b{font-size:34px}.whsign--s span{font-size:13px}.whsign--o b{color:#fff}.whsign--o{background:#E34B2E}
+.whp{width:96px;height:123px;border:0;object-fit:contain;filter:drop-shadow(5px 4px 0 rgba(0,0,0,.2))}
+.bxt__till{position:absolute;left:0;top:0;transform-style:preserve-3d;pointer-events:none}
+/* the square block that tells you the paid boxes are on the shelf to the right */
+.bxt__peek{position:absolute;right:clamp(14px,3.2vw,52px);bottom:96px;z-index:3;display:flex;align-items:center;gap:10px;max-width:min(300px,52vw);padding:10px 12px;background:#fff;border:var(--line);box-shadow:var(--sh);text-align:left;transition:opacity .3s,transform .15s}
+.bxt__peek svg{width:44px;flex:none}
+.bxt__peek .pk__t{display:grid;line-height:1.2}.bxt__peek b{font:800 15px/1.2 var(--th)}.bxt__peek .pk__t span{font-size:12.5px;color:#4a4036}
+.bxt__peek .pk__ar{font:400 34px/1 var(--disp);animation:pkNudge 1.4s ease-in-out infinite}
+.bxt__peek.back{right:auto;left:clamp(14px,3.4vw,56px);background:#FFC23D}.bxt__peek.back .pk__ar{animation-direction:reverse}
+.bxt__peek.none{cursor:default;background:#F4ECDD}
+.bxt__peek:not(.none):active{transform:translate(2px,2px);box-shadow:none}
+@keyframes pkNudge{50%{transform:translateX(5px)}}
+.bxt.focus .bxt__peek{opacity:0;pointer-events:none;visibility:hidden}
+@media (max-width:760px){.bxt__peek{bottom:84px;max-width:58vw;padding:8px 10px;gap:8px}.bxt__peek svg{width:34px}.bxt__peek b{font-size:13.5px}.bxt__peek .pk__t span{font-size:11.5px}.bxt__peek .pk__ar{font-size:28px}.bxt__hint{max-width:36vw;line-height:1.3}}
+@media (prefers-reduced-motion:reduce){.bxt__peek .pk__ar{animation:none}}
