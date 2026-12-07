@@ -6,7 +6,8 @@ import { forget, drawFront } from './gl.js';
 import { thumb } from './gl.js';
 import { RM, esc, toast } from './main.js';
 import { STORES } from './stores.js';
-import { PROMOS } from './promos.js';
+import { coupon } from './promos.js';
+import { PROMOS, savePromos, resetPromos, promosEdited, byCode, stateOf, STATE, TYPES, DOW, DEFAULTS, dowText, thd, sod, validCode, productsFor, condText, offOf, untilOf } from './codes.js';
 import { ST, flowOf, statusKey, allOrders, patchOrder, stock, setStock, moveStock, LOW, demoOrders, lots, moves, receive, writeOff, daysLeft, expState, EXP_SOON, CARRIERS, cleanTrack, validTrack, trackOf, pickLot } from './ops.js';
 import { xlsx, download } from './xlsx.js';
 import { MAIN, resolve, openCal, iso, addD } from './cal.js';
@@ -600,8 +601,10 @@ export function mountAdmin(app, tab = 'dash') {
     const el = document.createElement('div'); el.className = 'adr' + (wide ? ' ped' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'shH'); el._prev = document.activeElement;
     el.innerHTML = `<div class="adr__p"><header class="adr__hd"><div><p class="disp">${kicker}</p><h2 id="shH">${title}</h2></div><button type="button" class="adr__x" aria-label="ปิด">✕</button></header><div class="adr__bd">${body}</div><footer class="adr__ft"></footer></div>`;
     document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
-    el.querySelector('.adr__x').onclick = () => closeSheet(); el.addEventListener('click', e => { if (e.target === el) closeSheet(); });
-    el._key = e => { if (e.key === 'Escape') { if (document.querySelector('.cal')) return; e.preventDefault(); closeSheet(); } else if (e.key === 'Tab') { const f = [...el.querySelectorAll('button:not([disabled]),input,textarea')].filter(x => x.offsetParent); const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } };
+    /* el._close lets a form ask "discard changes?" before the sheet goes */
+    const ask = () => (el._close || closeSheet)();
+    el.querySelector('.adr__x').onclick = ask; el.addEventListener('click', e => { if (e.target === el) ask(); });
+    el._key = e => { if (e.key === 'Escape') { if (document.querySelector('.cal')) return; e.preventDefault(); ask(); } else if (e.key === 'Tab') { const f = [...el.querySelectorAll('button:not([disabled]),input,textarea,select')].filter(x => x.offsetParent); const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } };
     addEventListener('keydown', el._key); sh = el;
     setTimeout(() => el.querySelector('.adr__x').focus({ preventScroll: true }), 60);
     return el;
@@ -714,15 +717,188 @@ export function mountAdmin(app, tab = 'dash') {
     M().querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { st.q = b.dataset.ph; st.f = 'all'; st.rng = { k: 'all' }; location.hash = 'admin-orders'; });
   }
 
-  /* ---------- promos ---------- */
+  /* ---------- promos: list + create / edit / switch off ---------- */
+  const realUses = () => { const m = {}; allOrders().forEach(o => { if (o.code && statusKey(o) !== 'cancelled') m[o.code] = (m[o.code] || 0) + 1; }); return m; };
+  const GRP = { live: 'live', full: 'done', end: 'done', soon: 'soon', off: 'off' };
+  const ORD = { live: 0, soon: 1, full: 2, end: 3, off: 4 };
+  const pColor = p => p.b === 'all' ? '#000' : BC[p.b] || '#000';
+  const brandName = b => b === 'all' ? 'ทุกแบรนด์' : brandById(b)?.name || b;
+  const when = p => `${p.start ? thd(p.start) : 'วันนี้'} – ${p.end ? thd(p.end) : 'ไม่มีกำหนด'}${p.dow.length ? ' · ' + dowText(p.dow) : ''}`;
   function promoRows(l) { const ok = live(l); return PROMOS.map(p => { const used = ok.filter(o => o.code === p.code); return { p, n: used.length, disc: used.reduce((a, o) => a + (o.disc || 0), 0), v: used.reduce((a, o) => a + o.total, 0) }; }).sort((a, b) => b.n - a.n); }
   function promos() {
-    const rows = promoRows(inW(data(), win()));
-    charts.pro = { draw: hbars(rows.map(r => ({ l: r.p.code, s: r.p.th, v: r.n, c: BC[r.p.b], tip: `ส่วนลดรวม ${baht(r.disc)} · ยอดขาย ${baht(r.v)}` })), v => `${num(v)} ครั้ง`), table: { head: ['โค้ด', 'ใช้', 'ส่วนลดรวม', 'ยอดขาย'], rows: rows.map(r => [r.p.code, num(r.n), baht(r.disc), baht(r.v)]) } };
-    M().innerHTML = bar('โปรโมชั่น') + rangeBar() + demoNote() + `
-      <div class="agrid">${card('pro', 'โค้ดที่ถูกใช้มากที่สุด', 'จำนวนออเดอร์ที่ใช้โค้ด', 'w2')}</div>
-      <ul class="prl">${rows.map(r => `<li style="--c:${BC[r.p.b]}"><span class="prl__c disp">${esc(r.p.code)}</span><span class="prl__n">${esc(r.p.th)}<small>${esc(brandById(r.p.b).name)} · ${esc(r.p.tag)}</small></span><span><b>${num(r.n)}</b><small>ครั้ง</small></span><span><b>${baht(r.disc)}</b><small>ส่วนลดรวม</small></span><span><b>${baht(r.v)}</b><small>ยอดขาย</small></span></li>`).join('')}</ul>`;
+    const w = win(), rows = promoRows(inW(data(), w)), ru = realUses(), now = Date.now(), f = st.cf || 'all', q = (st.cq || '').trim().toUpperCase();
+    const S = Object.fromEntries(PROMOS.map(p => [p.code, stateOf(p, now, ru[p.code] || 0)]));
+    const cnt = { all: PROMOS.length, live: 0, soon: 0, done: 0, off: 0 }; PROMOS.forEach(p => cnt[GRP[S[p.code]]]++);
+    const used = rows.filter(r => r.n), tN = used.reduce((a, r) => a + r.n, 0), tD = used.reduce((a, r) => a + r.disc, 0), tV = used.reduce((a, r) => a + r.v, 0);
+    const list = rows.filter(r => (f === 'all' || GRP[S[r.p.code]] === f) && (!q || (r.p.code + ' ' + r.p.th).toUpperCase().includes(q))).sort((a, b) => ORD[S[a.p.code]] - ORD[S[b.p.code]] || b.n - a.n);
+    charts.pro = { draw: hbars(used.map(r => ({ l: r.p.code, s: r.p.th, v: r.n, c: pColor(r.p), tip: `ส่วนลดรวม ${baht(r.disc)} · ยอดขาย ${baht(r.v)}` })), v => `${num(v)} ครั้ง`), table: { head: ['โค้ด', 'ใช้', 'ส่วนลดรวม', 'ยอดขาย'], rows: used.map(r => [r.p.code, num(r.n), baht(r.disc), baht(r.v)]) } };
+    M().innerHTML = bar('โปรโมชั่น', `<div class="adm__tools"><button type="button" class="abtn y" id="cdAdd">${ic('M12 5v14M5 12h14')}สร้างโค้ดใหม่</button></div>`) + rangeBar(w) + demoNote() + `
+      <div class="kpis k4">
+        <div class="kpi big"><span>โค้ดที่ใช้งานอยู่</span><b class="disp">${cnt.live}</b></div>
+        <div class="kpi"><span>ใช้โค้ด · ${esc(w.name)}</span><b class="disp">${num(tN)}</b></div>
+        <div class="kpi"><span>ส่วนลดที่ให้ไป</span><b class="disp">${baht(tD)}</b></div>
+        <div class="kpi"><span>ยอดขายจากออเดอร์ที่ใช้โค้ด</span><b class="disp">${baht(tV)}</b></div></div>
+      ${used.length ? `<div class="agrid">${card('pro', 'โค้ดที่ถูกใช้มากที่สุด', `จำนวนออเดอร์ที่ใช้โค้ด · ${esc(w.text)}`, 'w2')}</div>` : ''}
+      <div class="ofil"><label class="sr" for="cq">ค้นหาโค้ด</label><input id="cq" type="search" placeholder="ค้นหาโค้ดหรือชื่อโปร" value="${esc(st.cq || '')}" autocomplete="off">
+        <div class="chipsx" role="group" aria-label="สถานะโค้ด">${[['all', 'ทั้งหมด'], ['live', 'ใช้งานอยู่'], ['soon', 'ตั้งเวลาไว้'], ['done', 'หมดอายุ / ครบ'], ['off', 'ปิดอยู่']].map(([k, lb]) => `<button type="button" data-cf="${k}" aria-pressed="${f === k}">${lb}<b>${cnt[k]}</b></button>`).join('')}</div></div>
+      <p class="adm__cnt" aria-live="polite">${num(list.length)} โค้ด · ตัวเลข "ใช้แล้ว" นับเฉพาะออเดอร์จริง (ไม่รวมตัวอย่าง)</p>
+      <ul class="pcl">${list.map(({ p, n, disc }) => { const s = S[p.code], u = ru[p.code] || 0; return `<li class="pcl__i s-${s}" data-code="${esc(p.code)}" style="--c:${pColor(p)}">
+        <div class="pcl__stub"><b class="disp">${esc(p.off)}</b><small>${TYPES[p.type]}</small></div>
+        <div class="pcl__n"><span class="pcl__c disp">${esc(p.code)}</span><b>${esc(p.th)}</b><small>${esc(brandName(p.b))}${condText(p) ? ' · ' + esc(condText(p)) : ''}</small></div>
+        <div class="pcl__w"><span class="cst cst--${s}">${STATE[s]}</span><small>${when(p)}</small></div>
+        <div class="pcl__u"><span><b>${num(u)}</b>${p.limit ? ` / ${num(p.limit)}` : ''} <small>ใช้แล้ว</small></span>${p.limit ? `<span class="meter"><i style="width:${Math.min(100, u / p.limit * 100)}%"></i></span>` : ''}<small>${esc(w.name)}: ${num(n)} ครั้ง · ลด ${baht(disc)}</small></div>
+        <div class="pcl__ft"><label class="sw"><input type="checkbox" data-on ${p.on ? 'checked' : ''} aria-label="เปิดใช้โค้ด ${esc(p.code)}"><span></span>${p.on ? 'เปิด' : 'ปิด'}</label><button type="button" class="abtn sm" data-cedit>${ic('M4 20h4L19 9l-4-4L4 16zM14 6l4 4')}แก้ไข</button></div></li>`; }).join('') || '<li class="empty">ไม่พบโค้ดที่ตรงกับตัวกรอง</li>'}</ul>
+      ${promosEdited() ? `<p class="pcl__reset"><button type="button" class="ped__lnk" id="cdReset">คืนค่าโค้ดตัวอย่างทั้งหมด</button></p>` : ''}`;
     wire();
+    const cq = M().querySelector('#cq'); cq.oninput = () => { st.cq = cq.value; clearTimeout(cq._t); cq._t = setTimeout(() => { promos(); const n = M().querySelector('#cq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
+    M().querySelectorAll('[data-cf]').forEach(x => x.onclick = () => { st.cf = x.dataset.cf; promos(); });
+    M().querySelector('#cdAdd').onclick = () => openCode(null);
+    M().querySelectorAll('[data-cedit]').forEach(x => x.onclick = () => openCode(x.closest('[data-code]').dataset.code));
+    M().querySelectorAll('[data-on]').forEach(x => x.onchange = () => { const c = x.closest('[data-code]').dataset.code; savePromos(PROMOS.map(p => p.code === c ? { ...p, on: x.checked, upd: Date.now(), by: who() } : p)); toast(x.checked ? `เปิดโค้ด ${c} แล้ว ลูกค้าใช้ได้ตามช่วงเวลาที่ตั้งไว้` : `ปิดโค้ด ${c} แล้ว ลูกค้าใช้ไม่ได้ทันที`); promos(); M().querySelector(`[data-code="${c}"] [data-on]`)?.focus(); });
+    const rs = M().querySelector('#cdReset'); if (rs) rs.onclick = () => { const p = rs.parentElement; p.innerHTML = `<span><b>คืนค่าโค้ดตัวอย่าง?</b> โค้ดที่สร้างหรือแก้ไขเองจะหายทั้งหมด</span> <button type="button" class="abtn sm" id="cdRsN">ไม่คืนค่า</button> <button type="button" class="abtn sm red" id="cdRsY">คืนค่า</button>`; p.querySelector('#cdRsN').onclick = promos; p.querySelector('#cdRsY').onclick = () => { resetPromos(); toast('คืนค่าโค้ดตัวอย่างแล้ว'); promos(); }; p.querySelector('#cdRsN').focus(); };
+  }
+
+  /* editor: one sheet, sections in the order people think about a promo (code -> discount -> who -> when -> wording) */
+  function openCode(code0) {
+    const p0 = code0 ? PROMOS.find(p => p.code === code0) : null, isNew = !p0, u0 = p0 ? (realUses()[p0.code] || 0) : 0, lockCode = !isNew && u0 > 0;
+    const t0 = sod(Date.now());
+    const d = p0 ? { ...DEFAULTS, ...p0, dow: [...p0.dow] } : { ...DEFAULTS, start: t0, end: addD(t0, 30) - 0 };
+    delete d.off; delete d.until;
+    if (isNew) d.pid = productsFor(d.b)[0]?.id || '';
+    let init = '', mode = 'edit', tried = false;
+    const sug = () => { const bn = d.b === 'all' ? 'ทั้งร้าน' : 'สินค้า ' + brandName(d.b), mn = d.min ? ` เมื่อซื้อครบ ฿${num(d.min)}` : '', pn = byId(d.pid)?.th || '';
+      return { title: { pct: `SAVE ${d.val || 0}%`, baht: `SAVE ฿${d.val || 0}`, ship: 'FREE SHIPPING', bxgy: 'BUY 3 PAY 2', gift: 'FREE GIFT' }[d.type],
+        th: { pct: `ลด ${d.val || 0}% ${bn}${mn}`, baht: `ลด ฿${d.val || 0} ${bn}${mn}`, ship: `ส่งฟรี ${mn ? mn.trim() : 'ไม่มีขั้นต่ำ'}`, bxgy: `${bn} ซื้อ 3 จ่าย 2`, gift: `ซื้อ${pn ? ' ' + pn : bn} รับ${d.val || 'ของแถม'}` }[d.type],
+        tag: { pct: 'ลดราคา', baht: 'คูปอง', ship: 'ส่งฟรี', bxgy: 'ซื้อเยอะคุ้ม', gift: 'ของแถม' }[d.type], body: 'กรอกโค้ดในหน้าชำระเงิน ส่วนลดคิดให้อัตโนมัติ' }; };
+    const dateBtn = (id, t, ph) => `<span class="rv__date-i">${ic('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5')}</span><span>${t ? `<b>${new Date(t).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</b>` : ph}</span>`;
+    const el = sheet({ kicker: isNew ? 'สร้างโค้ดใหม่' : 'แก้ไขโค้ด', title: isNew ? 'โค้ดส่วนลดใหม่' : esc(p0.code), wide: true, body: `<form id="cdF" class="cdf" novalidate autocomplete="off">
+      <div class="cdf__pv"><p class="cdf__pvh">ตัวอย่างบนหน้าโปร</p><div id="cdPv"></div><p class="cdf__st" id="cdSt" role="status"></p></div>
+      <fieldset class="ped__g"><legend>1. โค้ด</legend>
+        <label class="fl"><span>โค้ดที่ลูกค้าพิมพ์ <i>*</i></span><div class="cdf__code"><input id="cdC" value="${esc(d.code)}" maxlength="16" spellcheck="false" ${lockCode ? 'readonly aria-readonly="true"' : ''} placeholder="เช่น AAP15OFF" aria-describedby="cdCh cdEc">${lockCode ? '' : '<button type="button" class="abtn sm" id="cdRnd">สุ่มโค้ด</button>'}</div>
+        <small id="cdCh">${lockCode ? `มีออเดอร์ใช้โค้ดนี้แล้ว ${num(u0)} ครั้ง จึงเปลี่ยนชื่อโค้ดไม่ได้` : 'ตัวอังกฤษหรือตัวเลข 4–16 ตัว ไม่มีเว้นวรรค ระบบเปลี่ยนเป็นตัวพิมพ์ใหญ่ให้'}</small></label><em class="fl__e" id="cdEc"></em></fieldset>
+      <fieldset class="ped__g"><legend>2. ส่วนลด</legend>
+        <div class="seg cdf__type" role="radiogroup" aria-label="ประเภทส่วนลด">${Object.entries(TYPES).map(([k, l]) => `<button type="button" role="radio" data-ty="${k}">${l}</button>`).join('')}</div>
+        <div id="cdVal"></div><em class="fl__e" id="cdEv"></em></fieldset>
+      <fieldset class="ped__g"><legend>3. ใช้กับสินค้า</legend>
+        <div class="fl"><span>แบรนด์</span><div class="chipsx chipsx--sm" role="radiogroup" aria-label="แบรนด์">${[['all', 'ทุกแบรนด์ (ทั้งร้าน)'], ...BRANDS.map(b => [b.id, b.name])].map(([k, l]) => `<button type="button" role="radio" data-cb="${k}">${l}</button>`).join('')}</div><small>ส่วนลดคิดจากสินค้าของแบรนด์ที่เลือกเท่านั้น</small></div>
+        <label class="fl"><span>สินค้าที่โชว์บนคูปอง</span><select id="cdP" class="cdf__sel"></select><small>ใช้เป็นรูปและลิงก์ "ดูสินค้า" บนหน้าโปร</small></label><em class="fl__e" id="cdEp"></em></fieldset>
+      <fieldset class="ped__g"><legend>4. เงื่อนไข</legend>
+        <div class="fl2">
+          <label class="fl"><span>ยอดซื้อขั้นต่ำ <small>(฿, 0 = ไม่มี)</small></span><input id="cdMin" inputmode="numeric" maxlength="6" value="${d.min || ''}" placeholder="0"></label>
+          <label class="fl"><span>จำนวนชิ้นขั้นต่ำ <small>(0 = ไม่มี)</small></span><input id="cdMq" inputmode="numeric" maxlength="2" value="${d.mq || ''}" placeholder="0"></label>
+          <label class="fl"><span>จำกัดสิทธิ์ทั้งหมด <small>(ครั้ง, 0 = ไม่จำกัด)</small></span><input id="cdLim" inputmode="numeric" maxlength="6" value="${d.limit || ''}" placeholder="ไม่จำกัด" aria-describedby="cdEl"></label></div>
+        <label class="sw cdf__once"><input type="checkbox" id="cdOnce" ${d.once ? 'checked' : ''}><span></span>ลูกค้า 1 คน (1 เบอร์) ใช้ได้ครั้งเดียว</label><em class="fl__e" id="cdEl"></em></fieldset>
+      <fieldset class="ped__g"><legend>5. ช่วงเวลา</legend>
+        <div class="fl2">
+          <div class="fl"><span>เริ่มใช้ได้</span><button type="button" class="rv__date" id="cdS" aria-haspopup="dialog"></button></div>
+          <div class="fl"><span>ใช้ได้ถึง <small>(รวมวันนั้น)</small></span><button type="button" class="rv__date" id="cdE" aria-haspopup="dialog"></button><label class="sw"><input type="checkbox" id="cdNoEnd" ${d.end ? '' : 'checked'}><span></span>ไม่มีวันสิ้นสุด</label></div></div>
+        <div class="chipsx chipsx--sm" role="group" aria-label="ช่วงเวลาลัด">${[['7', '7 วัน'], ['14', '14 วัน'], ['30', '30 วัน'], ['eom', 'ถึงสิ้นเดือนนี้'], ['nm', 'เดือนหน้าทั้งเดือน']].map(([k, l]) => `<button type="button" data-rq="${k}">${l}</button>`).join('')}</div>
+        <div class="fl"><span>ใช้ได้เฉพาะวัน <small>(ไม่เลือก = ทุกวัน)</small></span><div class="cdf__dow" role="group" aria-label="วันในสัปดาห์">${[1, 2, 3, 4, 5, 6, 0].map(i => `<button type="button" data-dw="${i}">${DOW[i]}</button>`).join('')}</div></div>
+        <em class="fl__e" id="cdEd"></em></fieldset>
+      <fieldset class="ped__g"><legend>6. ข้อความบนหน้าโปร</legend>
+        <p class="ped__note">เว้นว่างได้ ระบบจะใช้ข้อความที่เห็นเป็นตัวจางให้อัตโนมัติ</p>
+        <div class="fl2"><label class="fl"><span>ป้ายเล็ก</span><input id="cdTag" maxlength="16" value="${esc(d.tag)}"></label>
+          <label class="fl"><span>หัวข้อภาษาอังกฤษ</span><input id="cdTi" maxlength="24" value="${esc(d.title)}"></label></div>
+        <label class="fl"><span>หัวข้อภาษาไทย</span><input id="cdTh" maxlength="60" value="${esc(d.th)}"></label>
+        <label class="fl"><span>รายละเอียด</span><textarea id="cdBd" rows="2" maxlength="160">${esc(d.body)}</textarea></label></fieldset>
+      <label class="sw ped__live"><input type="checkbox" id="cdOn" ${d.on ? 'checked' : ''}><span></span>เปิดใช้งานโค้ดนี้</label>
+    </form>` });
+    const $c = s => el.querySelector(s), ft = el.querySelector('.adr__ft');
+    const intOf = v => Math.max(0, parseInt(String(v).replace(/\D/g, ''), 10) || 0);
+    function collect() {
+      d.code = $c('#cdC').value.toUpperCase().replace(/\s/g, ''); d.min = intOf($c('#cdMin').value); d.mq = intOf($c('#cdMq').value); d.limit = intOf($c('#cdLim').value); d.once = $c('#cdOnce').checked; d.on = $c('#cdOn').checked;
+      d.tag = $c('#cdTag').value.trim(); d.title = $c('#cdTi').value.trim(); d.th = $c('#cdTh').value.trim(); d.body = $c('#cdBd').value.trim(); d.pid = $c('#cdP').value;
+      const v = $c('#cdV'); if (v) d.val = d.type === 'gift' ? v.value.trim() : intOf(v.value);
+      if ($c('#cdNoEnd').checked) d.end = null;
+    }
+    function drawVal() {
+      const V = $c('#cdVal');
+      if (d.type === 'pct' || d.type === 'baht') { const pc = d.type === 'pct', v = typeof d.val === 'number' ? d.val : (pc ? 10 : 100); d.val = v;
+        V.innerHTML = `<div class="fl"><span>${pc ? 'ลดกี่ %' : 'ลดกี่บาท'} <i>*</i></span><div class="cdf__num"><input id="cdV" inputmode="numeric" maxlength="${pc ? 2 : 5}" value="${v || ''}" aria-describedby="cdEv"><i>${pc ? '%' : '฿'}</i></div></div>
+          <div class="chipsx chipsx--sm" role="group" aria-label="ค่าลัด">${(pc ? [5, 10, 15, 20, 25] : [30, 50, 100, 200]).map(n => `<button type="button" data-vq="${n}">${pc ? n + '%' : '฿' + n}</button>`).join('')}</div>`; }
+      else if (d.type === 'gift') { const v = typeof d.val === 'string' ? d.val : ''; d.val = v;
+        V.innerHTML = `<label class="fl"><span>ป้ายของแถม (โชว์บนคูปอง) <i>*</i></span><input id="cdV" maxlength="12" value="${esc(v)}" placeholder="เช่น +2 ซอง" aria-describedby="cdEv"><small>ระบบไม่ลดราคา ร้านแถมของให้ตอนแพ็ก (ดูโค้ดในรายละเอียดออเดอร์)</small></label>`; }
+      else { d.val = 0; V.innerHTML = `<p class="ped__note">${d.type === 'ship' ? 'ค่าส่งเป็น ฿0 ทุกออเดอร์ที่ใช้โค้ดนี้ (ตั้งยอดขั้นต่ำได้ในข้อ 4)' : 'ซื้อสินค้าในแบรนด์ที่เลือกครบ 3 ชิ้น ชิ้นที่ถูกที่สุดฟรี คละสินค้าได้ (ทุก 3 ชิ้นฟรี 1)'}</p>`; }
+      V.querySelectorAll('[data-vq]').forEach(b => b.onclick = () => { $c('#cdV').value = b.dataset.vq; refresh(); });
+    }
+    function drawProducts() { const l = productsFor(d.b); if (!l.some(p => p.id === d.pid)) d.pid = d.b === 'all' ? '' : l[0]?.id || '';
+      $c('#cdP').innerHTML = (d.b === 'all' ? '<option value="">ไม่ระบุ (ลิงก์ไปหน้าร้าน)</option>' : '') + l.map(p => `<option value="${p.id}" ${p.id === d.pid ? 'selected' : ''}>${esc(p.th)} · ${esc(brandOf(p).name)}</option>`).join(''); }
+    function paintPicks() {
+      el.querySelectorAll('[data-ty]').forEach(b => { b.setAttribute('aria-checked', b.dataset.ty === d.type); b.setAttribute('aria-pressed', b.dataset.ty === d.type); });
+      el.querySelectorAll('[data-cb]').forEach(b => { b.setAttribute('aria-checked', b.dataset.cb === d.b); b.setAttribute('aria-pressed', b.dataset.cb === d.b); });
+      el.querySelectorAll('[data-dw]').forEach(b => b.setAttribute('aria-pressed', d.dow.includes(+b.dataset.dw)));
+      $c('#cdS').innerHTML = dateBtn('s', d.start || t0); $c('#cdS').classList.toggle('on', !!d.start);
+      const ne = $c('#cdNoEnd').checked; $c('#cdE').disabled = ne; $c('#cdE').innerHTML = dateBtn('e', ne ? null : d.end, ne ? '<b>ไม่มีวันสิ้นสุด</b>' : 'แตะเพื่อเลือกวัน'); $c('#cdE').classList.toggle('on', !ne && !!d.end);
+    }
+    function errors() {
+      const e = {}, others = PROMOS.filter(p => p !== p0).map(p => p.code);
+      if (!d.code) e.c = 'ใส่โค้ด'; else if (!validCode(d.code)) e.c = 'ใช้ได้เฉพาะ A–Z และ 0–9 ยาว 4–16 ตัว'; else if (others.includes(d.code)) e.c = `มีโค้ด ${d.code} อยู่แล้ว เลือกชื่ออื่น`;
+      if (d.type === 'pct' && !(d.val >= 1 && d.val <= 90)) e.v = 'ส่วนลดต้องอยู่ระหว่าง 1–90%';
+      if (d.type === 'baht' && !(d.val >= 1)) e.v = 'ใส่จำนวนเงินที่ลด อย่างน้อย ฿1';
+      if (d.type === 'baht' && d.min && d.val >= d.min) e.v = `ส่วนลด ฿${num(d.val)} มากกว่ายอดขั้นต่ำ ฿${num(d.min)} ลองเพิ่มยอดขั้นต่ำ`;
+      if (d.type === 'gift' && !d.val) e.v = 'ใส่ป้ายของแถม เช่น +2 ซอง';
+      if (d.b !== 'all' && !d.pid) e.p = 'เลือกสินค้าที่จะโชว์บนคูปอง';
+      if (!$c('#cdNoEnd').checked && !d.end) e.d = 'เลือกวันสิ้นสุด หรือติ๊ก "ไม่มีวันสิ้นสุด"';
+      else if (d.end && d.start && d.end < d.start) e.d = 'วันสิ้นสุดต้องไม่ก่อนวันเริ่ม';
+      return e;
+    }
+    function showErr(e) {
+      $c('#cdEc').textContent = e.c || ''; $c('#cdC').setAttribute('aria-invalid', !!e.c); $c('#cdEv').textContent = e.v || ''; $c('#cdV')?.setAttribute('aria-invalid', !!e.v);
+      $c('#cdEp').textContent = e.p || ''; $c('#cdEd').textContent = e.d || '';
+      const sum = $c('#cdSum'); if (sum) sum.textContent = Object.keys(e).length ? `ยังบันทึกไม่ได้ · แก้ ${Object.keys(e).length} จุดที่มีสีแดง` : '';
+    }
+    /* what the promo will look like, and what state it lands in */
+    function preview() {
+      const s = sug(), full = { ...d, tag: d.tag || s.tag, title: d.title || s.title, th: d.th || s.th, body: d.body || s.body, code: d.code || 'CODE' };
+      $c('#cdTag').placeholder = s.tag; $c('#cdTi').placeholder = s.title; $c('#cdTh').placeholder = s.th; $c('#cdBd').placeholder = s.body;
+      const pv = { ...full, off: offOf(full), until: untilOf(full) }; $c('#cdPv').innerHTML = coupon(pv, true);
+      const ex = d.end && d.end + DAY <= Date.now(), soon = d.start && d.start > Date.now(), fullU = d.limit && u0 >= d.limit;
+      $c('#cdSt').innerHTML = !d.on ? '<span class="cst cst--off">ปิดอยู่</span> ลูกค้าใช้ไม่ได้ และไม่แสดงบนหน้าโปร'
+        : ex ? '<span class="cst cst--end">หมดอายุ</span> วันสิ้นสุดผ่านไปแล้ว ลูกค้าจะใช้ไม่ได้' : fullU ? `<span class="cst cst--full">ใช้ครบแล้ว</span> ใช้ไป ${num(u0)} ครั้ง เท่ากับจำนวนสิทธิ์`
+        : soon ? `<span class="cst cst--soon">ตั้งเวลาไว้</span> เริ่มแสดงและใช้ได้ ${thd(d.start)}` : '<span class="cst cst--live">ใช้งานอยู่</span> ลูกค้าเห็นบนหน้าโปรและใช้ได้ทันทีหลังบันทึก';
+    }
+    function refresh() { collect(); paintPicks(); preview(); if (tried) showErr(errors()); }
+    function foot() {
+      const canDel = !isNew && u0 === 0;
+      if (mode === 'edit') ft.innerHTML = `<p class="ped__sum" id="cdSum" role="alert"></p><div class="ped__btns"><button type="button" class="abtn" id="cdX">ยกเลิก</button><button type="button" class="abtn y" id="cdGo">${isNew ? 'สร้างโค้ด' : 'บันทึก'}</button></div>
+        ${!isNew ? `<div class="ped__more">${canDel ? '<button type="button" class="ped__lnk red" id="cdDel">ลบโค้ดนี้</button>' : '<span class="ped__note">มีออเดอร์ใช้โค้ดนี้แล้ว ลบไม่ได้ ปิดใช้งานแทนได้</span>'}</div>` : ''}`;
+      else if (mode === 'leave') ft.innerHTML = `<p class="adr__q"><b>ยังไม่ได้บันทึก</b> ทิ้งการแก้ไขทั้งหมดไหม?</p><div class="ped__btns"><button type="button" class="abtn" id="cdBack">กลับไปแก้ต่อ</button><button type="button" class="abtn red" id="cdDrop">ทิ้งการแก้ไข</button></div>`;
+      else if (mode === 'del') ft.innerHTML = `<p class="adr__q"><b>ลบโค้ด ${esc(p0.code)}?</b> ลบแล้วกู้คืนไม่ได้ (ยังไม่มีออเดอร์ใช้โค้ดนี้)</p><div class="ped__btns"><button type="button" class="abtn" id="cdBack">ไม่ลบ</button><button type="button" class="abtn red" id="cdDelOk">ลบโค้ด</button></div>`;
+      const on = (s, fn) => { const x = ft.querySelector(s); if (x) x.onclick = fn; };
+      on('#cdX', tryClose); on('#cdGo', save); on('#cdBack', () => { mode = 'edit'; foot(); }); on('#cdDrop', () => closeSheet());
+      on('#cdDel', () => { mode = 'del'; foot(); ft.querySelector('#cdBack').focus(); });
+      on('#cdDelOk', () => { savePromos(PROMOS.filter(p => p !== p0)); closeSheet(true); toast(`ลบโค้ด ${p0.code} แล้ว`); promos(); });
+      if (tried && mode === 'edit') showErr(errors());
+    }
+    function tryClose() { collect(); if (mode === 'edit' && JSON.stringify(d) !== init) { mode = 'leave'; foot(); ft.querySelector('#cdBack').focus(); } else closeSheet(); }
+    el._close = tryClose;
+    function save() {
+      collect(); tried = true; const e = errors(); showErr(e);
+      if (Object.keys(e).length) { ({ c: $c('#cdC'), v: $c('#cdV') || $c('[data-ty]'), p: $c('#cdP'), d: $c('#cdE') })[Object.keys(e)[0]]?.focus(); return; }
+      const s = sug(), rec = { ...d, tag: d.tag || s.tag, title: d.title || s.title, th: d.th || s.th, body: d.body || s.body, upd: Date.now(), by: who() }; if (isNew) rec.at = Date.now();
+      savePromos(isNew ? [...PROMOS, rec] : PROMOS.map(p => p === p0 ? rec : p));
+      closeSheet(true); const st2 = stateOf(byCode(rec.code)); toast(`${isNew ? 'สร้าง' : 'บันทึก'}โค้ด ${rec.code} แล้ว · ${STATE[st2]}`);
+      if (st.cf && st.cf !== 'all' && GRP[st2] !== st.cf) st.cf = 'all';
+      promos(); requestAnimationFrame(() => { const li = M().querySelector(`[data-code="${rec.code}"]`); if (li) { li.classList.add('flash'); li.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); } });
+    }
+    el.addEventListener('click', e => {
+      const ty = e.target.closest('[data-ty]'); if (ty) { collect(); d.type = ty.dataset.ty; d.val = null; drawVal(); refresh(); return; }
+      const cb = e.target.closest('[data-cb]'); if (cb) { collect(); d.b = cb.dataset.cb; drawProducts(); refresh(); return; }
+      const dw = e.target.closest('[data-dw]'); if (dw) { const i = +dw.dataset.dw; d.dow = d.dow.includes(i) ? d.dow.filter(x => x !== i) : [...d.dow, i].sort(); refresh(); return; }
+      const rq = e.target.closest('[data-rq]'); if (rq) { const k = rq.dataset.rq, n = new Date(t0); let a = t0, b;
+        if (k === 'eom') b = new Date(n.getFullYear(), n.getMonth() + 1, 0).getTime(); else if (k === 'nm') { a = new Date(n.getFullYear(), n.getMonth() + 1, 1).getTime(); b = new Date(n.getFullYear(), n.getMonth() + 2, 0).getTime(); } else b = addD(t0, +k - 1) - 0;
+        d.start = a; d.end = b; $c('#cdNoEnd').checked = false; refresh(); return; }
+    });
+    $c('#cdRnd')?.addEventListener('click', () => { collect(); const pre = (d.b === 'all' ? 'SHOP' : d.b.toUpperCase().slice(0, 4)) + (typeof d.val === 'number' && d.val ? d.val : ''), A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c; do { c = pre + Array.from({ length: 3 }, () => A[Math.floor(Math.random() * A.length)]).join(''); } while (PROMOS.some(p => p.code === c)); $c('#cdC').value = c; refresh(); });
+    $c('#cdC').addEventListener('input', e => { const x = e.target, p = x.selectionStart; x.value = x.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); x.setSelectionRange(p, p); });
+    ['#cdMin', '#cdMq', '#cdLim'].forEach(s => $c(s).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
+    el.addEventListener('input', e => { if (e.target.id === 'cdV' && d.type !== 'gift') e.target.value = e.target.value.replace(/\D/g, ''); refresh(); });
+    el.addEventListener('change', e => { if (e.target.id === 'cdNoEnd' && !e.target.checked && !d.end) d.end = addD(d.start || t0, 30); refresh(); });
+    $c('#cdS').onclick = () => openCal({ single: true, title: 'วันเริ่มใช้โค้ด', value: d.start || t0, min: Math.min(d.start || t0, t0), max: addD(t0, 730) - 0, onApply: r => { d.start = r.a; if (d.end && d.end < d.start) d.end = d.start; refresh(); } });
+    $c('#cdE').onclick = () => openCal({ single: true, title: 'ใช้โค้ดได้ถึงวันที่', value: d.end || addD(d.start || t0, 30) - 0, min: d.start || t0, max: addD(t0, 1095) - 0, onApply: r => { d.end = r.a; refresh(); } });
+    $c('#cdF').onsubmit = e => { e.preventDefault(); save(); };
+    drawVal(); drawProducts(); foot(); refresh(); init = JSON.stringify(d);
+    if (isNew) setTimeout(() => $c('#cdC').focus({ preventScroll: true }), 80);
   }
 
   /* ---------- report: Excel export ---------- */
@@ -780,7 +956,7 @@ export function mountAdmin(app, tab = 'dash') {
     if (sel.has('cus')) out.push({ name: 'ลูกค้า', title: 'ลูกค้า', sub: 'ยอดซื้อสะสมทั้งหมด (ไม่นับที่ยกเลิก)', cols: [24, 14, 26, 10, 14, 16, 10], head: ['ชื่อ', 'เบอร์', 'อีเมล', 'ออเดอร์', 'ยอดซื้อ', 'ล่าสุด', 'สมาชิก'],
       rows: custList().map(c => [c.name || '', c.ph, c.email || '', { v: c.n, f: 'int' }, { v: c.v, f: 'money' }, c.last ? { v: c.last, f: 'date' } : '', c.member ? 'ใช่' : '']) });
     if (sel.has('pro')) out.push({ name: 'โปรโมชั่น', title: 'การใช้โค้ดโปรโมชั่น', sub, cols: [14, 34, 14, 10, 14, 14], head: ['โค้ด', 'โปรโมชั่น', 'แบรนด์', 'ใช้', 'ส่วนลดรวม', 'ยอดขาย'],
-      rows: promoRows(l).map(r => [r.p.code, r.p.th, brandById(r.p.b).name, { v: r.n, f: 'int' }, { v: r.disc, f: 'money' }, { v: r.v, f: 'money' }]) });
+      rows: promoRows(l).map(r => [r.p.code, r.p.th, brandName(r.p.b), { v: r.n, f: 'int' }, { v: r.disc, f: 'money' }, { v: r.v, f: 'money' }]) });
     return out;
   }
 

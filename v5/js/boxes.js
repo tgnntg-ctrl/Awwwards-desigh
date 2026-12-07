@@ -7,7 +7,7 @@ import { thumb } from './gl.js';
 import { RM, clamp, easeIO, esc, toast, cartItems, lineP, subtotal, cartCount, setQty, removeLine, clearCart, addToCart, onCart } from './main.js';
 import { me, fmtPhone, normPhone } from './auth.js';
 import { STORES } from './stores.js';
-import { PROMOS } from './promos.js';
+import { applyCode } from './codes.js';
 import { statusKey, statusTh, moveStock, trackOf, CARRIERS } from './ops.js';
 
 /* ---------- orders ---------- */
@@ -76,19 +76,7 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   return g;
 }
 
-/* ---------- discount codes from the promotions page ---------- */
-function applyCode(code, items) {
-  const pr = PROMOS.find(p => p.code === code.trim().toUpperCase()); if (!pr) return { err: 'ไม่พบโค้ดนี้ ลองเช็กตัวสะกดอีกครั้ง' };
-  const mine = items.filter(i => brandOf(byId(i.id)).id === pr.b), bn = brandById(pr.b).name;
-  if (!mine.length) return { err: `โค้ดนี้ใช้กับสินค้า ${bn} ใส่สินค้าแบรนด์นี้ในตะกร้าก่อน` };
-  const sumB = mine.reduce((a, i) => a + lineP(i), 0);
-  if (/%$/.test(pr.off)) return { pr, disc: Math.round(sumB * parseFloat(pr.off) / 100), note: `ลด ${pr.off} สินค้า ${bn}` };
-  if (/^฿/.test(pr.off)) return { pr, disc: Math.min(sumB, +pr.off.slice(1)), note: `ลด ${pr.off}` };
-  if (pr.off === 'ส่งฟรี') return { pr, disc: 0, free: true, note: 'ส่งฟรี' };
-  if (pr.off === '3 จ่าย 2') { const it = mine.find(i => i.id === pr.pid); if (!it || it.q < 3) return { err: 'ใส่สินค้าตัวนี้ 3 ชิ้นขึ้นไปเพื่อใช้โค้ด' }; return { pr, disc: Math.floor(it.q / 3) * byId(it.id).sizes[it.s][1], note: '3 จ่าย 2' }; }
-  return { pr, disc: 0, note: `ได้ของแถม (${pr.off})` };
-}
-const totals = (items, code, how) => { const sub = items.reduce((a, i) => a + lineP(i), 0), c = code ? applyCode(code, items) : null, ok = c && !c.err;
+const totals = (items, code, how, phone) => { const sub = items.reduce((a, i) => a + lineP(i), 0), c = code ? applyCode(code, items, phone) : null, ok = c && !c.err;
   const disc = ok ? c.disc : 0, ship = how === 'pick' || (ok && c.free) || sub - disc >= SHIP_FREE ? 0 : SHIP; return { sub, disc, ship, total: sub - disc + ship, c }; };
 
 /* ---------- camera helper for a CSS 3D stage ---------- */
@@ -420,13 +408,15 @@ export function mountCheckout(app) {
     <div class="co__bar" id="coBar"><span id="coBarT"></span><button type="submit" form="coForm" class="co__barb">ชำระเงิน</button></div>
   </section>`;
   const $ = s => app.querySelector(s);
+  const curPhone = () => { const v = normPhone($('#cPhone')?.value || ''); return /^0\d{9}$/.test(v) ? v : (u?.phone || ''); };
+  const codeMsg = c => { $('#cMsg').textContent = c.err || `ใช้โค้ด ${c.pr.code} แล้ว · ${c.note}`; $('#cMsg').className = 'co__cmsg ' + (c.err ? 'bad' : 'ok'); };
   // mini box: top view, open, items inside
   const mini = makeBox({ items: it, state: 'open' }), mw = $('#coBoxW'); mw.appendChild(mini.el);
   const fitMini = () => { const v = $('#coBoxV'), k = Math.min(v.clientWidth / (mini.w + 2 * mini.fs), v.clientHeight / (mini.d * 2)) * .92; mw.style.transform = `translate(${v.clientWidth / 2}px,${v.clientHeight / 2}px) scale(${k}) rotateX(14deg) translate3d(0,0,${-mini.h}px)`; };
   fitMini(); addEventListener('resize', fitMini);
 
   function draw() {
-    const t = totals(it, code, how);
+    const t = totals(it, code, how, curPhone());
     $('#coTot').innerHTML = `<dt>ยอดสินค้า</dt><dd>${baht(t.sub)}</dd>${t.disc ? `<dt>ส่วนลด</dt><dd class="dc">−${baht(t.disc)}</dd>` : ''}<dt>ค่าส่ง</dt><dd>${t.ship ? baht(t.ship) : 'ฟรี'}</dd><dt class="big">รวม</dt><dd class="big">${baht(t.total)}</dd>`;
     $('#coPay').textContent = (pay === 'cod' ? 'ยืนยันสั่งซื้อ ' : 'ชำระเงิน ') + baht(t.total);
     $('#coBarT').innerHTML = `รวม <b>${baht(t.total)}</b>`; $('#coBar .co__barb').textContent = pay === 'cod' ? 'ยืนยันสั่งซื้อ' : 'ชำระเงิน';
@@ -436,8 +426,10 @@ export function mountCheckout(app) {
   app.querySelectorAll('input[name=how]').forEach(r => r.onchange = () => { how = r.value; $('#coHome').hidden = how !== 'home'; $('#coPick').hidden = how !== 'pick'; ['addr', 'zip'].forEach(k => show(k, '')); draw(); });
   app.querySelectorAll('input[name=pay]').forEach(r => r.onchange = () => { pay = r.value; draw(); });
   app.querySelectorAll('input[name=store]').forEach(r => r.onchange = () => { store = r.value; });
-  $('#cApply').onclick = () => { const v = $('#cCode').value.trim(); if (!v) { code = ''; $('#cMsg').textContent = ''; draw(); return; } const c = applyCode(v, it);
-    $('#cMsg').textContent = c.err || `ใช้โค้ด ${c.pr.code} แล้ว · ${c.note}`; $('#cMsg').className = 'co__cmsg ' + (c.err ? 'bad' : 'ok'); code = c.err ? '' : c.pr.code; draw(); };
+  $('#cApply').onclick = () => { const v = $('#cCode').value.trim(); if (!v) { code = ''; $('#cMsg').textContent = ''; draw(); return; } const c = applyCode(v, it, curPhone());
+    codeMsg(c); code = c.err ? '' : c.pr.code; draw(); };
+  /* a "once per customer" code is checked again when the phone number is known */
+  $('#cPhone').addEventListener('change', () => { if (!code) return; const c = applyCode(code, it, curPhone()); if (c.err) { codeMsg(c); code = ''; draw(); } });
   $('#cCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#cApply').click(); } });
 
   const F = { name: $('#cName'), phone: $('#cPhone'), addr: $('#cAddr'), zip: $('#cZip') }, E = { name: '#eName', phone: '#ePhone', addr: '#eAddr', zip: '#eZip' };
@@ -453,6 +445,7 @@ export function mountCheckout(app) {
     const sum = $('#coSum');
     if (bad.length) { sum.hidden = false; sum.innerHTML = `<b>ยังขาดอีก ${bad.length} ช่อง</b><ul>${bad.map(([k, m]) => `<li><a href="#" data-k="${k}">${LAB[k]}: ${m}</a></li>`).join('')}</ul>`;
       sum.querySelectorAll('a').forEach(a => a.onclick = ev => { ev.preventDefault(); F[a.dataset.k].focus(); }); sum.focus(); sum.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); return; }
+    if (code) { const c = applyCode(code, it, curPhone()); if (c.err) { codeMsg(c); code = ''; draw(); sum.hidden = false; sum.innerHTML = `<b>โค้ดส่วนลดใช้ไม่ได้</b><ul><li><a href="#" id="sumCode">${esc(c.err)}</a></li></ul>`; $('#sumCode').onclick = ev => { ev.preventDefault(); $('#cCode').focus(); }; sum.focus(); return; } }
     sum.hidden = true; paying = true;
     const t = draw(), o = { no: 'AAP-' + String(Date.now()).slice(-6), at: Date.now(), items: it.map(i => ({ ...i })), sub: t.sub, disc: t.disc, ship: t.ship, total: t.total, code, how, store, pay,
       name: F.name.value.trim().replace(/\s+/g, ' '), phone: normPhone(F.phone.value), addr: how === 'home' ? F.addr.value.trim().replace(/\s+/g, ' ') : '', zip: how === 'home' ? F.zip.value.trim() : '' };

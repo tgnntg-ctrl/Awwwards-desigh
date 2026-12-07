@@ -3,22 +3,11 @@
 import { PRODUCTS, BRANDS, byId, baht } from './data.js';
 import { Pack, raycast, view, thumb, PHONE } from './gl.js';
 import { RM, TOUCH, clamp, lerp, easeIO, esc, scrollY_, scrollTo, toast, setFlav } from './main.js';
+import { PROMOS, shown, condText } from './codes.js';
 
-export const PROMOS = [
-  { b: 'aap', pid: 'chicken', off: '15%', tag: 'ซื้อคู่', title: 'BUY 2 SAVE 15%', th: 'อาหารเม็ด 2 ถุง ลด 15%', body: 'เลือกสูตรไหนก็ได้ของ ALLABOUTPET คละขนาดได้ ส่วนลดคิดตอนชำระเงิน', code: 'AAP2X15', until: '31 ธ.ค. 2026' },
-  { b: 'aap', pid: 'salmon', off: '฿100', tag: 'สมาชิกใหม่', title: 'NEW PAW ฿100', th: 'คูปองสมาชิกใหม่ ลด ฿100', body: 'สมัครสมาชิกแล้วใช้โค้ดนี้ ลด ฿100 เมื่อซื้อครบ ฿590 ใช้ได้ครั้งเดียว', code: 'NEWPAW100', until: '31 ม.ค. 2027' },
-  { b: 'aap', pid: 'lamb', off: 'ส่งฟรี', tag: 'ทุกวันศุกร์', title: 'FREE SHIP FRIDAY', th: 'ส่งฟรีไม่มีขั้นต่ำ ทุกวันศุกร์', body: 'สั่งวันศุกร์ ส่งฟรีทั่วไทย ไม่ต้องซื้อครบ ฿990', code: 'FRIFREE', until: 'ทุกศุกร์ ถึงสิ้นปี' },
-  { b: 'kibbo', pid: 'beef', off: '20%', tag: 'ถุงใหญ่', title: 'BIG BAG −20%', th: 'เนื้อวัว & แครอท 8 กก. ลด 20%', body: 'ถุงใหญ่คุ้มสุด สำหรับบ้านหมาหลายตัว หรือหมาพันธุ์ใหญ่', code: 'KIBBO8KG', until: '15 ม.ค. 2027' },
-  { b: 'kibbo', pid: 'puppy', off: 'ของแถม', tag: 'ลูกหมา', title: 'PUPPY STARTER', th: 'ซื้อสูตรลูกหมา แถมชามกันลื่น', body: 'ซื้อ PUPPY CHICKEN & RICE ขนาด 3 กก. รับชามกันลื่นฟรี 1 ใบ ของมีจำนวนจำกัด', code: 'PUPBOWL', until: 'จนกว่าของจะหมด' },
-  { b: 'neko', pid: 'mousse', off: '+2 ซอง', tag: 'ยกกล่อง', title: 'BOX 12 GET 2', th: 'มูสทูน่า 12 ซอง แถม 2 ซอง', body: 'ซื้อแบบกล่อง 12 ซอง รับเพิ่มอีก 2 ซอง ให้น้องได้น้ำเพิ่มทุกวัน', code: 'NEKO14', until: '28 ก.พ. 2027' },
-  { b: 'neko', pid: 'bonito', off: '10%', tag: 'ขนมแมว', title: 'BONITO −10%', th: 'ปลาโอแห้ง ลด 10%', body: 'โรยบนอาหารเม็ดให้แมวช่างเลือก ลดทุกขนาด', code: 'BONITO10', until: '31 ธ.ค. 2026' },
-  { b: 'muncho', pid: 'jerky', off: '3 จ่าย 2', tag: 'ขนมรางวัล', title: 'BUY 3 PAY 2', th: 'ขนม MUNCHO ซื้อ 3 จ่าย 2', body: 'คละรสได้ ทั้งไก่อบแห้งและแซลมอนกรอบ ชิ้นที่ถูกที่สุดฟรี', code: 'MUNCH32', until: '31 ม.ค. 2027' },
-  { b: 'muncho', pid: 'crisps', off: '฿30', tag: 'ซองแรก', title: 'FIRST CRUNCH ฿30', th: 'แซลมอนกรอบ ซองแรกลด ฿30', body: 'ลองครั้งแรกในราคาพิเศษ จำกัด 1 ซองต่อบัญชี', code: 'CRUNCH30', until: '31 ธ.ค. 2026' },
-  { b: 'pawlab', pid: 'senior', off: '25%', tag: 'ถุงแรก', title: 'SENIOR −25%', th: 'สูตรแมวสูงวัย ถุงแรกลด 25%', body: 'สำหรับแมว 7 ปีขึ้นไป ลองถุงแรกในราคาพิเศษ', code: 'SENIOR25', until: '31 มี.ค. 2027' },
-  { b: 'pawlab', pid: 'dental', off: '+7 ชิ้น', tag: 'แพ็กใหญ่', title: 'DENTAL +7', th: 'ขนมขัดฟัน 28 ชิ้น แถม 7 ชิ้น', body: 'ครบหนึ่งเดือนพอดี วันละชิ้น ดูแลฟันต่อเนื่อง', code: 'DENTAL35', until: '28 ก.พ. 2027' },
-];
+export { PROMOS };
 const HEROP = { aap: 'chicken', kibbo: 'beef', neko: 'tuna', muncho: 'jerky', pawlab: 'senior' };
-const promosOf = b => PROMOS.filter(p => p.b === b);
+const promosOf = b => shown(b);
 const maxOff = b => { const pc = promosOf(b).filter(p => p.off.endsWith('%')).map(p => parseInt(p.off)); return pc.length ? `ลดสูงสุด ${Math.max(...pc)}%` : 'ของแถมและส่วนลดพิเศษ'; };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mixA = (A, B, t) => A.map((v, i) => lerp(v, B[i], t)), rgb = A => `rgb(${A.map(Math.round).join(',')})`;
@@ -30,12 +19,13 @@ export function copyCode(code) {
   const ok = () => toast(`คัดลอกโค้ด ${code} แล้ว ใช้ตอนชำระเงินได้เลย`);
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(ok, () => toast(`โค้ดคือ ${code}`)); else toast(`โค้ดคือ ${code}`);
 }
-const coupon = p => { const br = BRANDS.find(b => b.id === p.b); return `<article class="cp" style="--bc:${br.color}">
-  <div class="cp__stub"><span class="cp__off disp">${esc(p.off)}</span><span class="cp__br">${br.name}</span></div>
+export const ALLB = { id: 'all', name: 'ทุกแบรนด์', th: 'ใช้ได้ทั้งร้าน', color: '#FFC23D' };
+export const coupon = (p, prev) => { const br = p.b === 'all' ? ALLB : BRANDS.find(b => b.id === p.b) || ALLB, c = condText(p), pid = p.pid && byId(p.pid) ? p.pid : ''; return `<article class="cp" style="--bc:${br.color}">
+  <div class="cp__stub"><span class="cp__off disp">${esc(p.off)}</span><span class="cp__br">${esc(br.name)}</span></div>
   <div class="cp__body"><p class="cp__tag">${esc(p.tag)}</p><h3 class="cp__h">${esc(p.th)}</h3><p class="cp__p">${esc(p.body)}</p>
-    <p class="cp__until">ใช้ได้ถึง ${esc(p.until)}</p>
-    <div class="cp__row"><button type="button" class="cp__code" data-copy="${p.code}" aria-label="คัดลอกโค้ด ${p.code}"><span>${p.code}</span><b>คัดลอก</b></button><a class="cp__go" href="#p-${p.pid}">ดูสินค้า →</a></div></div>
-  <img class="cp__img" src="${thumb(p.pid)}" alt="" loading="lazy"></article>`; };
+    <p class="cp__until">${esc(p.until)}${c ? ' · ' + esc(c) : ''}</p>
+    <div class="cp__row"><button type="button" class="cp__code" ${prev ? 'tabindex="-1"' : `data-copy="${esc(p.code)}"`} aria-label="คัดลอกโค้ด ${esc(p.code)}"><span>${esc(p.code)}</span><b>คัดลอก</b></button><a class="cp__go" href="${pid ? '#p-' + pid : '#shop'}"${prev ? ' tabindex="-1"' : ''}>${pid ? 'ดูสินค้า' : 'ไปช้อป'} →</a></div></div>
+  ${pid ? `<img class="cp__img" src="${thumb(pid)}" alt="" loading="lazy">` : ''}</article>`; };
 
 export function mountPromos(app) {
   const N = BRANDS.length;
@@ -44,7 +34,7 @@ export function mountPromos(app) {
       <div class="grid-bg" aria-hidden="true"></div>
       <div class="pst__man" id="pMan" aria-hidden="true"><span class="disp">SAVE</span><span class="disp">MORE</span></div>
       <div class="pst__ui ph" id="pHero">
-        <p class="ph__k">PROMOTIONS · ${PROMOS.length} โปร ${N} แบรนด์</p>
+        <p class="ph__k">PROMOTIONS · ${shown().length} โปร ${N} แบรนด์</p>
         <h1 class="ph__t disp" id="pTitle" aria-live="polite"><span class="cur">${BRANDS[0].name}</span></h1>
         <p class="ph__s" id="pSub">${maxOff(BRANDS[0].id)} · ${promosOf(BRANDS[0].id).length} โปร</p>
         <div class="ph__chips" role="group" aria-label="เลือกแบรนด์">${BRANDS.map((b, i) => `<button type="button" data-bi="${i}" style="--bc:${b.color}" aria-pressed="${i === 0}">${b.name}</button>`).join('')}</div>
@@ -68,7 +58,7 @@ export function mountPromos(app) {
     </div>
   </section>
   <section class="plist" id="plist" aria-labelledby="plistH">
-    <div class="plist__head"><h2 class="disp" id="plistH">ALL DEALS</h2><p>โปรทั้งหมด ${PROMOS.length} รายการ แยกตามแบรนด์ กดโค้ดเพื่อคัดลอก</p>
+    <div class="plist__head"><h2 class="disp" id="plistH">ALL DEALS</h2><p>โปรทั้งหมด ${shown().length} รายการ แยกตามแบรนด์ กดโค้ดเพื่อคัดลอก</p>
       <div class="chips plist__chips" role="group" aria-label="กรองตามแบรนด์"><button type="button" data-lb="" aria-pressed="true">ทุกแบรนด์</button>${BRANDS.map(b => `<button type="button" data-lb="${b.id}" aria-pressed="false">${b.name}</button>`).join('')}</div></div>
     <div id="plGroups"></div>
     <p class="plist__note">โปรโมชันและโค้ดในหน้านี้เป็นข้อมูลตัวอย่าง</p>
@@ -78,7 +68,8 @@ export function mountPromos(app) {
   /* ---------- plain list ---------- */
   let lb = '';
   function drawList() {
-    $('#plGroups').innerHTML = BRANDS.filter(b => !lb || b.id === lb).map(b => `<section class="plg" style="--bc:${b.color}"><h3 class="plg__h"><span class="disp">${b.name}</span><span>${b.th} · ${promosOf(b.id).length} โปร</span></h3><div class="plg__grid">${promosOf(b.id).map(coupon).join('')}</div></section>`).join('');
+    const wide = shown('all');
+    $('#plGroups').innerHTML = (!lb && wide.length ? `<section class="plg" style="--bc:${ALLB.color}"><h3 class="plg__h"><span class="disp">ALL BRANDS</span><span>${ALLB.th} · ${wide.length} โปร</span></h3><div class="plg__grid">${wide.map(p => coupon(p)).join('')}</div></section>` : '') + BRANDS.filter(b => !lb || b.id === lb).map(b => `<section class="plg" style="--bc:${b.color}"><h3 class="plg__h"><span class="disp">${b.name}</span><span>${b.th} · ${promosOf(b.id).length} โปร</span></h3><div class="plg__grid">${promosOf(b.id).map(p => coupon(p)).join('')}${promosOf(b.id).length ? '' : '<p class="plg__none">ตอนนี้ยังไม่มีโปรของแบรนด์นี้</p>'}</div></section>`).join('');
     app.querySelectorAll('[data-lb]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lb === lb));
   }
   drawList();
@@ -107,6 +98,7 @@ export function mountPromos(app) {
     $('#pSub').textContent = `${maxOff(b.id)} · ${promosOf(b.id).length} โปร`;
     app.querySelectorAll('[data-bi]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.bi === i));
     setFlav(b.color); buildIcons(); step = -1;
+    if (!promosOf(b.id).length) { $('#sTag').textContent = b.name; $('#sTitle').textContent = 'COMING SOON'; $('#sTh').textContent = 'ตอนนี้ยังไม่มีโปรของแบรนด์นี้'; $('#sBody').textContent = 'ดูโปรของแบรนด์อื่น หรือกลับมาเช็กใหม่เร็วๆ นี้'; $('#sUntil').textContent = ''; app.querySelector('.ps2__cp').hidden = true; } else app.querySelector('.ps2__cp').hidden = false;
   }
   $('#pPrev').onclick = () => setBrand(target - 1); $('#pNext').onclick = () => setBrand(target + 1);
   app.querySelectorAll('[data-bi]').forEach(x => x.onclick = () => setBrand(+x.dataset.bi));
@@ -134,7 +126,7 @@ export function mountPromos(app) {
     const blur = [$('#sTag'), $('#sTh'), $('#sBody'), $('#sUntil'), app.querySelector('.ps2__cp')];
     blur.forEach(el => el.classList.add('blur'));
     setTimeout(() => { $('#sTag').innerHTML = `<span class="sq" aria-hidden="true"></span>${br.name} · ${esc(p.tag)}`; $('#sTag').classList.remove('blur'); }, RM ? 0 : 200);
-    setTimeout(() => { $('#sTh').textContent = p.th; $('#sBody').textContent = p.body; $('#sUntil').textContent = `ใช้ได้ถึง ${p.until}`;
+    setTimeout(() => { $('#sTh').textContent = p.th; $('#sBody').textContent = p.body; $('#sUntil').textContent = p.until;
       const c = $('#sCode'); c.dataset.copy = p.code; c.setAttribute('aria-label', `คัดลอกโค้ด ${p.code}`); c.querySelector('span').textContent = p.code; $('#sGo').href = '#p-' + p.pid;
       blur.forEach(el => el.classList.remove('blur')); }, RM ? 0 : 360);
     decode($('#sTitle'), p.title);
@@ -164,7 +156,7 @@ export function mountPromos(app) {
     const man = $('#pMan'), mo = smooth(3.25, 3.6, Y) * (1 - smooth(4.3, 4.55, Y));
     man.style.opacity = mo; man.style.visibility = mo < .01 ? 'hidden' : 'visible'; if (mo >= .01) { man.style.color = rgb(mixA(hex(br.color), [0, 0, 0], .32)); man.style.filter = `blur(${lerp(22, 2, easeIO(m))}px)`; man.style.transform = `translateX(${(m - .5) * 3}vw) scale(${lerp(1.08, 1, m)})`; }
     // story step
-    if (Y > S0 - .05 && Y < S1 + .2) { const i = Math.min(ps.length - 1, Math.floor(s * ps.length)); if (i !== step) setStep(i); }
+    if (ps.length && Y > S0 - .05 && Y < S1 + .2) { const i = Math.min(ps.length - 1, Math.floor(s * ps.length)); if (i !== step) setStep(i); }
     // hero poses
     const hc = { x: W / 2, y: H * (ph ? .52 : .6), h: Math.min(H * (ph ? .38 : .5), W * (ph ? .55 : .3) * 1.42) };
     const idle = RM ? 0 : 1;
