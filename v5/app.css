@@ -145,7 +145,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 
 /* ---------- inside (pinned story) ---------- */
 .inside{position:relative;height:500vh;background:#000;color:#fff}
-.pin{position:sticky;top:0;height:100svh;overflow:hidden}
+.pin{position:sticky;top:0;height:100svh;overflow:hidden;overflow:clip}
 .in-num{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font:400 min(62vh,44vw)/.8 var(--disp);color:transparent;-webkit-text-stroke:2px var(--flav);opacity:.9}
 .in-head{position:absolute;left:clamp(16px,3vw,48px);top:30%;font:400 clamp(48px,7vw,116px)/.86 var(--disp);text-transform:uppercase;max-width:34vw}
 .in-th{display:block;font:800 clamp(18px,1.8vw,26px)/1.25 var(--th);margin-top:18px;text-transform:none;max-width:22em}
@@ -767,7 +767,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 
 /* ---------- promotions: pinned scroll story ---------- */
 .pst{position:relative}
-.pst__pin{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--flav);transition:none}
+.pst__pin{position:sticky;top:0;height:100svh;overflow:hidden;overflow:clip;background:var(--flav);transition:none;touch-action:pan-y}
 .pst__ui{position:absolute;inset:0;z-index:5}
 .pst__man{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;z-index:1;will-change:filter,transform}
 .pst__man span{font-size:min(30vw,46vh);line-height:.8;color:inherit}

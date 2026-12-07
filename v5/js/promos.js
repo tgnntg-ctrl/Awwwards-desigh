@@ -111,10 +111,10 @@ export function mountPromos(app) {
   $('#pPrev').onclick = () => setBrand(target - 1); $('#pNext').onclick = () => setBrand(target + 1);
   app.querySelectorAll('[data-bi]').forEach(x => x.onclick = () => setBrand(+x.dataset.bi));
   const heroOn = () => Y < .3;
-  pin.addEventListener('pointerdown', e => { if (!heroOn() || e.button || e.target.closest('button,a')) return; drag = { x: e.clientX, c0: car, moved: false, lx: e.clientX, lt: performance.now() }; vel = 0; });
-  const onMove = e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true; if (drag.moved) { car = clamp(drag.c0 - dx / stepPx(), -.4, N - .6); target = car; cv = 0; const now = performance.now(), v = -(e.clientX - drag.lx) / stepPx() / Math.max(1, (now - drag.lt) / 1000); vel = clamp(lerp(vel, v, .35), -14, 14); drag.lx = e.clientX; drag.lt = now; } };
+  pin.addEventListener('pointerdown', e => { if (!heroOn() || e.button || e.target.closest('button,a')) return; drag = { x: e.clientX, y: e.clientY, c0: car, moved: false, lx: e.clientX, lt: performance.now() }; vel = 0; });
+  const onMove = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; } if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) drag.moved = true; if (drag.moved) { car = clamp(drag.c0 - dx / stepPx(), -.4, N - .6); target = car; cv = 0; const now = performance.now(), v = -(e.clientX - drag.lx) / stepPx() / Math.max(1, (now - drag.lt) / 1000); vel = clamp(lerp(vel, v, .35), -14, 14); drag.lx = e.clientX; drag.lt = now; } };
   const onUp = e => { if (!drag) return; const d = drag; drag = null; if (d.moved) { if (performance.now() - d.lt > 90) vel = 0; setBrand(car + vel * .22); } else { const hit = raycast(heroPacks, e.clientX, e.clientY); if (hit) setBrand(hit.bi); } };
-  addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
+  addEventListener('pointermove', onMove, { passive: true }); addEventListener('pointerup', onUp); const onCancel = () => { if (drag?.moved) setBrand(car); drag = null; }; addEventListener('pointercancel', onCancel);
   const onKey = e => { if (!heroOn() || e.target.closest('input,textarea')) return; if (e.key === 'ArrowRight') setBrand(target + 1); if (e.key === 'ArrowLeft') setBrand(target - 1); };
   addEventListener('keydown', onKey);
 
@@ -162,7 +162,7 @@ export function mountPromos(app) {
     const op = { pHero: (1 - smooth(.05, .35, Y)), pStory: smooth(.55, .8, Y) * (1 - smooth(3.1, 3.3, Y)), pLine: smooth(4.55, 4.85, Y) };
     for (const [id, o] of Object.entries(op)) { const el = $('#' + id); el.style.opacity = o; el.style.visibility = o < .01 ? 'hidden' : 'visible'; el.style.pointerEvents = o < .5 ? 'none' : ''; }
     const man = $('#pMan'), mo = smooth(3.25, 3.6, Y) * (1 - smooth(4.3, 4.55, Y));
-    man.style.opacity = mo; man.style.color = rgb(mixA(hex(br.color), [0, 0, 0], .32)); man.style.filter = `blur(${lerp(22, 2, easeIO(m))}px)`; man.style.transform = `translateX(${(m - .5) * 3}vw) scale(${lerp(1.08, 1, m)})`;
+    man.style.opacity = mo; man.style.visibility = mo < .01 ? 'hidden' : 'visible'; if (mo >= .01) { man.style.color = rgb(mixA(hex(br.color), [0, 0, 0], .32)); man.style.filter = `blur(${lerp(22, 2, easeIO(m))}px)`; man.style.transform = `translateX(${(m - .5) * 3}vw) scale(${lerp(1.08, 1, m)})`; }
     // story step
     if (Y > S0 - .05 && Y < S1 + .2) { const i = Math.min(ps.length - 1, Math.floor(s * ps.length)); if (i !== step) setStep(i); }
     // hero poses
@@ -199,6 +199,6 @@ export function mountPromos(app) {
   return {
     frame,
     enter() {},
-    destroy() { heroPacks.concat(linePacks).forEach(p => p.dispose()); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('keydown', onKey); clearInterval(decT); },
+    destroy() { heroPacks.concat(linePacks).forEach(p => p.dispose()); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onCancel); removeEventListener('keydown', onKey); clearInterval(decT); },
   };
 }
