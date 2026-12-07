@@ -1,0 +1,107 @@
+/* Shop entrance + browsing basket.
+   1. shopDoors(mid): every time you walk into the shop from another page, the screen becomes the shop front:
+      awning, sign, a doorway with two glass push doors. Through the glass you see the real products on the shelves.
+      The bell rings, the doors swing inward (CSS 3D, hinged at the frame), the lights come on and the camera walks
+      through the doorway into the shop page, which is mounted underneath while the doors are open. Tap to skip.
+   2. Basket: while browsing (shop + product pages) a basket sits on a small counter at the bottom of the screen.
+      Every pack you add flies into it and drops in; the newest packs peek over the rim. Tap it to see your boxes. */
+import { PRODUCTS, baht } from './data.js';
+import { thumb } from './gl.js';
+import { RM, bezier, cartItems, cartCount, subtotal, onCart } from './main.js';
+
+const E = { press: bezier(.45, 0, .55, 1), open: bezier(.22, .8, .25, 1), back: bezier(.3, 0, .3, 1), walk: bezier(.65, 0, .3, 1), fade: bezier(.2, .7, .2, 1) };
+let tap = [innerWidth / 2, innerHeight * .9];
+addEventListener('pointerdown', e => { tap = [e.clientX, e.clientY]; }, { capture: true, passive: true });
+
+/* the basket body is shared by the shop counter (inside the doors) and the floating one */
+const BACK = `<svg class="bk__bk" viewBox="0 0 120 90" aria-hidden="true"><path d="M24 36C24 2 96 2 96 36" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/><path d="M24 36C24 2 96 2 96 36" fill="none" stroke="var(--bk,#E9B04A)" stroke-width="3.4" stroke-linecap="round"/><path d="M9 32H111L106 44H14Z" fill="#7a4f22" stroke="#000" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const FRONT = `<svg class="bk__fr" viewBox="0 0 120 90" aria-hidden="true"><path d="M8 40H112L102 87H18Z" fill="var(--bk,#E9B04A)" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+  <g stroke="#000" stroke-width="1.6" opacity=".55"><path d="M30 41L33 86M45 41L46.5 86M60 41V86M75 41L73.5 86M90 41L87 86"/><path d="M12 56H108M14 71H106" stroke-dasharray="7 4"/></g>
+  <path d="M4 32H116V42H4Z" fill="var(--bk,#E9B04A)" stroke="#000" stroke-width="3" stroke-linejoin="round"/><path d="M8 37H112" stroke="#000" stroke-width="1.4" stroke-dasharray="5 4" opacity=".6"/></svg>`;
+const SLOT = [[2, -8], [32, 4], [60, -4], [16, 9], [46, -10], [72, 7]]; // [left %, rotate deg]
+const packs = (ids, n = 6) => ids.slice(-n).map((id, k) => `<img class="bk__it" src="${thumb(id)}" alt="" style="left:${SLOT[k][0]}%;--r:${SLOT[k][1]}deg">`).join('');
+export const basketHTML = ids => `<div class="bk__b">${BACK}<div class="bk__in">${packs(ids)}</div>${FRONT}</div>`;
+
+/* ---------- 1. the shop doors ---------- */
+const DOOR = (side) => `<div class="sd__door ${side}"><div class="sd__face">
+    <div class="sd__glass">${side === 'l' ? '<span class="sd__gt disp">ALL<br>ABOUT</span><img class="sd__gm" src="img/mark.svg" alt="">' : '<span class="sd__gt disp">PET</span><div class="sd__open"><i></i><b class="disp">OPEN</b><span>เปิดแล้ว 9:00–21:00</span></div>'}</div>
+    <div class="sd__kick"><b class="disp">PUSH</b><span>ผลัก</span></div><i class="sd__bar"></i><i class="sd__sh"></i></div><i class="sd__edge"></i></div>`;
+
+function shelves(n) {
+  const L = PRODUCTS.length ? PRODUCTS : [], row = k => Array.from({ length: n }, (_, i) => L[(k * n + i) % L.length]);
+  return [0, 1, 2].map(k => `<div class="sd__row"><div class="sd__goods">${row(k).map(p => `<span class="sd__g"><img src="${thumb(p.id)}" alt=""><em>${baht(p.sizes[0][1])}</em></span>`).join('')}</div><i class="sd__plank"></i></div>`).join('');
+}
+
+export async function shopDoors(color, mid) {
+  if (RM) return mid();
+  const ov = document.createElement('div'); ov.className = 'sd'; ov.setAttribute('aria-hidden', 'true'); ov.style.setProperty('--flav', color);
+  const wide = innerWidth >= 1000, dw = Math.min(innerWidth * .92, Math.min(innerHeight * .62, 720) * .98), per = Math.max(3, Math.round(dw / 100));
+  const win = side => `<div class="sd__win ${side}"><div class="sd__wgl">${PRODUCTS.slice(side === 'l' ? 0 : 3, side === 'l' ? 3 : 6).map(p => `<span class="sd__ped"><img src="${thumb(p.id)}" alt=""></span>`).join('')}<b class="sd__new disp">NEW · ใหม่</b></div></div>`;
+  ov.innerHTML = `<div class="sd__scene">
+      <div class="sd__wall"></div>${wide ? win('l') + win('r') : ''}
+      <div class="sd__sign"><img src="img/mark.svg" alt=""><div><b class="disp">ALLABOUTPET</b><span>PET FOOD · อาหารสัตว์อบช้า</span></div></div>
+      <div class="sd__awn"></div>
+      <div class="sd__way">
+        <div class="sd__in"><i class="sd__lamp" style="left:28%"></i><i class="sd__lamp" style="left:72%"></i>${shelves(per)}
+          <div class="sd__floor"></div><div class="sd__ctr"><div class="sd__bk">${basketHTML([])}</div><b class="disp">CASHIER · จ่ายเงิน</b></div><i class="sd__dim"></i></div>
+        <div class="sd__doors">${DOOR('l')}${DOOR('r')}</div>
+        <div class="sd__bell"><i></i><svg viewBox="0 0 40 40"><path d="M20 6c-7 0-11 6-11 14v6l-4 5h30l-4-5v-6c0-8-4-14-11-14z" fill="#FFC23D" stroke="#000" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="34" r="3.4" fill="#000"/></svg></div>
+        <b class="sd__ding disp">กริ๊ง!</b>
+      </div>
+      <div class="sd__walk"></div><div class="sd__mat"><span class="disp">WELCOME</span> ยินดีต้อนรับ</div>
+    </div><p class="sd__skip">แตะเพื่อข้าม</p>`;
+  document.body.appendChild(ov);
+  const $ = s => ov.querySelector(s), L = $('.sd__door.l'), R = $('.sd__door.r'), shL = L.querySelector('.sd__sh'), shR = R.querySelector('.sd__sh');
+  const dim = $('.sd__dim'), scene = $('.sd__scene'), sign = $('.sd__open'), bell = $('.sd__bell');
+  let skip = false; const doSkip = () => { skip = true; }; ov.addEventListener('pointerdown', doSkip); addEventListener('keydown', doSkip, { once: true });
+  const tween = (ms, f) => new Promise(res => { const t0 = performance.now(); (function k(t) { const p = skip ? 1 : Math.min(1, (t - t0) / ms); f(p); p < 1 ? requestAnimationFrame(k) : res(); })(t0); });
+  const wait = ms => skip ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
+  const MAX = 84;
+  const set = a => { L.style.transform = `rotateY(${a}deg)`; R.style.transform = `rotateY(${-a}deg)`; const s = Math.max(0, a) / MAX * .5; shL.style.opacity = shR.style.opacity = s; sign.style.transform = `rotate(${-Math.max(0, a) * .35}deg)`; };
+  set(0);
+  // 1. the shop front grows out of the tap point
+  const R0 = Math.hypot(innerWidth, innerHeight);
+  await ov.animate([{ clipPath: `circle(0px at ${tap[0]}px ${tap[1]}px)` }, { clipPath: `circle(${R0}px at ${tap[0]}px ${tap[1]}px)` }], { duration: skip ? 1 : 420, easing: 'cubic-bezier(.7,0,.2,1)' }).finished;
+  await wait(120);
+  // 2. bell + a small pull before the push
+  if (!skip) { bell.animate([{ rotate: '0deg' }, { rotate: '24deg' }, { rotate: '-20deg' }, { rotate: '14deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], { duration: 900, easing: 'ease-out' }); $('.sd__ding').classList.add('on'); }
+  await tween(180, p => set(-1.6 * E.press(p)));
+  // 3. doors swing inward; the lights come on; the shop page mounts underneath once they are mostly open
+  let mounted = null;
+  await tween(640, p => { set(-1.6 + (MAX + 4 + 1.6) * E.open(p)); dim.style.opacity = .74 * (1 - E.fade(Math.min(1, p * 1.4))); if (p > .55 && !mounted) mounted = mid(); });
+  await tween(200, p => set(MAX + 4 - 4 * E.back(p)));
+  await (mounted || mid());
+  // 4. walk through the doorway
+  const r = $('.sd__way').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.3, tx = innerWidth / 2 - cx, ty = innerHeight / 2 - cy;
+  scene.style.transformOrigin = `${cx}px ${cy}px`; $('.sd__skip').remove();
+  await tween(680, p => { const k = E.walk(p); scene.style.transform = `translate(${tx * k}px,${ty * k}px) scale(${1 + (S - 1) * k})`; ov.style.opacity = p < .55 ? 1 : 1 - E.fade((p - .55) / .45); });
+  removeEventListener('keydown', doSkip); ov.remove();
+}
+
+/* ---------- 2. the browsing basket ---------- */
+let bk = null, shown = false, lastN = 0;
+const unitIds = () => cartItems().flatMap(i => Array(Math.min(i.q, 6)).fill(i.id));
+function draw(drop) {
+  if (!bk) return; const n = cartCount();
+  bk.querySelector('.bk__in').innerHTML = packs(unitIds());
+  bk.querySelector('.bk__tag').innerHTML = n ? `<b>${n}</b> ชิ้น · ${baht(subtotal())}` : 'ตะกร้ายังว่าง';
+  bk.setAttribute('aria-label', n ? `ตะกร้า ${n} ชิ้น รวม ${baht(subtotal())} แตะเพื่อดูตะกร้า` : 'ตะกร้ายังว่าง แตะเพื่อดูตะกร้า');
+  bk.classList.toggle('empty', !n);
+  if (drop && !RM) {
+    const its = bk.querySelectorAll('.bk__it'), last = its[its.length - 1];
+    last?.animate([{ transform: 'translateY(-90%) rotate(calc(var(--r) - 25deg))', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translateY(8%) rotate(var(--r))', offset: .7 }, { transform: 'translateY(0) rotate(var(--r))' }], { duration: 480, easing: 'cubic-bezier(.3,0,.3,1)' });
+    bk.querySelector('.bk__b').animate([{ transform: 'none' }, { transform: 'translateY(5px) scale(1.04,.95)' }, { transform: 'translateY(-3px)' }, { transform: 'none' }], { duration: 420, delay: 240, easing: 'ease-out' });
+  }
+}
+export function basket(on) {
+  if (!bk) {
+    bk = document.createElement('a'); bk.className = 'bk'; bk.href = '#cart';
+    bk.innerHTML = `${basketHTML([])}<i class="bk__ctr" aria-hidden="true"></i><span class="bk__tag"></span>`;
+    document.body.appendChild(bk); lastN = cartCount(); draw(false);
+    onCart(() => { const n = cartCount(); draw(n > lastN); lastN = n; });
+  }
+  if (on === shown) return; shown = on; bk.classList.toggle('on', on); bk.toggleAttribute('inert', !on);
+}
+/* where an added pack should fly to: the basket when it is on screen, otherwise the header cart */
+export const basketTarget = () => shown && bk ? bk.querySelector('.bk__b') : null;
