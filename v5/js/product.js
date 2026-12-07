@@ -29,6 +29,7 @@ export function mountProduct(app, id) {
       <div class="sizes" role="group" aria-label="ขนาด">${p.sizes.map((s, i) => `<button type="button" data-s="${i}" aria-pressed="${i === 0}">${s[0]}</button>`).join('')}</div>
       <div class="row"><div class="step" role="group" aria-label="จำนวน"><button type="button" id="minus" aria-label="ลดจำนวน">−</button><output id="qty" aria-live="polite">1</output><button type="button" id="plus" aria-label="เพิ่มจำนวน">+</button></div>
         <button class="btn btn--ink" id="add" type="button"></button></div>
+      <button class="btn buy__now" id="buyNow" type="button">ซื้อเลย → ไปชำระเงิน</button>
       <p class="note">ส่งฟรีเมื่อช้อปครบ ฿990 · ราคาตัวอย่าง</p>
     </div>
     <div class="turn"><button class="sq" id="left" type="button" aria-label="หมุนไปทางซ้าย"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></button><button class="sq" id="right" type="button" aria-label="หมุนไปทางขวา"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button><span>หมุนดูหลังถุงได้</span></div>
@@ -58,9 +59,10 @@ export function mountProduct(app, id) {
   const upd = () => { $('#price').textContent = baht(p.sizes[size][1]); $('#qty').textContent = qty; $('#add').textContent = p.hidden ? 'ปิดการขายชั่วคราว' : `ใส่ตะกร้า ${baht(p.sizes[size][1] * qty)}`; };
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { size = +b.dataset.s; app.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); upd(); });
   $('#minus').onclick = () => { qty = Math.max(1, qty - 1); upd(); }; $('#plus').onclick = () => { qty = Math.min(20, qty + 1); upd(); };
-  $('#add').onclick = e => addToCart(id, size, qty, e.currentTarget); $('#add2').onclick = e => addToCart(id, size, 1, e.currentTarget);
+  $('#add').onclick = e => addToCart(id, size, qty, e.currentTarget);
+  $('#buyNow').onclick = () => { if (p.hidden) return; addToCart(id, size, qty); location.hash = 'checkout'; }; $('#add2').onclick = e => addToCart(id, size, 1, e.currentTarget);
   /* taken off sale in the back office: the page still opens (old links, order history) but cannot be bought */
-  if (p.hidden) { $('#add').disabled = $('#add2').disabled = true; $('.buy .note').textContent = 'สินค้านี้ปิดการขายชั่วคราว ดูสินค้าอื่นได้ในร้านค้า'; }
+  if (p.hidden) { $('#add').disabled = $('#add2').disabled = $('#buyNow').disabled = true; $('.buy .note').textContent = 'สินค้านี้ปิดการขายชั่วคราว ดูสินค้าอื่นได้ในร้านค้า'; }
   bindAdd($('.related')); upd();
 
   /* ---------- turntable ---------- */

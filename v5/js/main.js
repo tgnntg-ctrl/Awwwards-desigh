@@ -15,6 +15,14 @@ import { sfx, setSound, soundOn } from './sfx.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const TOUCH = matchMedia('(pointer: coarse)').matches;
+/* rush mode: for customers in a hurry. No door, no intro, pages switch with a quick fade, packing and cancelling finish at once */
+let FAST = (() => { try { return localStorage.getItem('aap-fast') === '1'; } catch { return false; } })();
+export const fast = () => FAST;
+/* tap-to-skip: while a scene plays, any tap or key finishes it. Scenes register a skipper here */
+let skipper = null;
+export const onSkip = f => { skipper = f; return () => { if (skipper === f) skipper = null; }; };
+addEventListener('pointerdown', () => { const f = skipper; if (f) { skipper = null; f(); } }, { capture: true });
+addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'Shift') return; const f = skipper; if (f) { skipper = null; f(); } }, { capture: true });
 const $ = s => document.querySelector(s);
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -177,10 +185,13 @@ export const settle = () => decoded($('#app')).then(() => new Promise(r => reque
 /* page change: two solid panels (black, then the new page's colour with the logo) rise from the bottom and cover the screen,
    the new page mounts and paints underneath, then the panels carry on upward and the new page settles up into place.
    Everything that moves is transform-only, so the compositor runs it even while the main thread is busy mounting. */
+/* rush mode page change: new page mounts, then fades up in 160 ms */
+async function quick(color, mid) { await mid(); if (RM || first) return; sfx('tap'); $('#app').animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' }); }
 async function wipe(color, mid) {
   if (RM || first) return mid();
   const w = $('#wipe'); w.innerHTML = `<i class="wp wp--k"></i><i class="wp" style="background:${color}"><img src="img/mark.svg" alt=""></i>`;
   const [k, c] = w.children, IN = 'cubic-bezier(.7,0,.25,1)', OUT = 'cubic-bezier(.65,0,.3,1)';
+  let skip = false; const fin = () => { skip = true; w.getAnimations({ subtree: true }).forEach(a => a.finish()); $('#app').getAnimations().forEach(a => a.finish()); }, off = onSkip(fin);
   sfx('cover');
   k.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, easing: IN, fill: 'forwards' });
   await c.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, delay: 70, easing: IN, fill: 'forwards' }).finished;
@@ -188,8 +199,8 @@ async function wipe(color, mid) {
   const app = $('#app'); sfx('reveal');
   app.animate([{ transform: 'translateY(60px)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' });
   k.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' });
-  await c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' }).finished;
-  w.innerHTML = '';
+  const last = c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' }); if (skip) fin();
+  await last.finished; off(); w.innerHTML = '';
 }
 async function go() {
   const r = routeOf(location.hash);
@@ -205,7 +216,9 @@ async function go() {
   markNav(key);
   if (cur?.leave) { try { await cur.leave(r); } catch {} }
   // walking into the shop from any other page goes through the shop doors
-  const run = cur?.noWipe?.(r) ? (c, mid) => mid() : r.v === 'shop' && !first ? shopDoors : wipe;
+  // the shop door plays once per visit; after that (and always in rush mode) pages wipe or fade
+  let door = false; if (r.v === 'shop' && !first && !FAST) { try { door = !sessionStorage.getItem('aap-door'); sessionStorage.setItem('aap-door', '1'); } catch {} }
+  const run = cur?.noWipe?.(r) ? (c, mid) => mid() : door ? shopDoors : FAST ? quick : wipe;
   if (r.v !== 'shop' && r.v !== 'product') basket(false);
   transit = !first;
   await run(colorOf(r), async () => {
@@ -236,6 +249,11 @@ function drawAcct() {
 }
 let wasIn = !!me();
 addEventListener('aap-auth', () => { const u = !!me(); if (u !== wasIn) sfx(u ? 'chime' : 'bye'); wasIn = u; drawAcct(); });
+/* rush mode on/off */
+{ const b = $('#fastBtn'), paint = () => { b.classList.toggle('on', FAST); b.setAttribute('aria-pressed', FAST); }; paint();
+  b.onclick = () => { FAST = !FAST; try { localStorage.setItem('aap-fast', FAST ? '1' : '0'); } catch {} paint(); document.documentElement.classList.toggle('fast', FAST);
+    toast(FAST ? 'โหมดรีบเปิดแล้ว: ข้ามฉากทั้งหมด เปลี่ยนหน้าทันที' : 'ปิดโหมดรีบแล้ว: กลับมาดูฉากเต็ม'); };
+  document.documentElement.classList.toggle('fast', FAST); }
 /* sound on/off */
 { const b = $('#sndBtn'); b.classList.toggle('off', !soundOn()); b.setAttribute('aria-pressed', soundOn()); b.setAttribute('aria-label', soundOn() ? 'ปิดเสียงเว็บ' : 'เปิดเสียงเว็บ'); b.onclick = () => setSound(!soundOn()); }
 
@@ -278,17 +296,19 @@ async function leave(color, enter) {
 (async () => {
   intro.style.background = `color-mix(in oklab, ${colorOf(routeOf(location.hash))} 56%, #F4ECDD)`;
   letters(); staffEgg();
-  intro.querySelector('.intro__skip').onclick = () => { leaving = false; intro.remove(); unlock(); cur?.enter?.(); };
+  const skipIntro = () => { if (!intro.isConnected || leaving) return; leaving = true; intro.remove(); unlock(); cur?.enter?.(); };
+  intro.querySelector('.intro__skip').onclick = skipIntro; intro.addEventListener('pointerdown', skipIntro); // tap anywhere skips
   try { await initGL(); } catch (e) { console.error(e); }
   window.__p = 80;
   footer(); drawCart(); buildMenu(); drawAcct();
   addEventListener('hashchange', go);
   await go();
+  if (!intro.isConnected) cur?.enter?.(); // intro was skipped before the page existed
   requestAnimationFrame(loop);
   window.__p = 100;
   // render every pack thumbnail in idle time, one per idle slot, so no page has to make them during a transition
   { const q = PRODUCTS.flatMap(p => [[p.id, false], [p.id, true]]), idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 10 }), 60));
     const step = () => { const n = q.shift(); if (!n) return; try { thumb(n[0], n[1]); } catch {} idle(step, { timeout: 800 }); }; setTimeout(() => idle(step), 1500); }
   const wait = Math.max(500, letterEnd - (performance.now() - t0));
-  setTimeout(() => leave(colorOf(routeOf(location.hash)), cur?.enter), RM ? 0 : wait);
+  if (FAST) skipIntro(); else setTimeout(() => leave(colorOf(routeOf(location.hash)), cur?.enter), RM ? 0 : wait);
 })();

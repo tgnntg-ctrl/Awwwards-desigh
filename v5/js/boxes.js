@@ -4,12 +4,12 @@
    Pay: short flaps, long flaps, tape along the seam, address label, done. Orders live in this browser only. */
 import { byId, baht, SHIP_FREE, SHIP, brandOf, brandById, PRODUCTS } from './data.js';
 import { thumb } from './gl.js';
-import { RM, clamp, easeIO, esc, toast, cartItems, lineP, subtotal, cartCount, setQty, removeLine, clearCart, addToCart, onCart } from './main.js';
+import { RM, fast, onSkip, clamp, easeIO, esc, toast, cartItems, lineP, subtotal, cartCount, setQty, removeLine, clearCart, addToCart, onCart } from './main.js';
 import { me, fmtPhone, normPhone } from './auth.js';
 import { STORES } from './stores.js';
 import { applyCode } from './codes.js';
 import { statusKey, statusTh, moveStock, trackOf, CARRIERS } from './ops.js';
-import { sfx } from './sfx.js';
+import { sfx, hush } from './sfx.js';
 import { addrs, defAddr, saveAddr, LABELS, short } from './addr.js';
 
 /* ---------- orders ---------- */
@@ -300,7 +300,8 @@ export function mountCart(app) {
   /* cancel an order: peel the label, a box cutter slits the tape, the flaps open,
      the packs fly back up to the warehouse shelves and the empty box folds away */
   let busy = false;
-  const wait = ms => new Promise(res => setTimeout(res, RM ? 0 : ms));
+  let qk = false; // quick: reduced motion, rush mode, or the customer tapped to skip
+  const wait = ms => new Promise(res => setTimeout(res, RM || qk ? 0 : ms));
   const glideP = (kind, g, dur) => new Promise(res => glide(kind, g, dur, res));
   // cancel window: one hour after ordering, shown as a live countdown in the order panel
   const CANCEL_MS = 36e5, leftMs = o => CANCEL_MS - (Date.now() - o.at), canCancel = o => leftMs(o) > 0 && statusKey(o) === 'new';
@@ -320,18 +321,18 @@ export function mountCart(app) {
   okEl.addEventListener('click', e => { if (e.target === okEl || e.target.closest('[data-ok]')) hideOk(); });
   async function cancelOrder() {
     const i = focus, b = boxes[i], g = b.g, el = g.el, o = b.o; if (!b || b.kind !== 'order' || busy || tw) return;
-    busy = true; panel.classList.remove('on'); $('#bxBack').hidden = true; if (scrollY) scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' });
+    busy = true; qk = RM || fast(); const offSkip = onSkip(() => { qk = true; hush(); if (tw) tw.dur = 1; el.querySelectorAll('*').forEach(n => n.getAnimations().forEach(x => x.finish())); el.getAnimations().forEach(x => x.finish()); }); const hint = qk ? null : document.body.appendChild(Object.assign(document.createElement('p'), { className: 'pk__skip bxskip', textContent: 'แตะเพื่อข้าม' })); panel.classList.remove('on'); $('#bxBack').hidden = true; if (scrollY) scrollTo({ top: 0, behavior: qk ? 'auto' : 'smooth' });
     await wait(250);
     // 1. label peels off and flutters away
     const lbl = el.querySelector('.bx__lbl');
-    if (lbl && !RM) { sfx('peel'); const t0 = lbl.style.transform; await lbl.animate([{ transform: t0, opacity: 1 }, { transform: t0 + ' translateZ(30px) rotateX(-25deg) rotateZ(-6deg)', opacity: 1, offset: .35 }, { transform: t0 + ' translate3d(-60px,-120px,220px) rotateX(-70deg) rotateZ(-30deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).finished; }
+    if (lbl && !qk) { sfx('peel'); const t0 = lbl.style.transform; await lbl.animate([{ transform: t0, opacity: 1 }, { transform: t0 + ' translateZ(30px) rotateX(-25deg) rotateZ(-6deg)', opacity: 1, offset: .35 }, { transform: t0 + ' translate3d(-60px,-120px,220px) rotateX(-70deg) rotateZ(-30deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).finished; }
     if (lbl) lbl.style.visibility = 'hidden';
     // 2. box cutter drops in at the left end of the seam and slides along the tape, the slit grows behind it
     const z = g.h + 4, slit = document.createElement('i'), cut = document.createElement('div');
     slit.className = 'bx__slit'; slit.style.cssText = `width:${g.w + 2}px;transform:translate3d(${-g.w / 2 - 1}px,-1.5px,${z}px) scaleX(0)`;
     cut.className = 'bx__cut'; cut.innerHTML = CUTTER; el.append(slit, cut);
     const ct = (x, zz, rz = 0) => `translate3d(${x - 96}px,-15px,${zz}px) rotateZ(${rz}deg)`;
-    if (!RM) {
+    if (!qk) {
       sfx('cutterIn');
       await cut.animate([{ transform: ct(-g.w / 2 - 60, z + 160, -25), opacity: 0 }, { opacity: 1, offset: .4 }, { transform: ct(-g.w / 2 - 6, z + 6, 0) }], { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished;
       const D = 260 + g.w * 2.4, e = 'cubic-bezier(.45,0,.4,1)'; sfx('slice', { d: D / 1000 });
@@ -341,27 +342,27 @@ export function mountCart(app) {
     }
     // 3. tape splits onto the two long flaps, flaps open (long first, then short)
     el.classList.add('cut'); slit.remove(); b.cut = true; sfx('snap');
-    await glideP('open', g, 1100); cut.remove();
+    await glideP('open', g, qk ? 1 : 1100); cut.remove();
     await wait(150);
     // 4. packs fly back up to the shelves while the camera pulls back to the table
     focus = -1; sTarget = scroll = b.x;
     boxes.forEach(x => x.g.el.classList.remove('away'));
-    const flyCam = glideP('close', null, 1500);
+    const flyCam = glideP('close', null, qk ? 1 : 1500);
     const its = [...el.querySelectorAll('.bx__it')];
-    if (!RM) its.forEach((_, k) => { sfx('fly', { t: (650 + k * 80) / 1000 }); sfx('shelf', { t: (650 + k * 80 + 1410) / 1000 }); });
+    if (!qk) its.forEach((_, k) => { sfx('fly', { t: (650 + k * 80) / 1000 }); sfx('shelf', { t: (650 + k * 80 + 1410) / 1000 }); });
     const flights = its.map((img, k) => { const [x, y, zz, rot] = img.dataset.t.split(',').map(Number), at = (X, Y, Z, R, S = 1) => `translate3d(${X}px,${Y}px,${Z}px) rotate(${R}deg) scale(${S})`;
       const tx = x + (((k * 53) % 9) - 4) * 40, lv = [0, 230, 460][k % 3], ty = -1330 + 150 - 70, tz = -90 + lv + 30;
-      return RM ? null : img.animate([{ transform: at(x, y, zz, rot) }, { transform: at(x, y, zz + g.h + 60, rot + 20, 1.1), offset: .2, easing: 'cubic-bezier(.3,0,.5,1)' },
+      return qk ? null : img.animate([{ transform: at(x, y, zz, rot) }, { transform: at(x, y, zz + g.h + 60, rot + 20, 1.1), offset: .2, easing: 'cubic-bezier(.3,0,.5,1)' },
         { transform: at((x + tx) / 2, (y + ty) / 2, Math.max(zz, tz) + 520, rot + 120, 1.05), offset: .6, easing: 'cubic-bezier(.4,0,.7,1)' },
         { transform: at(tx, ty, tz, 0, .9), opacity: 1, offset: .94 }, { transform: at(tx, ty - 10, tz, 0, .85), opacity: 0 }],
         { duration: 1500, delay: 650 + k * 80, fill: 'forwards' }).finished; });
     await Promise.all([flyCam, ...flights]); $('#bxt').classList.remove('focus');
     // 5. the empty box closes up and folds away
-    glide('close', g, 700); await wait(720);
-    if (!RM) sfx('fold');
-    if (!RM) await el.animate([{ transform: el.style.transform, opacity: 1 }, { transform: el.style.transform + ' translateZ(-30px) scale(.4) rotateZ(25deg)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' }).finished;
+    glide('close', g, qk ? 1 : 700); await wait(720);
+    if (!qk) sfx('fold');
+    if (!qk) await el.animate([{ transform: el.style.transform, opacity: 1 }, { transform: el.style.transform + ' translateZ(-30px) scale(.4) rotateZ(25deg)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' }).finished;
     saveOrders(orders().map(x => x.no === o.no ? { ...x, st: 'cancelled', cancelledAt: Date.now(), cancelBy: 'customer' } : x)); moveStock(o.items, 1, o.no, 'ลูกค้ายกเลิก');
-    busy = false; build(); sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); pose(); kick();
+    offSkip(); hint?.remove(); busy = false; build(); sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); pose(); kick();
     showOk(o); sfx('cancelled');
   }
   function close() {
@@ -553,10 +554,16 @@ function pack(o, btn) {
   fit();
   const b = btn?.getBoundingClientRect(), cx = b ? b.left + b.width / 2 : innerWidth / 2, cy = b ? b.top + b.height / 2 : innerHeight / 2;
   const T = ov.querySelector('#pkT'), steps = [...ov.querySelectorAll('.pk__steps li')], say = (i, m) => { sfx('stepTick', { i }); T.textContent = m; steps.forEach((l, k) => l.classList.toggle('on', k <= i)); };
-  if (RM) { g.noAnim(true); g.flaps('closed'); g.tape(true); g.label(true); say(3, 'เรียบร้อย!'); return new Promise(r => setTimeout(() => r(ov), 400)); }
+  // reduced motion, rush mode, or a tap: jump straight to the packed, paid box
+  const done = (ms, snd) => { g.noAnim(true); g.flaps('closed'); g.tape(true); g.label(true); say(3, 'เรียบร้อย!'); T.textContent = 'แพ็กเสร็จ!'; ov.classList.add('ok'); if (snd) { sfx('stamp'); sfx('paid', { t: .1 }); } return new Promise(r => setTimeout(() => r(ov), ms)); };
+  if (RM) return done(400);
+  if (fast()) return done(450, true);
+  ov.insertAdjacentHTML('beforeend', '<p class="pk__skip">แตะเพื่อข้าม</p>');
   sfx('open'); ov.animate([{ clipPath: `circle(0px at ${cx}px ${cy}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${cx}px ${cy}px)` }], { duration: 380, easing: 'cubic-bezier(.7,0,.2,1)' });
-  const at = (ms, f) => setTimeout(f, ms);
+  const tm = [], at = (ms, f) => tm.push(setTimeout(f, ms));
   return new Promise(res => {
+    const off = onSkip(() => { tm.forEach(clearTimeout); hush(); ov.getAnimations().forEach(a => a.finish()); done(350, true).then(res); });
+    at(1800, off);
     at(330, () => { say(0, 'ปิดฝาข้างสั้น'); g.flaps('closed', 'short'); });
     at(600, () => { say(1, 'ปิดฝาข้างยาว'); g.flaps('closed', 'long'); });
     at(900, () => { say(2, 'ติดเทปตรงกลาง'); g.tape(true); });

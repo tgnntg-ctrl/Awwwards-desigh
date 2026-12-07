@@ -397,7 +397,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
   .ft__top{grid-template-columns:1fr}
   .ft{padding-bottom:26px}
 }
-@media (max-width:380px){.logo span{display:none}}
+@media (max-width:460px){.logo span{display:none}}
 @media (max-width:819px) and (orientation:landscape){.mnu__in{grid-template-columns:minmax(0,1fr) 260px;padding-top:70px}.mnu__w{font-size:min(9vw,15vh)}}
 
 /* ---------- hero stickers (Pearl-style) ---------- */
@@ -2065,3 +2065,16 @@ body:has(.bk.on) .toast{bottom:auto;top:84px;transform:translate(-50%,-160px)}bo
 .pf__adf .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pf__adf .acts{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:560px){.pf__adl li{grid-template-columns:1fr}.pf__adb{grid-column:1;grid-row:auto;justify-content:flex-start}.pf__adf .row{grid-template-columns:1fr}}
+
+/* rush mode toggle */
+.fastbtn{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 12px;border:var(--line);background:#fff;color:#000;box-shadow:var(--sh);font:800 14px/1 var(--th);cursor:pointer;transition:transform .15s var(--ease),box-shadow .15s}
+.fastbtn svg{width:20px;height:20px;color:#fff}
+.fastbtn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 #000}
+.fastbtn.on{background:#000;color:#FFC23D}.fastbtn.on svg{color:#FFC23D}
+@media (max-width:1199px){.fastbtn span{display:none}.fastbtn{width:44px;padding:0;justify-content:center}}
+.fastbtn span{white-space:nowrap}
+@media (max-width:480px){.fastbtn{width:40px;height:40px}}
+.buy__now{width:100%;margin-top:10px;background:var(--flav);color:#000}
+.pk__skip{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:6px 12px;background:rgba(0,0,0,.72);color:#fff;font:700 13px/1 'Anuphan',sans-serif;pointer-events:none;animation:fadeRise .4s .5s both}
+.bxskip{position:fixed;z-index:60}
+@media (min-width:461px) and (max-width:1060px){.logo span{display:none}.hd__r{gap:8px}.sndbtn,.fastbtn{width:40px;height:40px}.hd__r .acctbtn{display:none}}

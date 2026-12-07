@@ -3,7 +3,7 @@
    pouch crinkle, wicker thunks, cardboard, packing tape, the shop-door bell and a cash register.
    Browsers only allow audio after the first tap or key press, so the context is created then. The header button mutes it (remembered). */
 const KEY = 'aap-sound';
-let ctx = null, out = null, on = (() => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } })(), last = 0, noiseBuf = null;
+let ctx = null, out = null, comp = null, on = (() => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } })(), last = 0, noiseBuf = null;
 const lastBy = {};
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093];
 
@@ -11,7 +11,7 @@ function boot() {
   if (ctx || !on) return;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ctx = new AC({ latencyHint: 'interactive' });
-  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .002; comp.release.value = .12;
+  comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .002; comp.release.value = .12;
   out = ctx.createGain(); out.gain.value = .55; out.connect(comp); comp.connect(ctx.destination);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
@@ -115,6 +115,8 @@ export function sfx(name, o = {}) {
   try { S[name](o); } catch {}
 }
 export const soundOn = () => on;
+/* a scene was skipped: cut every sound already scheduled for it (they hang off the old output, which is unplugged) */
+export function hush() { if (!ctx || !out) return; const old = out; out = ctx.createGain(); out.gain.value = old.gain.value; out.connect(comp); old.gain.setTargetAtTime(0, ctx.currentTime, .015); setTimeout(() => old.disconnect(), 120); }
 export function setSound(v) {
   on = v; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch {}
   if (v) { wake(); setTimeout(() => sfx('soundOn'), 30); } else ctx?.suspend();
