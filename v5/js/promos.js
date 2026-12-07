@@ -58,7 +58,7 @@ export function mountPromos(app) {
   </section>
   <section class="plist" id="plist" aria-labelledby="plistH">
     <div class="plist__head"><h2 class="disp" id="plistH">ALL DEALS</h2><p>โปรทั้งหมด ${shown().length} รายการ แยกตามแบรนด์ กดโค้ดเพื่อคัดลอก</p>
-      <div class="chips plist__chips" role="group" aria-label="กรองตามแบรนด์"><button type="button" data-lb="" aria-pressed="true">ทุกแบรนด์</button>${BRANDS.map(b => `<button type="button" data-lb="${b.id}" aria-pressed="false">${b.name}</button>`).join('')}</div></div>
+      <div class="plist__chips" role="group" aria-label="กรองตามแบรนด์"><button type="button" data-lb="" aria-pressed="true" style="--bc:#000">ทุกแบรนด์<b>${shown().length}</b></button>${BRANDS.map(b => `<button type="button" data-lb="${b.id}" aria-pressed="false" style="--bc:${b.color}"><i aria-hidden="true"></i>${b.name}<b>${promosOf(b.id).length}</b></button>`).join('')}</div></div>
     <div id="plGroups"></div>
     <p class="plist__note">โปรโมชันและโค้ดในหน้านี้เป็นข้อมูลตัวอย่าง</p>
   </section>`;

@@ -160,6 +160,7 @@ function shadowTexture() {
   return (shadowTex = new THREE.CanvasTexture(cv));
 }
 
+let packN = 0;
 export class Pack {
   constructor() {
     this.g = new THREE.Group(); this.g.rotation.order = 'ZYX';
@@ -167,6 +168,8 @@ export class Pack {
     this.mf = mat(); this.mb = mat();
     this.f = new THREE.Mesh(undefined, this.mf); this.b = new THREE.Mesh(undefined, this.mb);
     this.g.add(this.f, this.b);
+    // packs never cut into each other: each pack clears depth before it draws, painted back to front by z
+    this.idx = packN++ % 128; this.f.onBeforeRender = r => r.clearDepth();
     this.sm = new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false });
     this.sh = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.5), this.sm); this.sh.renderOrder = -1;
     scene.add(this.g, this.sh); this.id = null; this.visible(false);
@@ -181,6 +184,7 @@ export class Pack {
     this.visible(true);
     const sc = s.h / this.H;
     this.g.position.set(s.x - vw / 2, vh / 2 - s.y, s.z || 0);
+    const ro = Math.round((s.z || 0) * 4) * 256 + this.idx * 2; this.f.renderOrder = ro; this.b.renderOrder = ro + 1;
     this.g.scale.set(sc * (s.sx || 1), sc * (s.sy || 1), sc);
     this.g.rotation.set((s.rx || 0) * Math.PI / 180, (s.ry || 0) * Math.PI / 180, -(s.rz || 0) * Math.PI / 180);
     this.mf.opacity = this.mb.opacity = Math.min(1, s.op);
