@@ -30,3 +30,17 @@ Products, prices and labels are sample data (`js/data.js`). The pouch geometry a
 - When the line reaches a branch, its card comes alive: a pin drops into the map, a walking route draws in, and the big branch number fills with colour.
 - Each branch shows open/closed for the current time, address, services, a "Directions" button (Google Maps search) and a phone link.
 - **Simulated:** branch details, phone numbers and the SVG maps are placeholders. Swap in real ones.
+
+## Promotions (`#promos`)
+- One pinned scroll story built on the SUNFIZZ outline, using our 3D bags:
+  1. Brand carousel: drag/throw, arrows, keys or brand chips. The big brand title rolls in.
+  2. The chosen brand's promos one by one. The title decodes from random letters, the bag spins and swaps product, and there's a copyable code.
+  3. "SAVE MORE" type sharpens behind a spinning bag.
+  4. Every bag lines up on dark cocoa.
+- Below that is a plain list of all promos (coupon cards), filterable by brand. "ดูโปรทั้งหมดแบบรายการ" jumps straight there.
+- Promos and codes are samples.
+
+## Profile (`#profile`)
+- Dark warm screen in a phone frame on desktop, full screen on phones. Glass buttons get a liquid-glass refraction filter on Chromium and fall back to blur elsewhere.
+- Hero = the customer's own picture. JPG/PNG/WEBP are resized to 900px; GIF is kept animated up to 1.5 MB. Stored in this browser only.
+- Shows name with laurels, pet line, achievements, stats (samples), favourite recipe with shuffle, pet details form, account and logout.

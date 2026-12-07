@@ -54,6 +54,7 @@ export function mountAuth(app, mode0) {
       <h1 class="auth__h">สวัสดี คุณ${esc(firstName(u.name))}</h1>
       <dl class="acct__dl"><dt>ชื่อ</dt><dd>${esc(u.name)}</dd><dt>เบอร์มือถือ</dt><dd>${esc(fmtPhone(u.phone))}</dd><dt>อีเมล</dt><dd>${u.email ? esc(u.email) : '<span class="muted">ยังไม่ได้ใส่</span>'}</dd></dl>
       <a class="auth__go" href="#shop">ไปช้อปเลย <span aria-hidden="true">→</span></a>
+      <a class="auth__ghost" href="#profile">ดูโปรไฟล์</a>
       <button class="auth__ghost" type="button" id="aOut">ออกจากระบบ</button></div>`;
     $('#aOut').onclick = () => { logout(); toast('ออกจากระบบแล้ว'); mode = 'login'; history.replaceState(null, '', '#login'); drawForm(); };
   }
@@ -187,7 +188,7 @@ export function mountAuth(app, mode0) {
         <h2 class="wel__big disp">${lines.map(l => `<span class="ln">${graphemes(l).map(c => c === ' ' ? '<i class="sp"> </i>' : `<i style="--k:${k};--c:${cols[k++ % cols.length]}">${c}</i>`).join('')}</span>`).join('')}</h2>
         <p class="wel__hi"><span id="welHi"></span><span class="caret" aria-hidden="true"></span></p>
         <p class="wel__sub">${kind === 'signup' ? `บัญชีพร้อมแล้ว ครั้งหน้าเข้าระบบด้วยเบอร์ <span class="nw">${esc(fmtPhone(normPhone(F().phone.value)))}</span>` : 'เข้าสู่ระบบแล้ว ของในตะกร้ายังอยู่ครบ'}</p>
-        <div class="wel__cta"><a class="auth__go" href="#shop" id="welGo">ไปช้อปเลย <span aria-hidden="true">→</span></a>${kind === 'signup' ? '<a class="auth__ghost" href="#home">กลับหน้าแรก</a>' : ''}</div>
+        <div class="wel__cta"><a class="auth__go" href="#shop" id="welGo">ไปช้อปเลย <span aria-hidden="true">→</span></a><a class="auth__ghost" href="#profile">ดูโปรไฟล์</a></div>
       </div>
       <div class="wel__st" aria-hidden="true">${starburst(kind === 'signup' ? 'สมาชิก' : 'ยินดี', kind === 'signup' ? 'ใหม่!' : 'ต้อนรับ', '#fff', '#000')}</div>`;
     document.body.appendChild(wel);
