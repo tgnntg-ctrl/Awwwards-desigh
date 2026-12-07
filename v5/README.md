@@ -24,3 +24,9 @@ Products, prices and labels are sample data (`js/data.js`). The pouch geometry a
 - Fields are checked when you leave them and when you submit. Errors show at the field, plus a summary at the top with links.
 - After signing up: a black circle floods out from the button, then rainbow WELCOME letters pop in, pet-food bits burst out, and the greeting types itself.
 - **Front-end only:** accounts are kept in this browser's localStorage (password as a salted SHA-256 hash). Move this to a real backend before going live.
+
+## Stores (`#stores`)
+- Opens with a giant "ME" ("you are here"). As you scroll, a black line draws itself to branch 01 on the right, then curves left to 02, right to 03 and left to 04, and ends at "SEE YOU THERE".
+- When the line reaches a branch, its card comes alive: a pin drops into the map, a walking route draws in, and the big branch number fills with colour.
+- Each branch shows open/closed for the current time, address, services, a "Directions" button (Google Maps search) and a phone link.
+- **Simulated:** branch details, phone numbers and the SVG maps are placeholders. Swap in real ones.

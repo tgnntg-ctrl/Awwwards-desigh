@@ -4,6 +4,7 @@ import { foam } from './fx.js';
 import { mountHome } from './home.js';
 import { mountShop } from './shop.js';
 import { mountProduct } from './product.js';
+import { mountStores } from './stores.js';
 import { mountAuth, me, firstName, initial } from './auth.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -144,9 +145,9 @@ const activeNav = () => nav.querySelector('a.on');
 nav.querySelectorAll('a').forEach(a => { a.addEventListener('pointerenter', () => moveInd(a)); a.addEventListener('focus', () => moveInd(a)); });
 nav.addEventListener('pointerleave', () => moveInd(activeNav())); nav.addEventListener('focusout', () => moveInd(activeNav()));
 addEventListener('resize', () => moveInd(activeNav()));
-const MENU = [['shop', 'SHOP', 'ร้านค้าทั้งหมด', p => true, 'salmon'], ['shop-dog', 'DOGS', 'อาหารหมา', p => p.pet === 'dog', 'chicken'], ['shop-cat', 'CATS', 'อาหารแมว', p => p.pet === 'cat', 'tuna'], ['shop-treat', 'TREATS', 'ขนมรางวัล', p => p.kind === 'treat', 'jerky'], ['home', 'HOME', 'หน้าแรก', null, 'lamb']];
+const MENU = [['shop', 'SHOP', 'ร้านค้าทั้งหมด', p => true, 'salmon'], ['shop-dog', 'DOGS', 'อาหารหมา', p => p.pet === 'dog', 'chicken'], ['shop-cat', 'CATS', 'อาหารแมว', p => p.pet === 'cat', 'tuna'], ['shop-treat', 'TREATS', 'ขนมรางวัล', p => p.kind === 'treat', 'jerky'], ['stores', 'STORES', 'สาขาและแผนที่', 4, 'duck'], ['home', 'HOME', 'หน้าแรก', null, 'lamb']];
 function buildMenu() {
-  $('#mnuList').innerHTML = MENU.map(([r, w, th, f, pk]) => `<li><a href="#${r}" data-r="${r}" data-pk="${pk}">${f ? `<span class="mnu__n" aria-label="${PRODUCTS.filter(f).length} รายการ">${PRODUCTS.filter(f).length}</span>` : '<span class="mnu__n" aria-hidden="true">↖</span>'}<span class="mnu__w" aria-label="${w}">${[...w].map((c, k) => `<i style="--k:${k};transition-delay:${RM ? 0 : 250 + k * 30}ms">${c}</i>`).join('')}</span><span class="mnu__th">${th}</span></a></li>`).join('');
+  $('#mnuList').innerHTML = MENU.map(([r, w, th, f, pk]) => `<li><a href="#${r}" data-r="${r}" data-pk="${pk}">${typeof f === 'number' ? `<span class="mnu__n" aria-label="${f} สาขา">${f}</span>` : f ? `<span class="mnu__n" aria-label="${PRODUCTS.filter(f).length} รายการ">${PRODUCTS.filter(f).length}</span>` : '<span class="mnu__n" aria-hidden="true">↖</span>'}<span class="mnu__w" aria-label="${w}">${[...w].map((c, k) => `<i style="--k:${k};transition-delay:${RM ? 0 : 250 + k * 30}ms">${c}</i>`).join('')}</span><span class="mnu__th">${th}</span></a></li>`).join('');
   $('#mnuTop').innerHTML = ['chicken', 'tuna', 'jerky'].map(id => { const p = byId(id); return `<a class="mtop" href="#p-${id}" style="--c:${p.color}"><img src="${thumb(id)}" alt=""><div><b>${p.en}</b><span>${p.th} · เริ่ม ${baht(p.sizes[0][1])}</span></div></a>`; }).join('');
   const peek = $('#mnuPeek'); let px = 0, py = 0, lx = 0;
   $('#mnu').addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; const v = Math.max(-25, Math.min(25, (px - lx) * .6)); lx = px; peek.style.left = px + 'px'; peek.style.top = py + 'px'; peek.style.rotate = v + 'deg'; });
@@ -173,8 +174,8 @@ addEventListener('keydown', e => {
 
 /* ---------- router + page wipe ---------- */
 let cur = null, first = true;
-function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
-function colorOf(r) { return r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
+function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
+function colorOf(r) { return r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
 async function wipe(color, mid) {
   if (RM || first) return mid();
   const w = $('#wipe'); w.innerHTML = ''; const R = Math.hypot(innerWidth, innerHeight);
@@ -194,10 +195,10 @@ async function go() {
     cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
     const app = $('#app'); app.innerHTML = '';
     setFlav(colorOf(r));
-    cur = r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f) : mountHome(app, first && !RM);
+    cur = r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f) : mountHome(app, first && !RM);
     if (!first) cur.enter?.();
     cur.key = JSON.stringify(r);
-    document.title = r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
+    document.title = r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
     if (!first) $('#app').focus({ preventScroll: true });
   });
   first = false;
