@@ -194,10 +194,12 @@ export function mountCart(app) {
     const n = cartCount();
     $('#bxBar').innerHTML = n ? `<span class="bxt__sum"><b>ตะกร้า ${n} ชิ้น</b> ${baht(subtotal())}</span><a class="bxt__go" href="#checkout">ชำระเงิน →</a>` : `<span class="bxt__sum"><b>ตะกร้ายังว่าง</b></span><a class="bxt__go" href="#shop">ไปร้านค้า →</a>`;
   }
+  // the widest box on the table sets the zoom: about two-thirds of a phone, a third of a big screen, never taller than the view allows
+  const bigW = () => Math.max(220, ...boxes.map(b => b.g.w));
   const maxS = () => (boxes.length - 1) * GAP;
   function pose() {
     const W = view.clientWidth, H = view.clientHeight, ph = W < 760, t = st.tgt;
-    if (focus < 0) { Object.assign(t, { tilt: ph ? 52 : 56, k: ph ? clamp(W / 560, .5, .8) : clamp(Math.min(W / 1150, H / 760), .6, 1.05), fx: scroll, fy: ph ? 10 : 40, fz: 70, X: W / 2, Y: H * (ph ? .58 : .56) }); return; }
+    if (focus < 0) { Object.assign(t, { tilt: ph ? 52 : 56, k: ph ? clamp(Math.min(W * .64 / bigW(), H / 760), .6, 1.15) : clamp(Math.min(W * (W < 1100 ? .5 : .36) / bigW(), H / 640), .6, 1.6), fx: scroll, fy: ph ? 10 : 40, fz: 70, X: W / 2, Y: H * (ph ? .58 : .56) }); return; }
     const b = boxes[focus], g = b.g, open = b.kind === 'cart' || b.cut, fw = g.w + (open ? 2 * g.fs : 0), fd = open ? g.d * 2 : g.d * 1.2;
     const aw = ph ? W - 24 : W - 470, ah = ph ? H * .33 : H - 190, k = Math.min(aw / fw, ah / fd, 2.2) * .9;
     Object.assign(t, { tilt: 7, k, fx: b.x, fy: 0, fz: g.h, X: ph ? W / 2 : aw / 2 + 12, Y: ph ? 96 + ah / 2 : 120 + ah / 2 });
