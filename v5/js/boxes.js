@@ -1,0 +1,323 @@
+/* ---------- cart as boxes on a packing table, checkout, and the pack-and-tape scene.
+   Boxes are plain CSS 3D (divs), no WebGL: the open box is the unpaid cart, taped boxes are past orders.
+   Tap a box: the camera swings to a top view and the flaps open. Leave the page: the flaps close.
+   Pay: short flaps, long flaps, tape along the seam, address label, done. Orders live in this browser only. */
+import { byId, baht, SHIP_FREE, SHIP, brandOf, brandById } from './data.js';
+import { thumb } from './gl.js';
+import { RM, clamp, esc, toast, cartItems, lineP, subtotal, cartCount, setQty, removeLine, clearCart, addToCart, onCart } from './main.js';
+import { me, fmtPhone, normPhone } from './auth.js';
+import { STORES } from './stores.js';
+import { PROMOS } from './promos.js';
+
+/* ---------- orders ---------- */
+const okey = () => 'aap-orders-' + (me()?.phone || 'guest');
+export const orders = () => { try { return JSON.parse(localStorage.getItem(okey())) || []; } catch { return []; } };
+const saveOrders = l => { try { localStorage.setItem(okey(), JSON.stringify(l.slice(0, 24))); } catch {} };
+const units = items => items.reduce((a, i) => a + i.q, 0);
+const thDate = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+const statusOf = o => { const h = (Date.now() - o.at) / 36e5; return o.how === 'pick' ? (h < 2 ? 'กำลังเตรียมของ' : 'พร้อมรับที่ร้าน') : h < 24 ? 'แพ็กแล้ว รอส่ง' : h < 48 ? 'กำลังจัดส่ง' : 'ส่งถึงแล้ว'; };
+
+/* ---------- 3D box ---------- */
+const dims = n => n <= 3 ? [220, 150, 110] : n <= 8 ? [280, 190, 130] : [340, 228, 150];
+const ANG = { closed: [0, 0], loose: [104, 118], open: [178, 184] }; // [short, long] flap angles
+export function makeBox({ items = [], state = 'loose', taped = false, tag = '', label = null, card = null }) {
+  const [w, d, h] = dims(units(items) || 1), fs = Math.min(w, d) * .45, fl = d / 2, tw = Math.max(26, d * .2);
+  const el = document.createElement('div'); el.className = 'bx'; el.style.setProperty('--h', h + 'px');
+  const T = (x, y, z, rest = '') => `transform:translate3d(${x}px,${y}px,${z}px) ${rest}`;
+  // contents: one pack per unit (max 14), laid in a loose grid on the floor
+  const pcs = items.flatMap(i => Array(Math.min(i.q, 14)).fill(i.id)).slice(0, 14), n = pcs.length;
+  let inner = '';
+  if (n) {
+    const IW = w * .86, ID = d * .82; let best = { iw: 0, c: 1 };
+    for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), iw = Math.min(IW / c, ID / (r * 1.28)); if (iw > best.iw) best = { iw, c }; }
+    const c = best.c, r = Math.ceil(n / c), iw = Math.min(best.iw * 1.2, w * .5), ih = iw * 1.28;
+    pcs.forEach((id, k) => { const cx = (k % c - (c - 1) / 2) * (IW / c), cy = (Math.floor(k / c) - (r - 1) / 2) * (ID / r), rot = ((k * 37) % 21) - 10;
+      inner += `<img class="bx__it" src="${thumb(id)}" alt="" style="width:${iw}px;height:${ih}px;${T(cx - iw / 2, cy - ih / 2, 3 + k * 1.4, `rotate(${rot}deg)`)}">`; });
+  }
+  el.innerHTML = `<div class="bx__sh" style="width:${w}px;height:${d}px;${T(-w / 2 + 12, -d / 2 + 12, .5)}"></div>
+    <div class="bx__f bx__bot" style="width:${w}px;height:${d}px;${T(-w / 2, -d / 2, 1)}">${n ? '' : '<span class="disp">EMPTY</span>'}</div>${inner}
+    <div class="bx__f bx__w" style="width:${w}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateX(-90deg)')}"></div>
+    <div class="bx__f bx__w" style="width:${d}px;height:${h}px;${T(w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}"></div>
+    <div class="bx__f bx__w" style="width:${d}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}"></div>
+    <div class="bx__f bx__w bx__front" style="width:${w}px;height:${h}px;${T(-w / 2, d / 2, h, 'rotateX(-90deg)')}"><b class="disp">ALLABOUTPET</b>${tag ? `<span class="bx__stk">${tag}</span>` : ''}<i class="bx__up" aria-hidden="true">↑↑</i></div>
+    <div class="bx__fl s" data-f="e" style="width:${d}px;height:${fs}px"></div><div class="bx__fl s" data-f="w" style="width:${d}px;height:${fs}px"></div>
+    <div class="bx__fl l" data-f="n" style="width:${w}px;height:${fl}px"></div><div class="bx__fl l" data-f="s" style="width:${w}px;height:${fl}px"></div>
+    <div class="bx__tape" style="width:${w + 2}px;height:${tw}px"><span>ALLABOUTPET ✦ ALLABOUTPET ✦ ALLABOUTPET ✦ ALLABOUTPET</span></div>
+    <div class="bx__tend" data-t="e" style="width:${tw}px;height:${h * .42}px"></div><div class="bx__tend" data-t="w" style="width:${tw}px;height:${h * .42}px"></div>
+    ${label ? `<div class="bx__lbl" style="width:${w * .5}px;height:${d * .36}px;font-size:${d * .052}px"><b>${esc(label.to)}</b><span>${esc(label.addr)}</span><i class="bx__bar" aria-hidden="true"></i><em>${esc(label.no)}</em></div>` : ''}
+    ${card ? `<div class="bx__card" style="${T(-95, d / 2 + 26, 1)}"><b>${card[0]}</b><span>${card[1]}</span></div>` : ''}`;
+  const g = { w, d, h, fs, fl, tw, el };
+  const flapT = (f, a) => f === 'n' ? `translate3d(${-w / 2}px,${-d / 2}px,${h + 1.5}px) rotateX(${a}deg)` : f === 's' ? `translate3d(${w / 2}px,${d / 2}px,${h + 1.5}px) rotateZ(180deg) rotateX(${a}deg)`
+    : f === 'e' ? `translate3d(${w / 2}px,${-d / 2}px,${h + .5}px) rotateZ(90deg) rotateX(${a}deg)` : `translate3d(${-w / 2}px,${d / 2}px,${h + .5}px) rotateZ(-90deg) rotateX(${a}deg)`;
+  g.flaps = (st, part = 'all') => { const [as, al] = ANG[st]; el.querySelectorAll('.bx__fl').forEach(f => { const s = f.classList.contains('s'); if (part === 'all' || (part === 'short') === s) f.style.transform = flapT(f.dataset.f, s ? as : al); }); g.state = st; };
+  g.tape = on => { el.querySelector('.bx__tape').style.transform = `translate3d(${-w / 2 - 1}px,${-tw / 2}px,${h + 3}px) scaleX(${on ? 1 : 0})`;
+    el.querySelectorAll('.bx__tend').forEach(t => t.style.transform = `translate3d(${t.dataset.t === 'e' ? w / 2 + 1 : -w / 2 - 1}px,${-tw / 2}px,${h + 1}px) rotateZ(90deg) rotateX(-90deg) scaleY(${on ? 1 : 0})`); };
+  const lblT = (z = 0, r = -3, s = 1) => `translate3d(${-w * .14}px,${d * .11}px,${h + 4 + z}px) rotateZ(${r}deg) scale(${s})`;
+  g.label = on => { const l = el.querySelector('.bx__lbl'); if (l) { l.style.transform = lblT(); l.style.opacity = on ? 1 : 0; } };
+  g.slap = () => { const l = el.querySelector('.bx__lbl'); if (!l) return; l.style.opacity = 1; l.animate([{ transform: lblT(160, -16, 1.5), opacity: 0 }, { transform: lblT(0, 2, .96), opacity: 1, offset: .7 }, { transform: lblT() }], { duration: 300, easing: 'cubic-bezier(.3,0,.3,1)' }); };
+  g.noAnim = on => el.classList.toggle('bx--now', on);
+  g.noAnim(true); g.flaps(state); g.tape(taped); g.label(taped); requestAnimationFrame(() => requestAnimationFrame(() => g.noAnim(false)));
+  return g;
+}
+
+/* ---------- discount codes from the promotions page ---------- */
+function applyCode(code, items) {
+  const pr = PROMOS.find(p => p.code === code.trim().toUpperCase()); if (!pr) return { err: 'ไม่พบโค้ดนี้ ลองเช็กตัวสะกดอีกครั้ง' };
+  const mine = items.filter(i => brandOf(byId(i.id)).id === pr.b), bn = brandById(pr.b).name;
+  if (!mine.length) return { err: `โค้ดนี้ใช้กับสินค้า ${bn} ใส่สินค้าแบรนด์นี้ในตะกร้าก่อน` };
+  const sumB = mine.reduce((a, i) => a + lineP(i), 0);
+  if (/%$/.test(pr.off)) return { pr, disc: Math.round(sumB * parseFloat(pr.off) / 100), note: `ลด ${pr.off} สินค้า ${bn}` };
+  if (/^฿/.test(pr.off)) return { pr, disc: Math.min(sumB, +pr.off.slice(1)), note: `ลด ${pr.off}` };
+  if (pr.off === 'ส่งฟรี') return { pr, disc: 0, free: true, note: 'ส่งฟรี' };
+  if (pr.off === '3 จ่าย 2') { const it = mine.find(i => i.id === pr.pid); if (!it || it.q < 3) return { err: 'ใส่สินค้าตัวนี้ 3 ชิ้นขึ้นไปเพื่อใช้โค้ด' }; return { pr, disc: Math.floor(it.q / 3) * byId(it.id).sizes[it.s][1], note: '3 จ่าย 2' }; }
+  return { pr, disc: 0, note: `ได้ของแถม (${pr.off})` };
+}
+const totals = (items, code, how) => { const sub = items.reduce((a, i) => a + lineP(i), 0), c = code ? applyCode(code, items) : null, ok = c && !c.err;
+  const disc = ok ? c.disc : 0, ship = how === 'pick' || (ok && c.free) || sub - disc >= SHIP_FREE ? 0 : SHIP; return { sub, disc, ship, total: sub - disc + ship, c }; };
+
+/* ---------- camera helper for a CSS 3D stage ---------- */
+function stage(view, world) {
+  const cam = { tilt: 56, k: 1, fx: 0, fy: 0, fz: 0, X: 0, Y: 0 }, tgt = { ...cam };
+  const put = () => world.style.transform = `translate(${cam.X}px,${cam.Y}px) scale(${cam.k}) rotateX(${cam.tilt}deg) translate3d(${-cam.fx}px,${-cam.fy}px,${-cam.fz}px)`;
+  return { cam, tgt, put, snap() { Object.assign(cam, tgt); put(); },
+    step(dt, rate = .12) { const f = 1 - Math.pow(1 - rate, dt); let moving = false; for (const k in tgt) { const d = tgt[k] - cam[k]; if (Math.abs(d) > .001) { cam[k] += d * f; moving = true; } } put(); return moving; } };
+}
+
+/* ================= CART PAGE ================= */
+export function mountCart(app) {
+  app.innerHTML = `<section class="bxt" id="bxt" aria-label="ตะกร้าและออเดอร์ของฉัน">
+    <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWorld"><div class="bxt__mat" id="bxMat"></div></div></div>
+    <div class="bxt__head"><p class="bxt__k disp">MY CART · กล่องของฉัน</p><h1 class="bxt__h disp">YOUR BOXES</h1>
+      <p class="bxt__s"><span><i class="dot o"></i>กล่องเปิด = ตะกร้าที่ยังไม่ชำระ</span><span><i class="dot c"></i>กล่องติดเทป = ออเดอร์ที่สั่งแล้ว</span></p></div>
+    <p class="bxt__hint" id="bxHint">แตะกล่องเพื่อเปิดดูของข้างใน</p>
+    <div class="bxt__nav" id="bxNav"><button type="button" class="bxt__arr" data-mv="-1" aria-label="กล่องก่อนหน้า">←</button><button type="button" class="bxt__arr" data-mv="1" aria-label="กล่องถัดไป">→</button></div>
+    <div class="bxt__bar" id="bxBar"></div>
+    <button type="button" class="bxt__back" id="bxBack" hidden>← กลับไปที่โต๊ะ</button>
+    <aside class="bxp" id="bxPanel" aria-live="polite"></aside>
+  </section>`;
+  const $ = s => app.querySelector(s), view = $('#bxView'), world = $('#bxWorld'), panel = $('#bxPanel'), st = stage(view, world);
+  const GAP = 420; let boxes = [], focus = -1, scroll = 0, sTarget = 0, raf = 0, last = performance.now();
+
+  function build() {
+    world.querySelectorAll('.bx').forEach(b => b.remove());
+    const it = cartItems(), list = orders();
+    const cb = makeBox({ items: it, state: focus === 0 ? 'open' : 'loose', tag: 'ยังไม่ชำระ', card: [it.length ? 'ตะกร้า · ยังไม่ชำระ' : 'ตะกร้า · ยังว่าง', it.length ? `${cartCount()} ชิ้น · ${baht(subtotal())}` : 'แตะเพื่อดู'] });
+    boxes = [{ kind: 'cart', g: cb }].concat(list.map(o => ({ kind: 'order', o, g: makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th || 'สาขา') : o.addr, no: o.no }, card: ['#' + o.no + ' · ' + statusOf(o), `${thDate(o.at)} · ${baht(o.total)}`] }) })));
+    boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
+    const mat = $('#bxMat'), x0 = -900, x1 = (boxes.length - 1) * GAP + 900; mat.style.cssText = `width:${x1 - x0}px;height:900px;transform:translate3d(${x0}px,-420px,0)`;
+    $('#bxNav').hidden = boxes.length < 2;
+    const n = cartCount();
+    $('#bxBar').innerHTML = n ? `<span class="bxt__sum"><b>ตะกร้า ${n} ชิ้น</b> ${baht(subtotal())}</span><a class="bxt__go" href="#checkout">ชำระเงิน →</a>` : `<span class="bxt__sum"><b>ตะกร้ายังว่าง</b></span><a class="bxt__go" href="#shop">ไปร้านค้า →</a>`;
+  }
+  const maxS = () => (boxes.length - 1) * GAP;
+  function pose() {
+    const W = view.clientWidth, H = view.clientHeight, ph = W < 760, t = st.tgt;
+    if (focus < 0) { Object.assign(t, { tilt: ph ? 52 : 56, k: ph ? clamp(W / 560, .5, .8) : clamp(Math.min(W / 1150, H / 760), .6, 1.05), fx: scroll, fy: ph ? 10 : 40, fz: 70, X: W / 2, Y: H * (ph ? .58 : .56) }); return; }
+    const b = boxes[focus], g = b.g, open = b.kind === 'cart', fw = g.w + (open ? 2 * g.fs : 0), fd = open ? g.d * 2 : g.d * 1.2;
+    const aw = ph ? W - 24 : W - 470, ah = ph ? H * .33 : H - 190, k = Math.min(aw / fw, ah / fd, 2.2) * .9;
+    Object.assign(t, { tilt: 7, k, fx: b.x, fy: 0, fz: g.h, X: ph ? W / 2 : aw / 2 + 12, Y: ph ? 96 + ah / 2 : 120 + ah / 2 });
+  }
+  function loop(now) { raf = requestAnimationFrame(loop); const dt = Math.min(3, (now - last) / 16.667); last = now;
+    if (focus < 0) { scroll += (sTarget - scroll) * (1 - Math.pow(1 - .1, dt)); pose(); } st.step(dt, focus < 0 ? .16 : .1); }
+
+  function open(i) {
+    focus = i; const b = boxes[i]; pose();
+    boxes.forEach((x, k) => x.g.el.classList.toggle('away', k !== i));
+    if (b.kind === 'cart') b.g.flaps('open');
+    $('#bxt').classList.add('focus'); $('#bxBack').hidden = false; drawPanel(); setTimeout(() => panel.classList.add('on'), RM ? 0 : 260);
+    panel.focus?.();
+  }
+  function close() {
+    if (focus < 0) return; const b = boxes[focus]; if (b.kind === 'cart') b.g.flaps('loose');
+    sTarget = scroll = b.x; focus = -1; boxes.forEach(x => x.g.el.classList.remove('away'));
+    $('#bxt').classList.remove('focus'); $('#bxBack').hidden = true; panel.classList.remove('on'); pose();
+  }
+  const line = (i, k, ro) => { const p = byId(i.id); return `<li class="bxp__li"><img src="${thumb(p.id)}" alt=""><div><b>${esc(p.th)}</b><span>${p.sizes[i.s][0]} · ${baht(p.sizes[i.s][1])}</span>
+      ${ro ? `<span>× ${i.q}</span>` : `<div class="bxp__step"><button type="button" data-q="${k}" data-d="-1" aria-label="ลด ${esc(p.th)}">−</button><output>${i.q}</output><button type="button" data-q="${k}" data-d="1" aria-label="เพิ่ม ${esc(p.th)}">+</button><button type="button" class="bxp__rm" data-rm="${k}">ลบ</button></div>`}</div><b class="bxp__lp">${baht(lineP(i))}</b></li>`; };
+  function drawPanel() {
+    const b = boxes[focus]; if (!b) return;
+    if (b.kind === 'cart') {
+      const it = cartItems(), t = totals(it, '', 'home'), left = Math.max(0, SHIP_FREE - t.sub);
+      panel.innerHTML = it.length ? `<p class="bxp__k disp">กล่องที่ยังไม่ชำระ</p><h2 class="bxp__h">ตะกร้าของคุณ <span>${cartCount()} ชิ้น</span></h2>
+        <ul class="bxp__ul">${it.map((i, k) => line(i, k)).join('')}</ul>
+        <div class="bxp__ship">${left ? `อีก <b>${baht(left)}</b> ส่งฟรี` : '<b>ได้ส่งฟรีแล้ว</b>'}<div class="meter"><i style="width:${clamp(t.sub / SHIP_FREE) * 100}%"></i></div></div>
+        <dl class="bxp__tot"><dt>ยอดสินค้า</dt><dd>${baht(t.sub)}</dd><dt>ค่าส่ง</dt><dd>${t.ship ? baht(t.ship) : 'ฟรี'}</dd><dt class="big">รวม</dt><dd class="big">${baht(t.total)}</dd></dl>
+        <a class="auth__go" href="#checkout">ไปชำระเงิน →</a><p class="bxp__note">ใส่โค้ดส่วนลดได้ในหน้าชำระเงิน</p>`
+        : `<p class="bxp__k disp">กล่องว่าง</p><h2 class="bxp__h">ยังไม่มีอะไรในกล่อง</h2><p>เลือกสูตรที่น้องชอบ แล้วกด "ใส่ตะกร้า" ของจะมาอยู่ในกล่องนี้</p><a class="auth__go" href="#shop">ไปร้านค้า →</a>`;
+    } else {
+      const o = b.o, s = STORES.find(x => x.id === o.store);
+      panel.innerHTML = `<p class="bxp__k disp">ออเดอร์ #${esc(o.no)}</p><h2 class="bxp__h">${statusOf(o)}</h2><p class="bxp__meta">สั่งเมื่อ ${thDate(o.at)} · ${o.pay === 'cod' ? (o.how === 'pick' ? 'จ่ายที่ร้าน' : 'เก็บเงินปลายทาง') : 'พร้อมเพย์'}</p>
+        <ul class="bxp__ul">${o.items.map((i, k) => line(i, k, true)).join('')}</ul>
+        <dl class="bxp__tot">${o.disc ? `<dt>ส่วนลด</dt><dd>−${baht(o.disc)}</dd>` : ''}<dt>ค่าส่ง</dt><dd>${o.ship ? baht(o.ship) : 'ฟรี'}</dd><dt class="big">รวม</dt><dd class="big">${baht(o.total)}</dd></dl>
+        <p class="bxp__addr"><b>${o.how === 'pick' ? 'รับที่' : 'ส่งถึง'}</b> ${esc(o.name)} · ${esc(fmtPhone(o.phone))}<br>${esc(o.how === 'pick' ? (s ? s.th + ' · ' + s.addr : '') : o.addr + ' ' + o.zip)}</p>
+        <button type="button" class="auth__go" id="bxAgain">สั่งซ้ำ ใส่ตะกร้าทั้งหมด</button>`;
+    }
+  }
+  panel.addEventListener('click', e => {
+    const q = e.target.closest('[data-q]'), rm = e.target.closest('[data-rm]');
+    if (q) setQty(+q.dataset.q, +q.dataset.d); if (rm) removeLine(+rm.dataset.rm);
+    if (e.target.id === 'bxAgain') { const o = boxes[focus].o; o.items.forEach(i => byId(i.id) && addToCart(i.id, i.s, i.q)); toast('ใส่ของจากออเดอร์นี้ลงตะกร้าแล้ว'); close(); }
+  });
+  const off = onCart(() => { build(); if (focus === 0) { drawPanel(); boxes[0].g.flaps('open'); } pose(); });
+
+  // drag / swipe / wheel-x to slide along the table; tap a box to open it
+  let drag = null;
+  view.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, s: sTarget, moved: false, lx: e.clientX, lt: performance.now(), v: 0 }; });
+  const onMove = e => { if (!drag || focus >= 0) return; const dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) { drag.moved = true; view.classList.add('drag'); }
+    if (drag.moved) { sTarget = clamp(drag.s - dx * 1.3 / st.cam.k, -60, maxS() + 60); const now = performance.now(); drag.v = (e.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = e.clientX; drag.lt = now; } };
+  const onUp = e => { if (!drag) return; const d = drag; drag = null; view.classList.remove('drag');
+    if (d.moved) { if (performance.now() - d.lt < 90) sTarget -= d.v * 300 / st.cam.k; sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); return; }
+    const bx = e.target.closest?.('.bx'); if (bx && focus < 0) open(+bx.dataset.i); };
+  addEventListener('pointermove', onMove, { passive: true }); addEventListener('pointerup', onUp);
+  view.addEventListener('wheel', e => { if (focus >= 0 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); sTarget = clamp(sTarget + e.deltaX * 1.2, 0, maxS()); clearTimeout(view._w); view._w = setTimeout(() => sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()), 160); }, { passive: false });
+  $('#bxNav').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) sTarget = clamp(Math.round(sTarget / GAP + +b.dataset.mv) * GAP, 0, maxS()); });
+  $('#bxBack').onclick = close;
+  const onKey = e => { if (e.key === 'Escape') close(); if (focus < 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) sTarget = clamp(Math.round(sTarget / GAP + (e.key === 'ArrowRight' ? 1 : -1)) * GAP, 0, maxS()); };
+  addEventListener('keydown', onKey);
+  const onRs = () => pose(); addEventListener('resize', onRs);
+
+  build(); pose(); st.snap(); raf = requestAnimationFrame(loop);
+  return {
+    v: 'cart',
+    // leaving for anything but checkout: just close the box (no tape)
+    leave(r) { if (r.v === 'checkout' || RM) return; const g = boxes[0].g; g.flaps('closed', 'short'); setTimeout(() => g.flaps('closed', 'long'), 140); return new Promise(res => setTimeout(res, 520)); },
+    destroy() { cancelAnimationFrame(raf); off(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('keydown', onKey); removeEventListener('resize', onRs); }
+  };
+}
+
+/* ================= CHECKOUT ================= */
+export function mountCheckout(app) {
+  const it = cartItems();
+  if (!it.length) {
+    app.innerHTML = `<section class="co co--empty"><div class="grid-bg" aria-hidden="true"></div><div class="co__card co__emptycard"><p class="co__k disp">CHECKOUT</p><h1 class="co__h">ตะกร้ายังว่าง</h1><p>ใส่สินค้าลงตะกร้าก่อน แล้วค่อยกลับมาชำระเงิน</p><a class="auth__go" href="#shop">ไปร้านค้า →</a><a class="auth__ghost" href="#cart">ดูกล่องของฉัน</a></div></section>`;
+    return { v: 'checkout', destroy() {} };
+  }
+  const u = me(); let how = 'home', pay = 'pp', code = '', store = STORES[0].id, paying = false;
+  app.innerHTML = `<section class="co"><div class="grid-bg" aria-hidden="true"></div>
+    <div class="co__top"><p class="co__k disp">CHECKOUT</p><h1 class="co__h">ชำระเงิน</h1>
+      <ol class="co__steps" aria-label="ขั้นตอน"><li class="done"><a href="#cart">ตะกร้า</a></li><li class="cur" aria-current="step">ที่อยู่และการชำระเงิน</li><li>เสร็จ</li></ol></div>
+    <div class="co__grid">
+      <form class="co__form" id="coForm" novalidate>
+        <div class="auth__sum" id="coSum" tabindex="-1" role="alert" hidden></div>
+        <fieldset class="co__card"><legend><i class="disp">1</i>ผู้รับ</legend>
+          <div class="fld"><label for="cName">ชื่อ-นามสกุล</label><input id="cName" autocomplete="name" value="${esc(u?.name || '')}"><p class="fld__e" id="eName"></p></div>
+          <div class="fld"><label for="cPhone">เบอร์มือถือ</label><input id="cPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="08x-xxx-xxxx" value="${esc(u ? fmtPhone(u.phone) : '')}"><p class="fld__h">ให้คนส่งของโทรหาได้</p><p class="fld__e" id="ePhone"></p></div></fieldset>
+        <fieldset class="co__card"><legend><i class="disp">2</i>รับของแบบไหน</legend>
+          <div class="co__opts" role="radiogroup" aria-label="วิธีรับของ">
+            <label class="co__opt"><input type="radio" name="how" value="home" checked><b>ส่งถึงบ้าน</b><span>ถึงใน 1–2 วัน · ${baht(SHIP)} ฟรีเมื่อครบ ${baht(SHIP_FREE)}</span></label>
+            <label class="co__opt"><input type="radio" name="how" value="pick"><b>รับที่สาขา</b><span>พร้อมรับใน 2 ชม. · ฟรี</span></label></div>
+          <div id="coHome"><div class="fld"><label for="cAddr">ที่อยู่</label><textarea id="cAddr" rows="3" autocomplete="street-address" placeholder="บ้านเลขที่ ซอย ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด"></textarea><p class="fld__e" id="eAddr"></p></div>
+            <div class="fld co__zip"><label for="cZip">รหัสไปรษณีย์</label><input id="cZip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="10400"><p class="fld__e" id="eZip"></p></div></div>
+          <div id="coPick" hidden><div class="co__opts co__stores" role="radiogroup" aria-label="เลือกสาขา">${STORES.map((s, i) => `<label class="co__opt"><input type="radio" name="store" value="${s.id}" ${i ? '' : 'checked'}><b>${s.th}</b><span>${s.area} · เปิด ${s.open[0]}:00–${s.open[1]}:00</span></label>`).join('')}</div></div></fieldset>
+        <fieldset class="co__card"><legend><i class="disp">3</i>จ่ายด้วย</legend>
+          <div class="co__opts" role="radiogroup" aria-label="วิธีชำระเงิน">
+            <label class="co__opt"><input type="radio" name="pay" value="pp" checked><b>พร้อมเพย์</b><span>สแกน QR จากแอปธนาคาร</span></label>
+            <label class="co__opt"><input type="radio" name="pay" value="cod"><b id="codB">เก็บเงินปลายทาง</b><span id="codS">จ่ายเงินสดตอนรับของ</span></label></div></fieldset>
+      </form>
+      <aside class="co__sum" aria-label="สรุปคำสั่งซื้อ">
+        <div class="co__card"><div class="co__boxv" id="coBoxV" aria-hidden="true"><div class="co__boxw" id="coBoxW"></div></div>
+          <h2 class="co__sh">ในกล่อง <span>${cartCount()} ชิ้น</span> <a href="#cart">แก้ไข</a></h2>
+          <ul class="co__lines">${it.map(i => { const p = byId(i.id); return `<li><img src="${thumb(p.id)}" alt=""><span><b>${esc(p.th)}</b>${p.sizes[i.s][0]} × ${i.q}</span><b>${baht(lineP(i))}</b></li>`; }).join('')}</ul>
+          <div class="co__code"><label for="cCode">โค้ดส่วนลด</label><div><input id="cCode" placeholder="เช่น AAP2X15" autocomplete="off"><button type="button" id="cApply">ใช้โค้ด</button></div><p class="co__cmsg" id="cMsg" role="status"></p></div>
+          <dl class="bxp__tot" id="coTot"></dl>
+          <button type="submit" form="coForm" class="auth__go co__pay" id="coPay"></button>
+          <p class="bxp__note">ร้านตัวอย่าง: ไม่มีการตัดเงินจริง</p></div>
+      </aside>
+    </div>
+    <div class="co__bar" id="coBar"><span id="coBarT"></span><button type="submit" form="coForm" class="co__barb">ชำระเงิน</button></div>
+  </section>`;
+  const $ = s => app.querySelector(s);
+  // mini box: top view, open, items inside
+  const mini = makeBox({ items: it, state: 'open' }), mw = $('#coBoxW'); mw.appendChild(mini.el);
+  const fitMini = () => { const v = $('#coBoxV'), k = Math.min(v.clientWidth / (mini.w + 2 * mini.fs), v.clientHeight / (mini.d * 2)) * .92; mw.style.transform = `translate(${v.clientWidth / 2}px,${v.clientHeight / 2}px) scale(${k}) rotateX(14deg) translate3d(0,0,${-mini.h}px)`; };
+  fitMini(); addEventListener('resize', fitMini);
+
+  function draw() {
+    const t = totals(it, code, how);
+    $('#coTot').innerHTML = `<dt>ยอดสินค้า</dt><dd>${baht(t.sub)}</dd>${t.disc ? `<dt>ส่วนลด</dt><dd class="dc">−${baht(t.disc)}</dd>` : ''}<dt>ค่าส่ง</dt><dd>${t.ship ? baht(t.ship) : 'ฟรี'}</dd><dt class="big">รวม</dt><dd class="big">${baht(t.total)}</dd>`;
+    $('#coPay').textContent = (pay === 'cod' ? 'ยืนยันสั่งซื้อ ' : 'ชำระเงิน ') + baht(t.total);
+    $('#coBarT').innerHTML = `รวม <b>${baht(t.total)}</b>`; $('#coBar .co__barb').textContent = pay === 'cod' ? 'ยืนยันสั่งซื้อ' : 'ชำระเงิน';
+    $('#codB').textContent = how === 'pick' ? 'จ่ายที่ร้าน' : 'เก็บเงินปลายทาง'; $('#codS').textContent = how === 'pick' ? 'จ่ายตอนมารับของ' : 'จ่ายเงินสดตอนรับของ';
+    return t;
+  }
+  app.querySelectorAll('input[name=how]').forEach(r => r.onchange = () => { how = r.value; $('#coHome').hidden = how !== 'home'; $('#coPick').hidden = how !== 'pick'; ['addr', 'zip'].forEach(k => show(k, '')); draw(); });
+  app.querySelectorAll('input[name=pay]').forEach(r => r.onchange = () => { pay = r.value; draw(); });
+  app.querySelectorAll('input[name=store]').forEach(r => r.onchange = () => { store = r.value; });
+  $('#cApply').onclick = () => { const v = $('#cCode').value.trim(); if (!v) { code = ''; $('#cMsg').textContent = ''; draw(); return; } const c = applyCode(v, it);
+    $('#cMsg').textContent = c.err || `ใช้โค้ด ${c.pr.code} แล้ว · ${c.note}`; $('#cMsg').className = 'co__cmsg ' + (c.err ? 'bad' : 'ok'); code = c.err ? '' : c.pr.code; draw(); };
+  $('#cCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#cApply').click(); } });
+
+  const F = { name: $('#cName'), phone: $('#cPhone'), addr: $('#cAddr'), zip: $('#cZip') }, E = { name: '#eName', phone: '#ePhone', addr: '#eAddr', zip: '#eZip' };
+  const V = { name: v => v.trim().length >= 2 ? '' : 'กรอกชื่อผู้รับ', phone: v => /^0\d{9}$/.test(normPhone(v)) ? '' : v.trim() ? 'เบอร์มือถือต้องมี 10 หลัก ขึ้นต้นด้วย 0' : 'กรอกเบอร์มือถือ',
+    addr: v => how === 'pick' || v.trim().length >= 10 ? '' : v.trim() ? 'ใส่ที่อยู่ให้ละเอียดขึ้นอีกนิด (บ้านเลขที่ ถนน เขต จังหวัด)' : 'กรอกที่อยู่สำหรับส่งของ', zip: v => how === 'pick' || /^\d{5}$/.test(v.trim()) ? '' : 'รหัสไปรษณีย์มี 5 หลัก' };
+  const LAB = { name: 'ชื่อ-นามสกุล', phone: 'เบอร์มือถือ', addr: 'ที่อยู่', zip: 'รหัสไปรษณีย์' };
+  function show(k, m) { $(E[k]).textContent = m; F[k].setAttribute('aria-invalid', !!m); F[k].setAttribute('aria-describedby', E[k].slice(1)); }
+  Object.keys(F).forEach(k => { F[k].addEventListener('blur', () => F[k].value && show(k, V[k](F[k].value))); F[k].addEventListener('input', () => { if (F[k].getAttribute('aria-invalid') === 'true' && !V[k](F[k].value)) show(k, ''); }); });
+
+  $('#coForm').onsubmit = async e => {
+    e.preventDefault(); if (paying) return;
+    const bad = Object.keys(F).map(k => [k, V[k](F[k].value)]).filter(([, m]) => m); Object.keys(F).forEach(k => show(k, V[k](F[k].value)));
+    const sum = $('#coSum');
+    if (bad.length) { sum.hidden = false; sum.innerHTML = `<b>ยังขาดอีก ${bad.length} ช่อง</b><ul>${bad.map(([k, m]) => `<li><a href="#" data-k="${k}">${LAB[k]}: ${m}</a></li>`).join('')}</ul>`;
+      sum.querySelectorAll('a').forEach(a => a.onclick = ev => { ev.preventDefault(); F[a.dataset.k].focus(); }); sum.focus(); sum.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); return; }
+    sum.hidden = true; paying = true;
+    const t = draw(), o = { no: 'AAP-' + String(Date.now()).slice(-6), at: Date.now(), items: it.map(i => ({ ...i })), sub: t.sub, disc: t.disc, ship: t.ship, total: t.total, code, how, store, pay,
+      name: F.name.value.trim().replace(/\s+/g, ' '), phone: normPhone(F.phone.value), addr: how === 'home' ? F.addr.value.trim().replace(/\s+/g, ' ') : '', zip: how === 'home' ? F.zip.value.trim() : '' };
+    const ov = await pack(o, e.submitter || $('#coPay'));
+    saveOrders([o, ...orders()]); clearCart(); noWipe = true;
+    location.hash = 'order-' + o.no;
+    setTimeout(() => { ov.classList.add('off'); setTimeout(() => ov.remove(), 450); }, RM ? 0 : 160);
+  };
+  // phone: sticky bar until the real pay button is on screen
+  const io = new IntersectionObserver(es => $('#coBar').classList.toggle('hide', es[0].isIntersecting), { threshold: .3 }); io.observe($('#coPay'));
+  let noWipe = false;
+  draw();
+  return { v: 'checkout', noWipe: r => noWipe && r.v === 'done', destroy() { io.disconnect(); removeEventListener('resize', fitMini); } };
+}
+
+/* ---------- the pack-and-tape scene (about 1.7 s) ---------- */
+function pack(o, btn) {
+  const ov = document.createElement('div'); ov.className = 'pk'; ov.setAttribute('role', 'status');
+  ov.innerHTML = `<div class="grid-bg" aria-hidden="true"></div><div class="pk__view"><div class="pk__world"></div></div>
+    <div class="pk__cap"><ol class="pk__steps" aria-hidden="true"><li></li><li></li><li></li><li></li></ol><p class="pk__t disp" id="pkT">กำลังแพ็กของ…</p></div><div class="pk__done disp" aria-hidden="true">PAID ✓</div>`;
+  document.body.appendChild(ov);
+  const s = STORES.find(x => x.id === o.store);
+  const g = makeBox({ items: o.items, state: 'open', label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + s.th : o.addr, no: o.no } }), w = ov.querySelector('.pk__world');
+  w.appendChild(g.el);
+  const fit = () => { const k = Math.min(innerWidth / (g.w + 2 * g.fs), innerHeight * .6 / (g.d * 1.7)) * .9; w.style.transform = `translate(${innerWidth / 2}px,${innerHeight * .44}px) scale(${k}) rotateX(16deg) translate3d(0,0,${-g.h}px)`; };
+  fit();
+  const b = btn?.getBoundingClientRect(), cx = b ? b.left + b.width / 2 : innerWidth / 2, cy = b ? b.top + b.height / 2 : innerHeight / 2;
+  const T = ov.querySelector('#pkT'), steps = [...ov.querySelectorAll('.pk__steps li')], say = (i, m) => { T.textContent = m; steps.forEach((l, k) => l.classList.toggle('on', k <= i)); };
+  if (RM) { g.noAnim(true); g.flaps('closed'); g.tape(true); g.label(true); say(3, 'เรียบร้อย!'); return new Promise(r => setTimeout(() => r(ov), 400)); }
+  ov.animate([{ clipPath: `circle(0px at ${cx}px ${cy}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${cx}px ${cy}px)` }], { duration: 380, easing: 'cubic-bezier(.7,0,.2,1)' });
+  const at = (ms, f) => setTimeout(f, ms);
+  return new Promise(res => {
+    at(330, () => { say(0, 'ปิดฝาข้างสั้น'); g.flaps('closed', 'short'); });
+    at(600, () => { say(1, 'ปิดฝาข้างยาว'); g.flaps('closed', 'long'); });
+    at(900, () => { say(2, 'ติดเทปตรงกลาง'); g.tape(true); });
+    at(1220, () => { say(3, 'แปะป้ายที่อยู่'); g.slap(); });
+    at(1520, () => { T.textContent = 'แพ็กเสร็จ!'; ov.classList.add('ok'); });
+    at(1800, () => res(ov));
+  });
+}
+
+/* ================= ORDER DONE ================= */
+export function mountDone(app, no) {
+  const o = orders().find(x => x.no === no);
+  if (!o) { app.innerHTML = `<section class="co co--empty"><div class="grid-bg" aria-hidden="true"></div><div class="co__card co__emptycard"><h1 class="co__h">ไม่พบออเดอร์นี้</h1><p>ออเดอร์ถูกเก็บไว้ในเบราว์เซอร์ที่ใช้สั่งเท่านั้น</p><a class="auth__go" href="#cart">ดูกล่องของฉัน</a></div></section>`; return { v: 'done', destroy() {} }; }
+  const s = STORES.find(x => x.id === o.store), eta = new Date(o.at + 2 * 864e5).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short' });
+  app.innerHTML = `<section class="dn"><div class="grid-bg" aria-hidden="true"></div>
+    <div class="dn__txt"><p class="co__k disp">ORDER #${esc(o.no)}</p><h1 class="dn__h disp">THANK YOU!</h1><p class="dn__s">สั่งซื้อเรียบร้อย ${o.pay === 'pp' ? 'ชำระเงินแล้ว' : o.how === 'pick' ? `จ่าย ${baht(o.total)} ตอนมารับ` : `เตรียมเงิน ${baht(o.total)} ตอนรับของ`}</p>
+      <ol class="dn__tl"><li class="on">สั่งซื้อแล้ว</li><li class="on">แพ็กลงกล่อง</li><li>${o.how === 'pick' ? 'พร้อมรับที่ร้าน' : 'กำลังส่ง'}</li><li>${o.how === 'pick' ? 'รับของแล้ว' : 'ถึงบ้าน'}</li></ol>
+      <div class="co__card dn__card"><p><b>${o.how === 'pick' ? 'รับที่' : 'ส่งถึง'}</b> ${esc(o.name)} · ${esc(fmtPhone(o.phone))}</p><p>${esc(o.how === 'pick' ? s.th + ' · พร้อมรับภายใน 2 ชม.' : o.addr + ' ' + o.zip)}</p>${o.how === 'home' ? `<p><b>ถึงประมาณ</b> ${eta}</p>` : ''}
+        <p><b>${units(o.items)} ชิ้น</b> · รวม ${baht(o.total)}${o.disc ? ` (ประหยัด ${baht(o.disc)})` : ''}</p></div>
+      <div class="dn__cta"><a class="auth__go" href="#cart">ดูกล่องของฉัน</a><a class="auth__ghost" href="#shop">ช้อปต่อ</a></div>
+      <p class="bxp__note">ร้านตัวอย่าง: ไม่มีการตัดเงินหรือส่งของจริง</p></div>
+    <div class="dn__box" id="dnBox" aria-hidden="true"><div class="dn__w" id="dnW"></div></div></section>`;
+  const g = makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + s.th : o.addr, no: o.no } }), v = app.querySelector('#dnBox'), w = app.querySelector('#dnW');
+  w.appendChild(g.el);
+  const fit = () => { const k = Math.min(v.clientWidth / (g.w * 1.5), v.clientHeight / (g.d * 2.6), 1.6); w.style.transform = `translate(${v.clientWidth / 2}px,${v.clientHeight * .55}px) scale(${k}) rotateX(52deg) rotateZ(-14deg) translate3d(0,0,${-g.h / 2}px)`; };
+  fit(); addEventListener('resize', fit);
+  return { v: 'done', destroy() { removeEventListener('resize', fit); } };
+}

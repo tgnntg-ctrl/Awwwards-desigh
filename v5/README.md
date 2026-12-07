@@ -6,7 +6,7 @@ A standalone static version, separate from the Vite site in the repo root. Open 
 - `#home`: intro with rainbow letters and a colour flood, then a 3D arc of five recipe pouches (drag, click, arrows, keys, autoplay) with a feathered colour reveal and a letter-rise title. Below that: a curved ribbon marquee, then a pinned story where the chosen pouch flips at every step and shows its nutrition back, then an ingredient storm. The pouch then lands in the bento grid, which holds a feeding calculator, a free-shipping meter tied to the cart, a trial pack, and dog/cat cells whose eyes follow the cursor.
 - `#shop`, `#shop-dog`, `#shop-cat`, `#shop-treat`: filters, search, sort, an empty state, and 3D-rendered card thumbnails that flip to the back on hover. Quick add uses a fly-to-cart animation.
 - `#p-<id>`: a turntable pouch with a drag handle and quarter-turn arrows, sizes, a quantity stepper and add to cart. Scroll poses: in "What's inside" the pouch moves right; in "Read the back" it stops and turns to show its nutrition label; then a feeding table and related products.
-- On every page: a cart drawer (localStorage, free shipping from ฿990, demo checkout) and a sweet-tape-style footer with an arched top, rolling link letters, an arc wordmark and stickers you can throw.
+- On every page: a bag button that opens the cart page (see below) and a sweet-tape-style footer with an arched top, rolling link letters, an arc wordmark and stickers you can throw.
 
 Products, prices and labels are sample data (`js/data.js`). The pouch geometry and label art are drawn in code (`js/gl.js`), so there are no image files.
 
@@ -44,3 +44,9 @@ Products, prices and labels are sample data (`js/data.js`). The pouch geometry a
 - Dark warm screen in a phone frame on desktop, full screen on phones. Glass buttons get a liquid-glass refraction filter on Chromium and fall back to blur elsewhere.
 - Hero = the customer's own picture. JPG/PNG/WEBP are resized to 900px; GIF is kept animated up to 1.5 MB. Stored in this browser only.
 - Shows name with laurels, pet line, achievements, stats (samples), favourite recipe with shuffle, pet details form, account and logout.
+
+## Cart, checkout, order (`#cart`, `#checkout`, `#order-<no>`)
+- The bag button opens `#cart`: boxes on a green cutting mat, built from CSS 3D divs (`js/boxes.js`, no WebGL). The open box is the unpaid cart; taped boxes with an address label are past orders (`aap-orders-<phone>` or `aap-orders-guest` in localStorage).
+- Drag, swipe, horizontal wheel or the arrow buttons slide along the table. Tap a box: the camera swings to a top view and the flaps fold open; a side panel (bottom sheet on phones) lists items with quantity steppers, or, for an order, its status and a "สั่งซ้ำ" button. Leaving the page for anything but checkout folds the cart box shut (no tape).
+- Checkout: recipient, delivery (home or pick-up at a branch), payment (PromptPay or cash on delivery / at the store). Codes from the promotions page apply. Errors show inline plus a summary that links to each field. On phones a sticky bar shows the total until the real pay button is on screen.
+- Pay plays a 1.8 s packing scene: short flaps, long flaps, tape along the seam, address label, PAID. Then `#order-<no>` shows the taped box and the delivery details. Demo store: no money is taken.

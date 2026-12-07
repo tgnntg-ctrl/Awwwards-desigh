@@ -8,6 +8,7 @@ import { mountStores } from './stores.js';
 import { mountPromos } from './promos.js';
 import { mountProfile } from './profile.js';
 import { mountAuth, me, firstName, initial } from './auth.js';
+import { mountCart, mountCheckout, mountDone } from './boxes.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const TOUCH = matchMedia('(pointer: coarse)').matches;
@@ -35,7 +36,11 @@ function scrollTo_(y, imm) { window.scrollTo({ top: y, behavior: imm || RM ? 'in
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('aap-cart') || '[]').filter(i => byId(i.id)); } catch { cart = []; }
 const save = () => { try { localStorage.setItem('aap-cart', JSON.stringify(cart)); } catch {} };
-const lineP = i => byId(i.id).sizes[i.s][1] * i.q;
+export const lineP = i => byId(i.id).sizes[i.s][1] * i.q;
+export const cartItems = () => cart;
+export function setQty(k, d) { const i = cart[k]; if (!i) return; i.q = Math.min(99, i.q + d); if (i.q < 1) cart.splice(k, 1); save(); drawCart(); }
+export function removeLine(k) { cart.splice(k, 1); save(); drawCart(); }
+export function clearCart() { cart = []; save(); drawCart(); }
 export const subtotal = () => cart.reduce((a, i) => a + lineP(i), 0);
 export const cartCount = () => cart.reduce((a, i) => a + i.q, 0);
 const listeners = new Set(); export const onCart = f => (listeners.add(f), () => listeners.delete(f));
@@ -57,31 +62,9 @@ function flyTo(el, src, cb) {
 }
 export function drawCart() {
   $('#cartN').textContent = cartCount();
-  const sub = subtotal(), left = Math.max(0, SHIP_FREE - sub);
-  $('#ship').innerHTML = cart.length ? (left ? `อีก <b>${baht(left)}</b> ส่งฟรี` : '<b>ได้ส่งฟรีแล้ว</b>') + `<div class="meter"><i style="width:${clamp(sub / SHIP_FREE) * 100}%"></i></div>` : `ส่งฟรีเมื่อช้อปครบ ${baht(SHIP_FREE)}`;
-  $('#cartList').innerHTML = cart.length ? cart.map((i, k) => { const p = byId(i.id); return `<li>
-      <img src="${thumb(p.id)}" alt="" style="--c:${p.color}">
-      <div><b>${p.en}</b><span class="s">${p.th} · ${p.sizes[i.s][0]}</span>
-        <div class="step" style="margin-top:6px"><button type="button" data-q="${k}" data-d="-1" aria-label="ลดจำนวน">−</button><output>${i.q}</output><button type="button" data-q="${k}" data-d="1" aria-label="เพิ่มจำนวน">+</button></div></div>
-      <div style="text-align:right"><b>${baht(lineP(i))}</b><button class="rm" type="button" data-rm="${k}">ลบ</button></div></li>`; }).join('')
-    : `<li class="cart__empty" style="display:grid;grid-template-columns:1fr"><b>ยังว่างอยู่</b><p>เลือกสูตรที่น้องชอบ แล้วกด + ได้เลย</p><a class="btn" href="#shop" data-close>ไปร้านค้า</a></li>`;
-  const ship = !cart.length || sub >= SHIP_FREE ? 0 : SHIP;
-  $('#cartFt').innerHTML = cart.length ? `<div class="ln"><span>ยอดสินค้า</span><span>${baht(sub)}</span></div>
-    <div class="ln"><span>ค่าส่ง</span><span>${ship ? baht(ship) : 'ฟรี'}</span></div>
-    <div class="ln"><span>รวม</span><span class="tot">${baht(sub + ship)}</span></div>
-    <button class="btn btn--ink" type="button" id="checkout">ชำระเงิน</button><p class="note" id="coMsg">ร้านตัวอย่าง: ยังไม่มีการตัดเงินจริง</p>` : '';
   listeners.forEach(f => f());
 }
-$('#cart').addEventListener('click', e => {
-  const q = e.target.closest('[data-q]'), rm = e.target.closest('[data-rm]');
-  if (q) { const i = cart[+q.dataset.q]; i.q += +q.dataset.d; if (i.q < 1) cart.splice(+q.dataset.q, 1); save(); drawCart(); }
-  if (rm) { cart.splice(+rm.dataset.rm, 1); save(); drawCart(); }
-  if (e.target.id === 'checkout') $('#coMsg').textContent = 'หน้าชำระเงินยังไม่เปิดในร้านตัวอย่างนี้ ตะกร้าของคุณถูกเก็บไว้ในเบราว์เซอร์นี้';
-});
-const openCart = o => { $('#cart').classList.toggle('open', o); $('#scrim').classList.toggle('open', o); $('#cart').setAttribute('aria-hidden', !o); if (o) $('#cart .x').focus(); lenis && (o ? lenis.stop() : lenis.start()); };
-$('#cartBtn').onclick = () => openCart(true);
-document.addEventListener('click', e => { if (e.target.closest('[data-close]')) openCart(false); });
-addEventListener('keydown', e => { if (e.key === 'Escape') openCart(false); });
+$('#cartBtn').onclick = () => { location.hash = 'cart'; };
 
 let tt; export function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 
@@ -177,8 +160,8 @@ addEventListener('keydown', e => {
 
 /* ---------- router + page wipe ---------- */
 let cur = null, first = true;
-function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
-function colorOf(r) { return r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
+function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h === 'cart') return { v: 'cart' }; if (h === 'checkout') return { v: 'checkout' }; if (h.startsWith('order-')) return { v: 'done', no: h.slice(6) }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
+function colorOf(r) { return r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
 async function wipe(color, mid) {
   if (RM || first) return mid();
   const w = $('#wipe'); w.innerHTML = ''; const R = Math.hypot(innerWidth, innerHeight);
@@ -198,14 +181,16 @@ async function go() {
   }
   const key = r.v === 'shop' ? (r.f === 'all' ? 'shop' : 'shop-' + r.f) : r.v;
   markNav(key);
-  await wipe(colorOf(r), async () => {
+  if (cur?.leave) { try { await cur.leave(r); } catch {} }
+  const run = cur?.noWipe?.(r) ? (c, mid) => mid() : wipe;
+  await run(colorOf(r), async () => {
     cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
     const app = $('#app'); app.innerHTML = '';
     setFlav(colorOf(r));
-    cur = r.v === 'profile' ? mountProfile(app) : r.v === 'promos' ? mountPromos(app) : r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f, r.b) : mountHome(app, first && !RM);
+    cur = r.v === 'cart' ? mountCart(app) : r.v === 'checkout' ? mountCheckout(app) : r.v === 'done' ? mountDone(app, r.no) : r.v === 'profile' ? mountProfile(app) : r.v === 'promos' ? mountPromos(app) : r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f, r.b) : mountHome(app, first && !RM);
     if (!first) cur.enter?.();
     cur.key = JSON.stringify(r);
-    document.title = r.v === 'profile' ? 'โปรไฟล์ของฉัน | ALLABOUTPET' : r.v === 'promos' ? 'โปรโมชั่น | ALLABOUTPET' : r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
+    document.title = r.v === 'cart' ? 'ตะกร้าของฉัน | ALLABOUTPET' : r.v === 'checkout' ? 'ชำระเงิน | ALLABOUTPET' : r.v === 'done' ? 'สั่งซื้อสำเร็จ | ALLABOUTPET' : r.v === 'profile' ? 'โปรไฟล์ของฉัน | ALLABOUTPET' : r.v === 'promos' ? 'โปรโมชั่น | ALLABOUTPET' : r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
     if (!first) $('#app').focus({ preventScroll: true });
   });
   first = false;
