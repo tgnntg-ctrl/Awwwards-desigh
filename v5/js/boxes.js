@@ -8,6 +8,7 @@ import { RM, clamp, easeIO, esc, toast, cartItems, lineP, subtotal, cartCount, s
 import { me, fmtPhone, normPhone } from './auth.js';
 import { STORES } from './stores.js';
 import { PROMOS } from './promos.js';
+import { statusKey, statusTh, moveStock } from './ops.js';
 
 /* ---------- orders ---------- */
 const okey = () => 'aap-orders-' + (me()?.phone || 'guest');
@@ -15,7 +16,7 @@ export const orders = () => { try { return JSON.parse(localStorage.getItem(okey(
 const saveOrders = l => { try { localStorage.setItem(okey(), JSON.stringify(l.slice(0, 24))); } catch {} };
 const units = items => items.reduce((a, i) => a + i.q, 0);
 const thDate = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
-const statusOf = o => { const h = (Date.now() - o.at) / 36e5; return o.how === 'pick' ? (h < 2 ? 'กำลังเตรียมของ' : 'พร้อมรับที่ร้าน') : h < 24 ? 'แพ็กแล้ว รอส่ง' : h < 48 ? 'กำลังจัดส่ง' : 'ส่งถึงแล้ว'; };
+const statusOf = statusTh;
 
 /* ---------- 3D box ---------- */
 const PAW = '<svg class="bx__paw" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="8" ry="7"/><circle cx="9" cy="17" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="24" cy="9" r="4"/><circle cx="31" cy="17" r="4"/></svg>';
@@ -192,7 +193,7 @@ export function mountCart(app) {
   }
   function build() {
     world.querySelectorAll('.bx').forEach(b => b.remove());
-    const it = cartItems(), list = orders();
+    const it = cartItems(), list = orders().filter(o => statusKey(o) !== 'cancelled');
     const cb = makeBox({ items: it, state: focus === 0 ? 'open' : 'closed', tag: 'ยังไม่ชำระ', card: [it.length ? 'ตะกร้า · ยังไม่ชำระ' : 'ตะกร้า · ยังว่าง', it.length ? `${cartCount()} ชิ้น · ${baht(subtotal())}` : 'แตะเพื่อดู'] });
     boxes = [{ kind: 'cart', g: cb }].concat(list.map(o => ({ kind: 'order', o, g: makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th || 'สาขา') : `${o.addr} ${o.zip}`, no: o.no }, card: ['#' + o.no + ' · ' + statusOf(o), `${thDate(o.at)} · ${baht(o.total)}`] }) })));
     boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
@@ -250,7 +251,7 @@ export function mountCart(app) {
   const wait = ms => new Promise(res => setTimeout(res, RM ? 0 : ms));
   const glideP = (kind, g, dur) => new Promise(res => glide(kind, g, dur, res));
   // cancel window: one hour after ordering, shown as a live countdown in the order panel
-  const CANCEL_MS = 36e5, leftMs = o => CANCEL_MS - (Date.now() - o.at), canCancel = o => leftMs(o) > 0;
+  const CANCEL_MS = 36e5, leftMs = o => CANCEL_MS - (Date.now() - o.at), canCancel = o => leftMs(o) > 0 && statusKey(o) === 'new';
   const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const tick = setInterval(() => { const b = boxes[focus]; if (!b || b.kind !== 'order' || busy) return; const el = panel.querySelector('[data-left]'); if (!el) return;
     const l = leftMs(b.o); if (l <= 0) { drawPanel(); return; } el.textContent = mmss(l); panel.querySelector('.bxp__win i').style.width = (l / CANCEL_MS * 100) + '%'; }, 1000);
@@ -304,7 +305,7 @@ export function mountCart(app) {
     // 5. the empty box closes up and folds away
     glide('close', g, 700); await wait(720);
     if (!RM) await el.animate([{ transform: el.style.transform, opacity: 1 }, { transform: el.style.transform + ' translateZ(-30px) scale(.4) rotateZ(25deg)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' }).finished;
-    saveOrders(orders().filter(x => x.no !== o.no));
+    saveOrders(orders().map(x => x.no === o.no ? { ...x, st: 'cancelled', cancelledAt: Date.now(), cancelBy: 'customer' } : x)); moveStock(o.items, 1);
     busy = false; build(); sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); pose(); kick();
     showOk(o);
   }
@@ -453,7 +454,7 @@ export function mountCheckout(app) {
     const t = draw(), o = { no: 'AAP-' + String(Date.now()).slice(-6), at: Date.now(), items: it.map(i => ({ ...i })), sub: t.sub, disc: t.disc, ship: t.ship, total: t.total, code, how, store, pay,
       name: F.name.value.trim().replace(/\s+/g, ' '), phone: normPhone(F.phone.value), addr: how === 'home' ? F.addr.value.trim().replace(/\s+/g, ' ') : '', zip: how === 'home' ? F.zip.value.trim() : '' };
     const ov = await pack(o, e.submitter || $('#coPay'));
-    saveOrders([o, ...orders()]); clearCart(); noWipe = true;
+    saveOrders([o, ...orders()]); moveStock(o.items, -1); clearCart(); noWipe = true;
     location.hash = 'order-' + o.no;
     setTimeout(() => { ov.classList.add('off'); setTimeout(() => ov.remove(), 450); }, RM ? 0 : 160);
   };

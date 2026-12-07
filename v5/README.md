@@ -53,3 +53,14 @@ Products, prices and labels are sample data (`js/data.js`). The pouch geometry a
 
 - Sign out (account page and profile) opens a confirm sheet in the site style, then a short "SEE YOU!" card before signing out. The shop's sort control is a custom button + listbox (arrow keys, Enter, Esc) instead of the phone's native picker; a hidden `<select id="sort">` still holds the value.
 - Menu account card: when signed in, the customer's profile photo (or their initial) flies in each time the menu opens as a small square (white edge, hard shadow in the page colour) and a flat tape strip pins it to the card.
+
+## Back office (`#admin`, `#admin-<tab>`)
+- **Entry:** tap the paw in the header logo 5 times quickly (taps < 0.9 s apart). A "STAFF ONLY" warp plays, then the staff login.
+- **Test login:** username `admin`, PIN `246810`. The PIN is checked as a SHA-256 hash; 5 wrong tries lock for 30 s; the session lasts 8 h (sessionStorage `aap-admin`).
+- **Front-end only:** there is no server, so this gate only hides the screens. It is not real security: anyone with the code can read the data in their own browser. A real shop needs server-side auth.
+- Tabs: Dashboard (KPIs with change vs the previous period, daily revenue, brand, channel/payment, top products, hours, stores, low stock, latest orders), Orders (search, status chips, drawer with timeline, next status, cancel), Stock (`aap-stock`, low ≤ 12), Customers, Promotions, Excel report.
+- Every chart has hover/tap tooltips and a "ตาราง" table view.
+- Data = real orders in this browser (`aap-orders-*`, tagged "จริง") + generated sample orders (~120 days, toggle "แสดงข้อมูลตัวอย่าง", `aap-admin-demo`). Status changes to sample orders live in sessionStorage only.
+- Excel: `js/xlsx.js` writes a real .xlsx (no library): up to 7 sheets with money/date formats, frozen header and filters.
+- Files: `js/admin.js`, `js/ops.js` (shared order status + stock), `js/xlsx.js`. Admin CSS sits at the end of `app.css`; admin class names avoid storefront names (`.ast`, `.astk`, `.astep`, `.dl--up`).
+- Line weights: `--line` (2px) for outer frames, `--line-in` (1.5px) for inner dividers (product grid, chips, menu rows, cart rows, steppers).
