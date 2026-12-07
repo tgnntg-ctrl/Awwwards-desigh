@@ -10,13 +10,17 @@ import { coupon } from './promos.js';
 import { PROMOS, savePromos, resetPromos, promosEdited, byCode, stateOf, STATE, TYPES, DOW, DEFAULTS, dowText, thd, sod, validCode, productsFor, condText, offOf, untilOf } from './codes.js';
 import { ST, flowOf, statusKey, allOrders, patchOrder, stock, setStock, moveStock, LOW, demoOrders, lots, moves, receive, writeOff, daysLeft, expState, EXP_SOON, CARRIERS, cleanTrack, validTrack, trackOf, pickLot } from './ops.js';
 import { xlsx, download } from './xlsx.js';
+import { PERMS, ROLES, roleTh, permsOf, roleFor, staffAll, saveStaff, pinHash, validUser, weakPin, managers, ACTS, audit, logAct, lastSeen } from './staff.js';
 import { MAIN, resolve, openCal, iso, addD } from './cal.js';
 
 /* ---------- staff session ---------- */
-const AK = 'aap-admin', STAFF = { admin: { name: 'ผู้จัดการร้าน', role: 'ผู้จัดการ', h: '8a958610d5aff60c2874e14d9a07226c6561aa4acb237aa333fca9723e7b0135' } };
+const AK = 'aap-admin';
 const who = () => session()?.name || 'พนักงาน';
 const session = () => { try { const s = JSON.parse(sessionStorage.getItem(AK)); return s && s.exp > Date.now() ? s : null; } catch { return null; } };
-const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+/* the signed-in person, read fresh from the staff list so a changed role or a switched-off account applies at once */
+const me = () => { const s = session(); if (!s) return null; const r = staffAll()[s.u]; return r && r.on ? { u: s.u, ...r } : null; };
+const can = k => permsOf(me()).includes(k);
+const log = (t, msg, ref = '') => logAct({ u: session()?.u || '', name: who(), t, msg, ref });
 
 /* chart palette: brand hues stepped down so they pass the contrast/CVD checks on white (validated), always outlined */
 const BC = { aap: '#D9971A', kibbo: '#E0583C', neko: '#3A9BDB', muncho: '#E86FA8', pawlab: '#8F70E0' };
@@ -27,7 +31,7 @@ const thDT = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: '
 const nice = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
 const short = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(n));
 const pill = o => { const k = statusKey(o); return `<span class="ast ast--${k}"><i aria-hidden="true">${ST[k].ic}</i>${ST[k].short}</span>`; };
-const TABS = [['dash', 'ภาพรวม', 'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z'], ['orders', 'ออเดอร์', 'M4 7h16M4 12h16M4 17h10'], ['products', 'สินค้า', 'M6 3h12l2 5v13H4V8zM4 8h16M10 12h4'], ['stock', 'สต็อก', 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8'], ['customers', 'ลูกค้า', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6'], ['promos', 'โปรโมชั่น', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01'], ['report', 'รายงาน', 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8']];
+const TABS = [['dash', 'ภาพรวม', 'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z'], ['orders', 'ออเดอร์', 'M4 7h16M4 12h16M4 17h10'], ['products', 'สินค้า', 'M6 3h12l2 5v13H4V8zM4 8h16M10 12h4'], ['stock', 'สต็อก', 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8'], ['customers', 'ลูกค้า', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6'], ['promos', 'โปรโมชั่น', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01'], ['report', 'รายงาน', 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8'], ['staff', 'ทีมงาน', 'M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20a6 6 0 0 1 12 0M14 14.5a6 6 0 0 1 8 5.5']];
 const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 /* ---------- easter egg: 5 taps on the logo paw, then a warp into the back office ---------- */
@@ -83,8 +87,9 @@ export function mountAdmin(app, tab = 'dash') {
       const name = u.value.trim().toLowerCase(), pin = pins.map(p => p.value).join('');
       if (!name) { err.textContent = 'กรอกชื่อผู้ใช้พนักงานก่อน'; u.focus(); return; }
       if (pin.length < 6) { err.textContent = 'กรอกรหัส PIN ให้ครบ 6 หลัก'; pins.find(p => !p.value).focus(); return; }
-      const s = STAFF[name];
-      if (!s || await sha(`aap-staff:${name}:${pin}`) !== s.h) {
+      const s = staffAll()[name];
+      if (!s || await pinHash(name, pin) !== s.h) {
+        logAct({ u: name, name: s?.name || name, t: 'auth', msg: `เข้าสู่ระบบไม่สำเร็จ (ชื่อผู้ใช้หรือ PIN ผิด)`, bad: true });
         const n = +(sessionStorage.getItem('aap-admin-fail') || 0) + 1; sessionStorage.setItem('aap-admin-fail', n);
         if (n >= 5) { sessionStorage.setItem('aap-admin-lock', Date.now() + 30e3); sessionStorage.setItem('aap-admin-fail', 0); }
         err.textContent = n >= 5 ? 'ใส่ผิด 5 ครั้ง ล็อกไว้ 30 วินาที' : `ชื่อผู้ใช้หรือ PIN ไม่ถูกต้อง (เหลืออีก ${5 - n} ครั้ง)`;
@@ -92,23 +97,25 @@ export function mountAdmin(app, tab = 'dash') {
         if (!RM) app.querySelector('.adg__card').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(0)' }], { duration: 260 });
         return;
       }
+      if (!s.on) { err.textContent = 'บัญชีนี้ถูกปิดใช้งาน ติดต่อผู้จัดการร้าน'; logAct({ u: name, name: s.name, t: 'auth', msg: 'พยายามเข้าสู่ระบบด้วยบัญชีที่ปิดอยู่', bad: true }); pins.forEach(p => p.value = ''); return; }
       sessionStorage.setItem('aap-admin-fail', 0);
-      sessionStorage.setItem(AK, JSON.stringify({ u: name, name: s.name, role: s.role, exp: Date.now() + 8 * 36e5 }));
+      sessionStorage.setItem(AK, JSON.stringify({ u: name, name: s.name, role: roleTh(s), exp: Date.now() + 8 * 36e5 }));
+      logAct({ u: name, name: s.name, t: 'auth', msg: 'เข้าสู่ระบบ', ok: true });
       shell();
     };
   }
 
   function shell() {
-    const s = session();
+    const s = me(); if (!s) { sessionStorage.removeItem(AK); return gate(); }
     app.innerHTML = `<section class="adm" id="adm">
       <header class="adm__top"><a class="adm__logo" href="#admin"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="currentColor"><ellipse cx="20" cy="26" rx="7" ry="6"/><circle cx="10" cy="17" r="3.6"/><circle cx="16" cy="10" r="3.6"/><circle cx="24" cy="10" r="3.6"/><circle cx="30" cy="17" r="3.6"/></g></svg><span class="disp">ALLABOUTPET</span><b class="disp">STAFF</b></a>
-        <span class="adm__who"><i aria-hidden="true">${esc(s.name.slice(0, 1))}</i><span>${esc(s.name)}<small>${esc(s.role)}</small></span></span>
+        <span class="adm__who"><i aria-hidden="true">${esc(s.name.slice(0, 1))}</i><span>${esc(s.name)}<small>${esc(roleTh(s))}</small></span></span>
         <a class="adm__shop" href="#home">หน้าร้าน ↗</a><button type="button" class="adm__out" id="admOut">ออกจากระบบ</button></header>
-      <nav class="adm__nav" aria-label="เมนูหลังร้าน">${TABS.map(([k, l, d]) => `<a href="#admin${k === 'dash' ? '' : '-' + k}" data-t="${k}">${ic(d)}<span>${l}</span></a>`).join('')}</nav>
+      <nav class="adm__nav" aria-label="เมนูหลังร้าน">${TABS.filter(([k]) => can(k)).map(([k, l, d]) => `<a href="#admin${k === 'dash' ? '' : '-' + k}" data-t="${k}">${ic(d)}<span>${l}</span></a>`).join('')}</nav>
       <div class="adm__main" id="admMain" tabindex="-1"></div>
       <div class="adm__tip" id="admTip" role="tooltip" hidden></div>
     </section>`;
-    app.querySelector('#admOut').onclick = () => { sessionStorage.removeItem(AK); toast('ออกจากหลังร้านแล้ว'); gate(); };
+    app.querySelector('#admOut').onclick = () => { log('auth', 'ออกจากระบบ'); sessionStorage.removeItem(AK); toast('ออกจากหลังร้านแล้ว'); gate(); };
     ro = new ResizeObserver(() => { clearTimeout(ro._t); ro._t = setTimeout(() => app.querySelectorAll('[data-chart]').forEach(drawChart), 120); });
     ro.observe(app.querySelector('#admMain'));
     view();
@@ -116,10 +123,15 @@ export function mountAdmin(app, tab = 'dash') {
   const M = () => app.querySelector('#admMain');
   function view() {
     if (!session()) return gate();
+    if (!me()) { sessionStorage.removeItem(AK); toast('บัญชีนี้ถูกปิดใช้งาน เข้าสู่ระบบใหม่อีกครั้ง'); return gate(); }
     closeDrawer(true); closeEditor(true); closeSheet(true);
+    /* a tab you have no right to open sends you to the first one you can */
+    if (!can(st.tab)) { const f = TABS.find(([k]) => can(k)), name = TABS.find(([k]) => k === st.tab)?.[1]; if (name) toast(`คุณไม่มีสิทธิ์เปิดหน้า "${name}"`); st.tab = f[0]; history.replaceState(null, '', '#admin' + (f[0] === 'dash' ? '' : '-' + f[0])); }
+    /* read-only areas: edit controls are hidden by CSS and every edit path checks can() as well */
+    ['orders', 'products', 'stock', 'promos'].forEach(a => document.body.classList.toggle('ro-' + a, !can(a + '.edit')));
     app.querySelectorAll('.adm__nav a').forEach(a => a.classList.toggle('on', a.dataset.t === st.tab));
     app.querySelectorAll('.adm__nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.t === st.tab));
-    ({ dash, orders, products, stock: stockV, customers, promos, report })[st.tab]?.();
+    ({ dash, orders, products, stock: stockV, customers, promos, report, staff: staffV })[st.tab]?.();
     M().scrollTop = 0; window.scrollTo(0, 0);
   }
 
@@ -130,7 +142,10 @@ export function mountAdmin(app, tab = 'dash') {
       <p class="rng__now">${ic('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5')}<b>${w.text}</b><span>${w.days} วัน</span>${w.prev ? `<small>เทียบกับ ${w.ptext}</small>` : ''}</p></div>`; };
   const demoNote = () => st.demo ? `<p class="adm__demo"><b>ข้อมูลตัวอย่าง</b> รวมออเดอร์ตัวอย่าง ~120 วันไว้ให้เห็นภาพ ออเดอร์จริงจากหน้าร้านมีป้าย "จริง" <label class="sw"><input type="checkbox" data-demo checked><span></span>แสดงข้อมูลตัวอย่าง</label></p>`
     : `<p class="adm__demo off">แสดงเฉพาะออเดอร์จริงในเบราว์เซอร์นี้ <label class="sw"><input type="checkbox" data-demo><span></span>แสดงข้อมูลตัวอย่าง</label></p>`;
-  const bar = (title, extra = '') => `<div class="adm__bar"><h1 class="adm__h disp">${title}</h1>${extra}</div>`;
+  /* toast + activity log in one go, for every change a person makes */
+  const did = (t, msg, ref = '') => { toast(msg); log(t, msg, ref); };
+  const RO = { orders: 1, products: 1, stock: 1, promos: 1 };
+  const bar = (title, extra = '') => `<div class="adm__bar"><h1 class="adm__h disp">${title}</h1>${extra}</div>${RO[st.tab] && !can(st.tab + '.edit') ? `<p class="adm__ro">${ic('M12 11v6M12 7h.01M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0')}ดูได้อย่างเดียว · บัญชีของคุณ (${esc(roleTh(me()))}) แก้ไขหน้านี้ไม่ได้</p>` : ''}`;
   const card = (id, title, sub, opts = '') => `<article class="acard ${opts}" id="c-${id}"><header class="acard__hd"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button type="button" class="acard__tb" data-table="${id}" aria-pressed="false">ตาราง</button></header><div class="acard__bd" data-chart="${id}"></div></article>`;
   const charts = {};
   function wire() {
@@ -303,22 +318,23 @@ export function mountAdmin(app, tab = 'dash') {
     app.querySelector('#adm').appendChild(drawer); requestAnimationFrame(() => drawer.classList.add('on'));
     const prev = document.activeElement; drawer._prev = prev; drawer.querySelector('.adr__x').focus({ preventScroll: true });
     drawer.addEventListener('click', e => {
+      if (!can('orders.edit') && e.target.closest('[data-next],[data-tsave],[data-tedit],[data-cx],[data-cxy],[data-print]')) return;
       if (e.target === drawer || e.target.closest('.adr__x')) return closeDrawer();
       const n = e.target.closest('[data-next]');
       if (n && n.dataset.next === 'shipping' && o.how === 'home' && !trackOf(o)) { const inp = drawer.querySelector('#trkN'); drawer.querySelector('#trkE').textContent = 'ใส่เลขพัสดุก่อนเปลี่ยนเป็น "กำลังจัดส่ง" ลูกค้าจะได้ติดตามของได้'; inp.setAttribute('aria-invalid', 'true'); inp.focus(); inp.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); return; }
-      if (n) { patchOrder(o, { st: n.dataset.next }); toast(`#${o.no} → ${ST[n.dataset.next].th}`); closeDrawer(true); view(); openDrawer(o.no); return; }
+      if (n) { patchOrder(o, { st: n.dataset.next }); did('order', `#${o.no} → ${ST[n.dataset.next].th}`, o.no); closeDrawer(true); view(); openDrawer(o.no); return; }
       const car = e.target.closest('[data-car]'); if (car) { drawer.querySelectorAll('[data-car]').forEach(x => { x.setAttribute('aria-pressed', x === car); x.setAttribute('aria-checked', x === car); }); drawer.querySelector('#trkN').placeholder = CARRIERS[car.dataset.car].ph; return; }
       if (e.target.closest('[data-tsave]')) { const inp = drawer.querySelector('#trkN'), v = cleanTrack(inp.value), c = drawer.querySelector('[data-car][aria-pressed=true]').dataset.car;
         if (!validTrack(v)) { drawer.querySelector('#trkE').textContent = v ? 'เลขพัสดุควรเป็นตัวอักษรอังกฤษหรือตัวเลข 8–20 ตัว' : 'ใส่เลขพัสดุจากใบเสร็จขนส่ง'; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
         const toShip = ['new', 'packing'].includes(k); patchOrder(o, { carrier: c, track: v, shippedAt: o.shippedAt || Date.now(), ...(toShip ? { st: 'shipping' } : {}) });
-        toast(toShip ? `#${o.no} กำลังจัดส่ง · ${CARRIERS[c].th} ${v}` : `บันทึกเลขพัสดุ #${o.no} แล้ว`); closeDrawer(true); view(); openDrawer(o.no); return; }
+        did('order', toShip ? `#${o.no} กำลังจัดส่ง · ${CARRIERS[c].th} ${v}` : `บันทึกเลขพัสดุ #${o.no} · ${CARRIERS[c].th} ${v}`, o.no); closeDrawer(true); view(); openDrawer(o.no); return; }
       if (e.target.closest('[data-tedit]')) { closeDrawer(true); openDrawer(o.no, true); setTimeout(() => drawer?.querySelector('#trkN')?.focus(), 80); return; }
       if (e.target.closest('[data-tcancel]')) { closeDrawer(true); openDrawer(o.no); return; }
       const cp = e.target.closest('[data-copy]'); if (cp) { copyText(cp.dataset.copy); return; }
       if (e.target.closest('[data-print]')) { printSlips([data().find(x => x.no === o.no)]); return; }
       if (e.target.closest('[data-cx]')) { drawer.querySelector('#adrFt').innerHTML = `<p class="adr__q"><b>ยกเลิก #${o.no}?</b> ${o._demo ? '' : 'สินค้าจะคืนเข้าสต็อก '}แจ้งลูกค้าก่อนยกเลิกทุกครั้ง</p><button type="button" class="abtn red" data-cxy>ยืนยันยกเลิก</button><button type="button" class="abtn" data-cxn>ไม่ยกเลิก</button>`; drawer.querySelector('[data-cxn]').focus(); return; }
       if (e.target.closest('[data-cxn]')) { closeDrawer(true); openDrawer(o.no); return; }
-      if (e.target.closest('[data-cxy]')) { patchOrder(o, { st: 'cancelled', cancelledAt: Date.now(), cancelBy: 'staff' }); if (!o._demo) moveStock(o.items, 1, o.no, who()); toast(`ยกเลิก #${o.no} แล้ว`); closeDrawer(true); view(); openDrawer(o.no); }
+      if (e.target.closest('[data-cxy]')) { patchOrder(o, { st: 'cancelled', cancelledAt: Date.now(), cancelBy: 'staff' }); if (!o._demo) moveStock(o.items, 1, o.no, who()); did('order', `ยกเลิก #${o.no} แล้ว (คืนของเข้าสต็อก)`, o.no); closeDrawer(true); view(); openDrawer(o.no); }
     });
     drawer.querySelector('#trkN')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); drawer.querySelector('[data-tsave]').click(); } });
     drawer.querySelector('#trkN')?.addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); drawer.querySelector('#trkE').textContent = ''; });
@@ -337,7 +353,8 @@ export function mountAdmin(app, tab = 'dash') {
       <p class="slip__from">จาก ALLABOUTPET ${esc(s ? s.th : '')}${s?.addr ? ' · ' + esc(s.addr) : ''}</p></article>`;
   }
   function printSlips(list) {
-    list = list.filter(Boolean); if (!list.length) return;
+    list = list.filter(Boolean); if (!list.length || !can('orders.edit')) return;
+    log('order', list.length > 1 ? `เปิดใบแพ็กของ ${list.length} ออเดอร์เพื่อพิมพ์` : `เปิดใบแพ็กของ #${list[0].no} เพื่อพิมพ์`, list.length > 1 ? '' : list[0].no);
     document.querySelector('.slp')?.remove();
     const el = document.createElement('div'); el.className = 'slp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'ตัวอย่างใบแพ็ก'); el._prev = document.activeElement;
     el.innerHTML = `<div class="slp__bar"><p><b>ใบแพ็ก ${list.length} ใบ</b><span>กระดาษ 100 × 150 มม. (สติกเกอร์ขนส่ง) หรือ A6</span></p><button type="button" class="abtn" data-sx>ปิด</button><button type="button" class="abtn y" data-sp>${ic('M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z')}พิมพ์</button></div><div class="slp__pages">${list.map(slip).join('')}</div>`;
@@ -389,11 +406,13 @@ export function mountAdmin(app, tab = 'dash') {
     saveCatalog(c); forget(id);
   }
   function setLive(id, on) {
+    if (!can('products.edit')) return products();
     patchCat(id, { hidden: !on }); const p = byId(id);
-    toast(on ? `วางขาย "${p.th}" ในหน้าร้านแล้ว` : `ปิดการขาย "${p.th}" แล้ว ลูกค้าจะไม่เห็นในร้าน`); products();
+    did('product', on ? `วางขาย "${p.th}" ในหน้าร้านแล้ว` : `ปิดการขาย "${p.th}" แล้ว ลูกค้าจะไม่เห็นในร้าน`, id); products();
   }
   const usedIn = id => allOrders().some(o => o.items.some(i => i.id === id));
   function openEditor(id) {
+    if (!can('products.edit')) return;
     closeEditor(true);
     const p0 = id ? byId(id) : null, isNew = !p0, nOld = p0 ? p0.sizes.length : 0, sk = stock();
     const d = p0 ? JSON.parse(JSON.stringify({ th: p0.th, en: p0.en, brand: p0.brand, pet: p0.pet, kind: p0.kind, color: p0.color, sizes: p0.sizes, blurb: p0.blurb || '', ing: p0.ing || '', kcal: p0.kcal || '', nut: p0.nut || {}, bits: p0.bits || [], hidden: !!p0.hidden }))
@@ -479,8 +498,8 @@ export function mountAdmin(app, tab = 'dash') {
       const on = (s, fn) => { const x = $p(s); if (x) x.onclick = fn; };
       on('#pCancel', tryClose); on('#pSave', save); on('#pBack', () => { mode = 'edit'; foot(); });
       on('#pDrop', () => closeEditor()); on('#pDel', () => { mode = 'del'; foot(); $p('#pBack').focus(); }); on('#pReset', () => { mode = 'reset'; foot(); $p('#pBack').focus(); });
-      on('#pDelOk', () => { const c = catalog(); c.added = c.added.filter(a => a.id !== id); saveCatalog(c); forget(id); toast(`ลบ "${p0.th}" แล้ว`); closeEditor(); products(); });
-      on('#pResetOk', () => { const c = catalog(); delete c.edits[id]; saveCatalog(c); forget(id); toast(`คืนค่าเดิมของ "${byId(id).th}" แล้ว`); closeEditor(); products(); });
+      on('#pDelOk', () => { const c = catalog(); c.added = c.added.filter(a => a.id !== id); saveCatalog(c); forget(id); did('product', `ลบสินค้า "${p0.th}" แล้ว`, id); closeEditor(); products(); });
+      on('#pResetOk', () => { const c = catalog(); delete c.edits[id]; saveCatalog(c); forget(id); did('product', `คืนค่าเดิมของ "${byId(id).th}" แล้ว`, id); closeEditor(); products(); });
     }
     function tryClose() { if (mode === 'edit' && dirty()) { mode = 'leave'; foot(); $p('#pBack').focus(); } else closeEditor(); }
     function save() {
@@ -492,7 +511,7 @@ export function mountAdmin(app, tab = 'dash') {
       else if (p0._new) rec.shape = DEF[d.kind].shape;
       patchCat(pid, rec);
       d.sizes.forEach((_, i) => { if (i < nOld) return; const k = pid + ':' + i, q0 = +(newQ[i] || 0); if (q0) { const e = new Date(); e.setHours(0, 0, 0, 0); e.setMonth(e.getMonth() + ({ wet: 24, treat: 12 }[d.kind] || 15)); receive(k, q0, e.getTime(), 'สต็อกเริ่มต้น', who()); } else setStock(k, 0, who()); });
-      toast(isNew ? `เพิ่ม "${d.th}" แล้ว${d.hidden ? ' (ยังไม่วางขาย)' : ' ลูกค้าเห็นในร้านแล้ว'}` : `บันทึก "${d.th}" แล้ว`);
+      did('product', isNew ? `เพิ่ม "${d.th}" แล้ว${d.hidden ? ' (ยังไม่วางขาย)' : ' ลูกค้าเห็นในร้านแล้ว'}` : `บันทึก "${d.th}" แล้ว`);
       closeEditor(); products();
       requestAnimationFrame(() => { const li = M().querySelector(`[data-id="${pid}"]`); if (li) { li.classList.add('flash'); li.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); } });
     }
@@ -546,14 +565,14 @@ export function mountAdmin(app, tab = 'dash') {
           ${first ? `<button type="button" class="skl__exp" data-lots>${expPill(first.exp)}<span>${r.lots.length} ล็อต · ใกล้สุด ${expD(first.exp)}</span></button>` : '<span class="skl__exp none">ยังไม่มีล็อต</span>'}</span>
           <span class="skl__lv" aria-hidden="true"><i style="width:${Math.min(100, r.q / 120 * 100)}%"></i></span>
           <span class="skl__b">${r.q ? r.q <= LOW ? '<em class="lowq">ใกล้หมด</em>' : '' : '<em class="zero">หมด</em>'}</span>
-          <span class="astep"><button type="button" data-d="-1" aria-label="ลด ${esc(r.p.th)} ${esc(r.z[0])}">−</button><input type="number" inputmode="numeric" min="0" value="${r.q}" aria-label="จำนวนสต็อก ${esc(r.p.th)} ${esc(r.z[0])}"><button type="button" data-d="1" aria-label="เพิ่ม ${esc(r.p.th)} ${esc(r.z[0])}">+</button></span>
+          ${can('stock.edit') ? '' : `<span class="astep ro"><b>${num(r.q)}</b><small>ชิ้น</small></span>`}<span class="astep"><button type="button" data-d="-1" aria-label="ลด ${esc(r.p.th)} ${esc(r.z[0])}">−</button><input type="number" inputmode="numeric" min="0" value="${r.q}" aria-label="จำนวนสต็อก ${esc(r.p.th)} ${esc(r.z[0])}"><button type="button" data-d="1" aria-label="เพิ่ม ${esc(r.p.th)} ${esc(r.z[0])}">+</button></span>
           <button type="button" class="abtn sm" data-recv>${ic('M12 4v12M6 10l6 6 6-6')}รับเข้า</button></li>`; }).join('') || '<li class="empty">ไม่พบสินค้า</li>'}</ul>`;
       const sq = B.querySelector('#sq'); sq.oninput = () => { st.sq = sq.value; clearTimeout(sq._t); sq._t = setTimeout(() => { stockV(); const n = M().querySelector('#sq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
       B.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { st.sf = b.dataset.sf; stockV(); });
       B.querySelectorAll('.skl li[data-k]').forEach(li => { const inp = li.querySelector('input'), k = li.dataset.k; let t;
         /* the stepper only changes the box; the adjustment is saved (and logged once) after the last tap */
         const paint = q => { li.className = q ? q <= LOW ? 'low' : '' : 'zero'; li.querySelector('.skl__lv i').style.width = Math.min(100, q / 120 * 100) + '%'; li.querySelector('.skl__b').innerHTML = q ? q <= LOW ? '<em class="lowq">ใกล้หมด</em>' : '' : '<em class="zero">หมด</em>'; };
-        const commit = () => { clearTimeout(t); const before = stock()[k] ?? 0, q = setStock(k, +inp.value, who()); inp.value = q; paint(q); if (q !== before) toast(`ปรับยอด ${skuName(k)} เป็น ${num(q)} ชิ้น`); };
+        const commit = () => { clearTimeout(t); if (!can('stock.edit')) return; const before = stock()[k] ?? 0, q = setStock(k, +inp.value, who()); inp.value = q; paint(q); if (q !== before) did('stock', `ปรับยอด ${skuName(k)} จาก ${num(before)} เป็น ${num(q)} ชิ้น`, k); };
         li.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { inp.value = Math.max(0, (+inp.value || 0) + +b.dataset.d); paint(+inp.value); clearTimeout(t); t = setTimeout(commit, 900); });
         inp.onchange = commit; li.querySelector('[data-recv]').onclick = () => openReceive(k); li.querySelector('[data-lots]')?.addEventListener('click', () => openLots(k)); });
     } else if (v === 'exp') {
@@ -626,6 +645,7 @@ export function mountAdmin(app, tab = 'dash') {
   }
 
   function openReceive(k0) {
+    if (!can('stock.edit')) return;
     let k = k0, qty = 1, exp = null, pq = '';
     const kindOf = () => byId((k || '').split(':')[0])?.kind;
     const el = sheet({ kicker: 'รับของเข้า', title: 'บันทึกของเข้าสต็อก', wide: true, body: `<form id="rvF" class="rv" novalidate autocomplete="off">
@@ -676,12 +696,13 @@ export function mountAdmin(app, tab = 'dash') {
       tried = true; const e = check();
       if (e.length) { $r(e[0])?.focus(); return; }
       const lot = receive(k, qty, exp, $r('#rvN').value.trim(), who());
-      closeSheet(true); toast(`รับเข้า ${skuName(k)} ${num(qty)} ชิ้น · ล็อต ${lot.id}`); stockV();
+      closeSheet(true); did('stock', `รับเข้า ${skuName(k)} ${num(qty)} ชิ้น · ล็อต ${lot.id}`); stockV();
     };
     drawP();
   }
 
   function openWriteOff(k, lotId) {
+    if (!can('stock.edit')) return;
     const l = (lots()[k] || []).find(x => x.id === lotId); if (!l) return;
     let q = l.q, why = expState(l.exp) === 'out' ? 'ตัดทิ้ง (หมดอายุ)' : 'ตัดทิ้ง (เสียหาย)';
     const el = sheet({ kicker: 'ตัดสต็อกทิ้ง', title: `ล็อต ${l.id}`, body: `<p class="adr__st">${esc(skuName(k))}</p><p class="adr__st">หมดอายุ ${expD(l.exp)} ${expPill(l.exp)} · ในล็อต ${num(l.q)} ชิ้น</p>
@@ -689,12 +710,153 @@ export function mountAdmin(app, tab = 'dash') {
       <div class="fl"><span>จำนวนที่ตัดทิ้ง</span><div class="rv__q"><button type="button" data-q="-1" aria-label="ลด">−</button><input id="woQ" inputmode="numeric" value="${q}" aria-label="จำนวนที่ตัดทิ้ง"><button type="button" data-q="1" aria-label="เพิ่ม">+</button><button type="button" data-q="all">ทั้งล็อต</button></div></div>` });
     const ft = el.querySelector('.adr__ft'), inp = el.querySelector('#woQ');
     const paint = () => { ft.innerHTML = `<p class="adr__q">ตัดทิ้ง <b>${num(q)}</b> ชิ้น ออกจากสต็อก (ย้อนกลับไม่ได้ ต้องรับเข้าใหม่)</p><div class="ped__btns"><button type="button" class="abtn" id="woX">ยกเลิก</button><button type="button" class="abtn red" id="woGo" ${q ? '' : 'disabled'}>ตัดทิ้ง ${num(q)} ชิ้น</button></div>`;
-      ft.querySelector('#woX').onclick = () => closeSheet(); ft.querySelector('#woGo').onclick = () => { const n = writeOff(k, lotId, q, why, who()); closeSheet(true); toast(`ตัดทิ้ง ${num(n)} ชิ้น จากล็อต ${lotId} แล้ว`); stockV(); }; };
+      ft.querySelector('#woX').onclick = () => closeSheet(); ft.querySelector('#woGo').onclick = () => { const n = writeOff(k, lotId, q, why, who()); closeSheet(true); did('stock', `ตัดทิ้ง ${num(n)} ชิ้น จากล็อต ${lotId} แล้ว`); stockV(); }; };
     const setQ = n => { q = Math.max(0, Math.min(l.q, Math.round(n) || 0)); inp.value = q; paint(); };
     el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => setQ(b.dataset.q === 'all' ? l.q : q + +b.dataset.q));
     inp.oninput = () => { inp.value = inp.value.replace(/\D/g, ''); q = Math.min(l.q, +inp.value || 0); paint(); };
     el.querySelectorAll('[data-why]').forEach(b => b.onclick = () => { why = b.dataset.why; el.querySelectorAll('[data-why]').forEach(x => { x.setAttribute('aria-pressed', x === b); x.setAttribute('aria-checked', x === b); }); });
     paint();
+  }
+
+  /* ---------- team: staff accounts + activity log ---------- */
+  const AV = ['#FFC23D', '#5DB7F2', '#FF9EC7', '#8FD16F', '#B89BF5', '#FF7E6B', '#F7A24A'];
+  const avC = u => AV[[...(u || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
+  const av = (u, name) => `<i class="tav" style="--c:${avC(u)}" aria-hidden="true">${esc((name || u || '?').slice(0, 1))}</i>`;
+  const ago = t => { if (!t) return 'ยังไม่เคยเข้าใช้'; const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีที่แล้ว` : m < 1440 ? `${Math.round(m / 60)} ชม.ที่แล้ว` : thDT(t); };
+  const AREAS = [...new Set(PERMS.map(p => p[1]))];
+  function staffV() {
+    const v = st.tv || 'team', lg = audit();
+    M().innerHTML = bar('ทีมงาน', v === 'team' ? `<div class="adm__tools"><button type="button" class="abtn y" id="tAdd">${ic('M12 5v14M5 12h14')}เพิ่มพนักงาน</button></div>` : '') + `
+      <div class="stabs" role="tablist" aria-label="มุมมองทีมงาน">${[['team', 'พนักงาน', Object.keys(staffAll()).length], ['log', 'ประวัติการใช้งาน', '']].map(([k, l, n]) => `<button type="button" role="tab" data-tv="${k}" aria-selected="${v === k}">${l}${n ? `<b>${n}</b>` : ''}</button>`).join('')}</div>
+      <div id="tBody"></div>`;
+    M().querySelectorAll('[data-tv]').forEach(b => b.onclick = () => { st.tv = b.dataset.tv; staffV(); });
+    const B = M().querySelector('#tBody');
+    if (v === 'team') {
+      const m = staffAll(), mine = session().u, list = Object.entries(m).sort(([a, x], [b, y]) => (y.on - x.on) || (a === mine ? -1 : b === mine ? 1 : 0) || x.name.localeCompare(y.name, 'th'));
+      B.innerHTML = `<ul class="tml">${list.map(([u, x]) => { const ps = permsOf(x); return `<li class="tml__i${x.on ? '' : ' off'}" data-u="${esc(u)}">
+          <div class="tml__h">${av(u, x.name)}<div><b>${esc(x.name)}${u === mine ? ' <em class="tml__me">คุณ</em>' : ''}</b><small>@${esc(u)} · ${x.on ? 'เข้าใช้ล่าสุด ' + ago(lastSeen(u)) : 'ปิดใช้งานอยู่'}</small></div><span class="tml__role">${esc(roleTh(x))}</span></div>
+          <ul class="tml__p">${AREAS.map(a => { const k = PERMS.find(p => p[1] === a)[0], ed = ps.includes(k + '.edit'), vw = ps.includes(k); return vw ? `<li class="${ed || !PERMS.some(p => p[0] === k + '.edit') ? 'e' : ''}">${a}${PERMS.some(p => p[0] === k + '.edit') ? `<small>${ed ? 'แก้ไขได้' : 'ดูอย่างเดียว'}</small>` : ''}</li>` : ''; }).join('')}</ul>
+          <div class="pdl__ft"><span class="cst cst--${x.on ? 'live' : 'off'}">${x.on ? 'ใช้งานได้' : 'ปิดใช้งาน'}</span><button type="button" class="abtn sm" data-tedt>${ic('M4 20h4L19 9l-4-4L4 16zM14 6l4 4')}แก้ไข</button></div></li>`; }).join('')}</ul>
+        <section class="trl"><h2>สิทธิ์ของแต่ละตำแหน่ง</h2><p class="adm__note">เลือกตำแหน่งตอนเพิ่มพนักงาน แล้วปรับสิทธิ์ทีละข้อได้ (จะกลายเป็น "กำหนดเอง")</p>
+          <div class="trl__t" role="region" aria-label="ตารางสิทธิ์" tabindex="0"><table><thead><tr><th scope="col">สิทธิ์</th>${Object.values(ROLES).map(r => `<th scope="col">${r.th}</th>`).join('')}</tr></thead>
+          <tbody>${PERMS.map(([k, a, d]) => `<tr><th scope="row"><b>${a}</b> ${d}</th>${Object.values(ROLES).map(r => `<td>${r.p.includes(k) ? '<span class="yes" aria-label="ได้">✓</span>' : '<span class="no" aria-label="ไม่ได้">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+      M().querySelector('#tAdd').onclick = () => openStaff(null);
+      B.querySelectorAll('[data-tedt]').forEach(b => b.onclick = () => openStaff(b.closest('[data-u]').dataset.u));
+      return;
+    }
+    /* activity log: same date filter as everywhere, then person + type chips and a search */
+    const w = win(), who0 = st.lu || 'all', t0 = st.lt || 'all', q = (st.lq || '').trim().toLowerCase();
+    const inR = lg.filter(e => e.at >= w.a && e.at < w.b), people = [...new Map(inR.map(e => [e.u, e.name])).entries()];
+    const l = inR.filter(e => (who0 === 'all' || e.u === who0) && (t0 === 'all' || e.t === t0) && (!q || (e.msg + ' ' + e.name + ' ' + (e.ref || '')).toLowerCase().includes(q)));
+    const n = st.lm || 60, days = []; l.slice(0, n).forEach(e => { const d = new Date(e.at).toDateString(); let g = days[days.length - 1]; if (!g || g.d !== d) days.push(g = { d, t: e.at, l: [] }); g.l.push(e); });
+    const tc = {}; inR.forEach(e => tc[e.t] = (tc[e.t] || 0) + 1);
+    B.innerHTML = rangeBar(w) + `<div class="ofil"><label class="sr" for="lq">ค้นหาในประวัติ</label><input id="lq" type="search" placeholder="ค้นหา เช่น เลขออเดอร์ ชื่อสินค้า โค้ด" value="${esc(st.lq || '')}" autocomplete="off">
+        <div class="chipsx chipsx--sm" role="group" aria-label="ประเภท">${[['all', 'ทุกประเภท', inR.length], ...Object.entries(ACTS).map(([k, lb]) => [k, lb, tc[k] || 0])].map(([k, lb, c]) => `<button type="button" data-lt="${k}" aria-pressed="${t0 === k}">${lb}<b>${c}</b></button>`).join('')}</div>
+        ${people.length ? `<div class="chipsx chipsx--sm" role="group" aria-label="พนักงาน"><button type="button" data-lu="all" aria-pressed="${who0 === 'all'}">ทุกคน</button>${people.map(([u, nm]) => `<button type="button" data-lu="${esc(u)}" aria-pressed="${who0 === u}">${av(u, nm)}${esc(nm)}</button>`).join('')}</div>` : ''}</div>
+      <p class="adm__cnt" aria-live="polite">${num(l.length)} รายการ · เก็บไว้ ${num(3000)} รายการล่าสุดในเบราว์เซอร์นี้</p>
+      ${days.map(g => `<section class="lgd"><h3>${new Date(g.t).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h3><ol class="lgl">${g.l.map(e => `<li class="lgl__i${e.bad ? ' bad' : ''}"><time datetime="${new Date(e.at).toISOString()}">${new Date(e.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</time>${av(e.u, e.name)}<span class="lgl__m"><b>${esc(e.name || e.u)}</b> ${esc(e.msg)}</span><span class="lgl__t lgt--${e.t}">${ACTS[e.t] || e.t}</span>${e.t === 'order' && e.ref && can('orders') ? `<button type="button" class="abtn sm" data-lo="${esc(e.ref)}">ดูออเดอร์</button>` : ''}</li>`).join('')}</ol></section>`).join('') || `<p class="empty lgl__none">${lg.length ? 'ไม่มีประวัติในช่วงหรือตัวกรองที่เลือก' : 'ยังไม่มีประวัติ ทุกการเปลี่ยนแปลงในหลังร้านจะถูกบันทึกไว้ที่นี่'}</p>`}
+      ${l.length > n ? `<button type="button" class="abtn more" id="lMore">แสดงเพิ่ม (${num(l.length - n)})</button>` : ''}`;
+    wire();
+    const lq = B.querySelector('#lq'); lq.oninput = () => { st.lq = lq.value; st.lm = 60; clearTimeout(lq._t); lq._t = setTimeout(() => { staffV(); const x = M().querySelector('#lq'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }, 220); };
+    B.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { st.lt = b.dataset.lt; st.lm = 60; staffV(); });
+    B.querySelectorAll('[data-lu]').forEach(b => b.onclick = () => { st.lu = b.dataset.lu; st.lm = 60; staffV(); });
+    B.querySelectorAll('[data-lo]').forEach(b => b.onclick = () => { if (data().some(o => o.no === b.dataset.lo)) openDrawer(b.dataset.lo); else toast('ไม่พบออเดอร์นี้ (อาจเป็นข้อมูลตัวอย่างที่ปิดอยู่)'); });
+    B.querySelector('#lMore')?.addEventListener('click', () => { st.lm = n + 100; staffV(); });
+  }
+
+  function openStaff(u0) {
+    if (!can('staff')) return;
+    const m = staffAll(), x0 = u0 ? m[u0] : null, isNew = !x0, self = u0 === session().u;
+    const d = x0 ? { u: u0, name: x0.name, role: x0.role, perms: [...permsOf(x0)], on: x0.on } : { u: '', name: '', role: 'front', perms: [...ROLES.front.p], on: true };
+    let pin = '', pin2 = '', setPin = isNew, tried = false, mode = 'edit';
+    const el = sheet({ kicker: isNew ? 'เพิ่มพนักงาน' : 'แก้ไขพนักงาน', title: isNew ? 'พนักงานใหม่' : esc(x0.name), wide: true, body: `<form id="tF" class="tf" novalidate autocomplete="off">
+      <fieldset class="ped__g"><legend>1. ข้อมูลพนักงาน</legend><div class="fl2">
+        <label class="fl"><span>ชื่อที่แสดง <i>*</i></span><input id="tN" maxlength="30" value="${esc(d.name)}" placeholder="เช่น น้องมายด์ (หน้าร้าน)" aria-describedby="tEn"></label>
+        <label class="fl"><span>ชื่อผู้ใช้ (ใช้ล็อกอิน) <i>*</i></span><input id="tU" maxlength="20" value="${esc(d.u)}" placeholder="เช่น mind" autocapitalize="off" spellcheck="false" ${isNew ? '' : 'readonly aria-readonly="true"'} aria-describedby="tUh tEu"><small id="tUh">${isNew ? 'ภาษาอังกฤษตัวเล็ก ตัวเลข . _ - ยาว 3–20 ตัว ขึ้นต้นด้วยตัวอักษร' : 'เปลี่ยนชื่อผู้ใช้ไม่ได้ เพื่อให้ประวัติการใช้งานไม่ปนกัน'}</small></label></div>
+        <em class="fl__e" id="tEn"></em><em class="fl__e" id="tEu"></em></fieldset>
+      <fieldset class="ped__g"><legend>2. ตำแหน่ง</legend>
+        <div class="trc" role="radiogroup" aria-label="ตำแหน่ง">${Object.entries(ROLES).map(([k, r]) => `<button type="button" role="radio" data-role="${k}"><b>${r.th}</b><small>${r.d}</small></button>`).join('')}</div>
+        <p class="ped__note" id="tRn"></p></fieldset>
+      <fieldset class="ped__g"><legend>3. สิทธิ์ (ปรับเองได้)</legend>
+        <div class="tpm" id="tPm"></div><em class="fl__e" id="tEp"></em></fieldset>
+      <fieldset class="ped__g"><legend>4. รหัส PIN 6 หลัก</legend>
+        ${isNew ? '' : `<label class="sw"><input type="checkbox" id="tSet"><span></span>ตั้ง PIN ใหม่ให้พนักงานคนนี้</label>`}
+        <div class="fl2" id="tPin" ${setPin ? '' : 'hidden'}>
+          <label class="fl"><span>PIN ใหม่ <i>*</i></span><input id="tP1" inputmode="numeric" maxlength="6" autocomplete="new-password" type="password" placeholder="••••••" aria-describedby="tEpin"></label>
+          <label class="fl"><span>พิมพ์ PIN อีกครั้ง <i>*</i></span><input id="tP2" inputmode="numeric" maxlength="6" autocomplete="new-password" type="password" placeholder="••••••" aria-describedby="tEpin"></label>
+          <div class="tf__pinx"><label class="sw"><input type="checkbox" id="tShow"><span></span>แสดงตัวเลข</label><button type="button" class="abtn sm" id="tRnd">สุ่ม PIN</button></div></div>
+        <p class="ped__note">บอก PIN กับพนักงานโดยตรง ระบบเก็บ PIN แบบเข้ารหัส ดูย้อนหลังไม่ได้</p><em class="fl__e" id="tEpin"></em></fieldset>
+      <label class="sw ped__live"><input type="checkbox" id="tOn" ${d.on ? 'checked' : ''} ${self ? 'disabled' : ''}><span></span>${self ? 'บัญชีของคุณเอง (ปิดตัวเองไม่ได้)' : 'เปิดให้เข้าใช้งานได้'}</label>
+    </form>` });
+    const $t = s => el.querySelector(s), ft = el.querySelector('.adr__ft');
+    function paint() {
+      d.role = roleFor(d.perms);
+      el.querySelectorAll('[data-role]').forEach(b => { b.setAttribute('aria-checked', b.dataset.role === d.role); b.setAttribute('aria-pressed', b.dataset.role === d.role); });
+      $t('#tRn').textContent = d.role === 'custom' ? 'สิทธิ์ที่เลือกไม่ตรงกับตำแหน่งไหน จะบันทึกเป็น "กำหนดเอง"' : `${ROLES[d.role].th}: ${ROLES[d.role].d}`;
+      $t('#tPm').innerHTML = `<div class="tpm__h" aria-hidden="true"><span>หน้า</span><span>ดู</span><span>แก้ไข</span></div>` + AREAS.map(a => { const k = PERMS.find(p => p[1] === a)[0], e = PERMS.find(p => p[0] === k + '.edit');
+        return `<div class="tpm__r"><span><b>${a}</b><small>${PERMS.find(p => p[0] === k)[2]}${e ? ' · แก้ไข: ' + e[2] : ''}</small></span>
+          <label class="tpm__c"><input type="checkbox" data-pm="${k}" ${d.perms.includes(k) ? 'checked' : ''} ${self && k === 'staff' ? 'disabled' : ''} aria-label="${a}: ดู"><span aria-hidden="true"></span></label>
+          ${e ? `<label class="tpm__c"><input type="checkbox" data-pm="${k}.edit" ${d.perms.includes(k + '.edit') ? 'checked' : ''} aria-label="${a}: แก้ไข"><span aria-hidden="true"></span></label>` : '<span class="tpm__na">–</span>'}</div>`; }).join('');
+      if (tried) showErr(errors());
+    }
+    function collect() { d.name = $t('#tN').value.trim().replace(/\s+/g, ' '); d.u = $t('#tU').value.trim().toLowerCase(); d.on = self ? true : $t('#tOn').checked; pin = $t('#tP1').value; pin2 = $t('#tP2').value; setPin = isNew || !!$t('#tSet')?.checked; }
+    function errors() {
+      const e = {};
+      if (d.name.length < 2) e.n = 'ใส่ชื่อที่แสดงอย่างน้อย 2 ตัวอักษร';
+      if (isNew) { if (!d.u) e.u = 'ใส่ชื่อผู้ใช้'; else if (!validUser(d.u)) e.u = 'ใช้ a–z 0–9 . _ - ยาว 3–20 ตัว ขึ้นต้นด้วยตัวอักษร'; else if (staffAll()[d.u]) e.u = `มีชื่อผู้ใช้ ${d.u} แล้ว เลือกชื่ออื่น`; }
+      if (!d.perms.length) e.p = 'เลือกอย่างน้อย 1 หน้าที่พนักงานคนนี้เปิดได้';
+      if (setPin) { if (!/^\d{6}$/.test(pin)) e.pin = 'PIN ต้องเป็นตัวเลข 6 หลัก'; else if (weakPin(pin)) e.pin = 'PIN นี้เดาง่ายเกินไป (เช่น 111111, 123456) ลองชุดอื่น'; else if (pin !== pin2) e.pin = 'PIN สองช่องไม่ตรงกัน'; }
+      /* never leave the shop without someone who can manage staff */
+      if (!isNew) { const after = { ...staffAll(), [d.u]: { ...x0, on: d.on, role: d.role, perms: d.perms } }; if (!managers(after).length) e.p = 'ต้องมีพนักงานที่จัดการทีมงานได้อย่างน้อย 1 คนที่เปิดใช้งาน'; }
+      return e;
+    }
+    function showErr(e) {
+      $t('#tEn').textContent = e.n || ''; $t('#tN').setAttribute('aria-invalid', !!e.n); $t('#tEu').textContent = e.u || ''; $t('#tU').setAttribute('aria-invalid', !!e.u);
+      $t('#tEp').textContent = e.p || ''; $t('#tEpin').textContent = e.pin || ''; $t('#tP1').setAttribute('aria-invalid', !!e.pin);
+      const s = $t('#tSum'); if (s) s.textContent = Object.keys(e).length ? `ยังบันทึกไม่ได้ · แก้ ${Object.keys(e).length} จุดที่มีสีแดง` : '';
+    }
+    let init = '';
+    const snap = () => JSON.stringify([d, pin, pin2, setPin]);
+    function foot() {
+      if (mode === 'edit') ft.innerHTML = `<p class="ped__sum" id="tSum" role="alert"></p><div class="ped__btns"><button type="button" class="abtn" id="tX">ยกเลิก</button><button type="button" class="abtn y" id="tGo">${isNew ? 'เพิ่มพนักงาน' : 'บันทึก'}</button></div>`;
+      else ft.innerHTML = `<p class="adr__q"><b>ยังไม่ได้บันทึก</b> ทิ้งการแก้ไขทั้งหมดไหม?</p><div class="ped__btns"><button type="button" class="abtn" id="tBack">กลับไปแก้ต่อ</button><button type="button" class="abtn red" id="tDrop">ทิ้งการแก้ไข</button></div>`;
+      const on = (s, fn) => { const b = ft.querySelector(s); if (b) b.onclick = fn; };
+      on('#tX', tryClose); on('#tGo', save); on('#tBack', () => { mode = 'edit'; foot(); }); on('#tDrop', () => closeSheet());
+      if (tried && mode === 'edit') showErr(errors());
+    }
+    function tryClose() { collect(); if (mode === 'edit' && snap() !== init) { mode = 'leave'; foot(); ft.querySelector('#tBack').focus(); } else closeSheet(); }
+    el._close = tryClose;
+    async function save() {
+      collect(); tried = true; const e = errors(); showErr(e);
+      if (Object.keys(e).length) { ({ n: $t('#tN'), u: $t('#tU'), p: $t('[data-pm]'), pin: $t('#tP1') })[Object.keys(e)[0]]?.focus(); return; }
+      const all = staffAll(), rec = { ...(x0 || { at: Date.now() }), name: d.name, role: d.role, on: d.on, upd: Date.now(), by: session().u };
+      if (d.role === 'custom') rec.perms = [...d.perms]; else delete rec.perms;
+      if (setPin) rec.h = await pinHash(d.u, pin);
+      all[d.u] = rec; saveStaff(all);
+      const ch = []; if (!isNew) { if (x0.name !== rec.name) ch.push(`ชื่อเป็น "${rec.name}"`); if (JSON.stringify(permsOf(x0).sort()) !== JSON.stringify(permsOf(rec).sort())) ch.push(`สิทธิ์เป็น ${roleTh(rec)}`); if (x0.on !== rec.on) ch.push(rec.on ? 'เปิดใช้งาน' : 'ปิดใช้งาน'); if (setPin) ch.push('ตั้ง PIN ใหม่'); }
+      closeSheet(true);
+      did('staff', isNew ? `เพิ่มพนักงาน ${rec.name} (@${d.u}) ตำแหน่ง ${roleTh(rec)}` : ch.length ? `แก้ไข ${rec.name} (@${d.u}): ${ch.join(', ')}` : `บันทึก ${rec.name} (@${d.u}) ไม่มีอะไรเปลี่ยน`, d.u);
+      if (self) { const s = session(); sessionStorage.setItem(AK, JSON.stringify({ ...s, name: rec.name, role: roleTh(rec) })); shell(); return; }
+      staffV(); requestAnimationFrame(() => M().querySelector(`[data-u="${d.u}"]`)?.classList.add('flash'));
+    }
+    el.addEventListener('click', e => {
+      const r = e.target.closest('[data-role]'); if (r) { d.perms = [...ROLES[r.dataset.role].p]; if (self && !d.perms.includes('staff')) d.perms.push('staff'); paint(); return; }
+    });
+    el.addEventListener('change', e => {
+      const p = e.target.closest('[data-pm]');
+      if (p) { const k = p.dataset.pm, base = k.replace('.edit', ''); if (p.checked) { d.perms = [...new Set([...d.perms, k, base])]; } else { d.perms = d.perms.filter(x => x !== k && (k.endsWith('.edit') || x !== k + '.edit')); }
+        d.perms = PERMS.map(q => q[0]).filter(q => d.perms.includes(q)); paint(); el.querySelector(`[data-pm="${k}"]`)?.focus(); return; }
+      if (e.target.id === 'tSet') { $t('#tPin').hidden = !e.target.checked; if (e.target.checked) $t('#tP1').focus(); }
+      if (e.target.id === 'tShow') ['#tP1', '#tP2'].forEach(s => $t(s).type = e.target.checked ? 'text' : 'password');
+      if (tried) { collect(); showErr(errors()); }
+    });
+    ['#tP1', '#tP2'].forEach(s => $t(s).addEventListener('input', ev => { ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 6); if (tried) { collect(); showErr(errors()); } }));
+    $t('#tU').addEventListener('input', ev => { if (!isNew) return; const x = ev.target; x.value = x.value.toLowerCase().replace(/[^a-z0-9._-]/g, ''); if (tried) { collect(); showErr(errors()); } });
+    $t('#tN').addEventListener('input', () => { if (tried) { collect(); showErr(errors()); } });
+    $t('#tRnd').onclick = () => { let p; do { p = String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); } while (weakPin(p)); $t('#tP1').value = $t('#tP2').value = p; $t('#tShow').checked = true; ['#tP1', '#tP2'].forEach(s => $t(s).type = 'text'); if (tried) { collect(); showErr(errors()); } };
+    $t('#tF').onsubmit = ev => { ev.preventDefault(); save(); };
+    paint(); foot(); collect(); init = snap();
+    setTimeout(() => (isNew ? $t('#tN') : $t('.adr__x'))?.focus({ preventScroll: true }), 80);
   }
 
   /* ---------- customers ---------- */
@@ -754,12 +916,13 @@ export function mountAdmin(app, tab = 'dash') {
     M().querySelectorAll('[data-cf]').forEach(x => x.onclick = () => { st.cf = x.dataset.cf; promos(); });
     M().querySelector('#cdAdd').onclick = () => openCode(null);
     M().querySelectorAll('[data-cedit]').forEach(x => x.onclick = () => openCode(x.closest('[data-code]').dataset.code));
-    M().querySelectorAll('[data-on]').forEach(x => x.onchange = () => { const c = x.closest('[data-code]').dataset.code; savePromos(PROMOS.map(p => p.code === c ? { ...p, on: x.checked, upd: Date.now(), by: who() } : p)); toast(x.checked ? `เปิดโค้ด ${c} แล้ว ลูกค้าใช้ได้ตามช่วงเวลาที่ตั้งไว้` : `ปิดโค้ด ${c} แล้ว ลูกค้าใช้ไม่ได้ทันที`); promos(); M().querySelector(`[data-code="${c}"] [data-on]`)?.focus(); });
-    const rs = M().querySelector('#cdReset'); if (rs) rs.onclick = () => { const p = rs.parentElement; p.innerHTML = `<span><b>คืนค่าโค้ดตัวอย่าง?</b> โค้ดที่สร้างหรือแก้ไขเองจะหายทั้งหมด</span> <button type="button" class="abtn sm" id="cdRsN">ไม่คืนค่า</button> <button type="button" class="abtn sm red" id="cdRsY">คืนค่า</button>`; p.querySelector('#cdRsN').onclick = promos; p.querySelector('#cdRsY').onclick = () => { resetPromos(); toast('คืนค่าโค้ดตัวอย่างแล้ว'); promos(); }; p.querySelector('#cdRsN').focus(); };
+    M().querySelectorAll('[data-on]').forEach(x => x.onchange = () => { if (!can('promos.edit')) return promos(); const c = x.closest('[data-code]').dataset.code; savePromos(PROMOS.map(p => p.code === c ? { ...p, on: x.checked, upd: Date.now(), by: who() } : p)); did('promo', x.checked ? `เปิดโค้ด ${c} แล้ว ลูกค้าใช้ได้ตามช่วงเวลาที่ตั้งไว้` : `ปิดโค้ด ${c} แล้ว ลูกค้าใช้ไม่ได้ทันที`); promos(); M().querySelector(`[data-code="${c}"] [data-on]`)?.focus(); });
+    const rs = M().querySelector('#cdReset'); if (rs) rs.onclick = () => { const p = rs.parentElement; p.innerHTML = `<span><b>คืนค่าโค้ดตัวอย่าง?</b> โค้ดที่สร้างหรือแก้ไขเองจะหายทั้งหมด</span> <button type="button" class="abtn sm" id="cdRsN">ไม่คืนค่า</button> <button type="button" class="abtn sm red" id="cdRsY">คืนค่า</button>`; p.querySelector('#cdRsN').onclick = promos; p.querySelector('#cdRsY').onclick = () => { resetPromos(); did('promo', 'คืนค่าโค้ดตัวอย่างทั้งหมด'); promos(); }; p.querySelector('#cdRsN').focus(); };
   }
 
   /* editor: one sheet, sections in the order people think about a promo (code -> discount -> who -> when -> wording) */
   function openCode(code0) {
+    if (!can('promos.edit')) return;
     const p0 = code0 ? PROMOS.find(p => p.code === code0) : null, isNew = !p0, u0 = p0 ? (realUses()[p0.code] || 0) : 0, lockCode = !isNew && u0 > 0;
     const t0 = sod(Date.now());
     const d = p0 ? { ...DEFAULTS, ...p0, dow: [...p0.dow] } : { ...DEFAULTS, start: t0, end: addD(t0, 30) - 0 };
@@ -867,7 +1030,7 @@ export function mountAdmin(app, tab = 'dash') {
       const on = (s, fn) => { const x = ft.querySelector(s); if (x) x.onclick = fn; };
       on('#cdX', tryClose); on('#cdGo', save); on('#cdBack', () => { mode = 'edit'; foot(); }); on('#cdDrop', () => closeSheet());
       on('#cdDel', () => { mode = 'del'; foot(); ft.querySelector('#cdBack').focus(); });
-      on('#cdDelOk', () => { savePromos(PROMOS.filter(p => p !== p0)); closeSheet(true); toast(`ลบโค้ด ${p0.code} แล้ว`); promos(); });
+      on('#cdDelOk', () => { savePromos(PROMOS.filter(p => p !== p0)); closeSheet(true); did('promo', `ลบโค้ด ${p0.code} แล้ว`, p0.code); promos(); });
       if (tried && mode === 'edit') showErr(errors());
     }
     function tryClose() { collect(); if (mode === 'edit' && JSON.stringify(d) !== init) { mode = 'leave'; foot(); ft.querySelector('#cdBack').focus(); } else closeSheet(); }
@@ -877,7 +1040,7 @@ export function mountAdmin(app, tab = 'dash') {
       if (Object.keys(e).length) { ({ c: $c('#cdC'), v: $c('#cdV') || $c('[data-ty]'), p: $c('#cdP'), d: $c('#cdE') })[Object.keys(e)[0]]?.focus(); return; }
       const s = sug(), rec = { ...d, tag: d.tag || s.tag, title: d.title || s.title, th: d.th || s.th, body: d.body || s.body, upd: Date.now(), by: who() }; if (isNew) rec.at = Date.now();
       savePromos(isNew ? [...PROMOS, rec] : PROMOS.map(p => p === p0 ? rec : p));
-      closeSheet(true); const st2 = stateOf(byCode(rec.code)); toast(`${isNew ? 'สร้าง' : 'บันทึก'}โค้ด ${rec.code} แล้ว · ${STATE[st2]}`);
+      closeSheet(true); const st2 = stateOf(byCode(rec.code)); did('promo', `${isNew ? 'สร้าง' : 'แก้ไข'}โค้ด ${rec.code} แล้ว · ${STATE[st2]}`, rec.code);
       if (st.cf && st.cf !== 'all' && GRP[st2] !== st.cf) st.cf = 'all';
       promos(); requestAnimationFrame(() => { const li = M().querySelector(`[data-code="${rec.code}"]`); if (li) { li.classList.add('flash'); li.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); } });
     }
@@ -925,7 +1088,7 @@ export function mountAdmin(app, tab = 'dash') {
     M().querySelector('#rGo').onclick = () => {
       const l = pick(), f = from, t = to, s = st.sheets || sel; if (!s.size) return;
       const blob = xlsx(buildSheets(l, s, f, t)); download(blob, `ALLABOUTPET-report-${f}_${t}.xlsx`);
-      toast(`ดาวน์โหลดรายงานแล้ว (${num(l.length)} ออเดอร์)`);
+      did('report', `ดาวน์โหลดรายงาน Excel ${from} ถึง ${to} (${num(l.length)} ออเดอร์)`);
     };
   }
   function buildSheets(l, sel, f, t) {
@@ -962,5 +1125,5 @@ export function mountAdmin(app, tab = 'dash') {
 
   if (session()) shell(); else gate();
   return { v: 'admin', setTab(t) { st.tab = t; if (!session()) return gate(); if (!app.querySelector('#adm')) shell(); else view(); },
-    destroy() { document.body.classList.remove('is-admin'); ro?.disconnect(); closeDrawer(true); closeEditor(true); closeSheet(true); hideTip(); } };
+    destroy() { document.body.classList.remove('is-admin', 'ro-orders', 'ro-products', 'ro-stock', 'ro-promos'); ro?.disconnect(); closeDrawer(true); closeEditor(true); closeSheet(true); hideTip(); } };
 }
