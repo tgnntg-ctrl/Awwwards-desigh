@@ -77,7 +77,24 @@ export const BRANDS = [
 export const brandOf = p => BRANDS.find(b => b.id === p.brand) || BRANDS[0];
 export const brandById = id => BRANDS.find(b => b.id === id);
 export const HERO = ['chicken','salmon','lamb','tuna','duck'];
-export const byId = id => PRODUCTS.find(p => p.id === id);
+/* ---------- catalogue edits from the back office ----------
+   localStorage 'aap-catalog' = { edits: { id: {changed fields} }, added: [new products] }.
+   ALL holds every product (also ones taken off sale, so old orders still show); PRODUCTS only what is on sale.
+   The arrays and product objects are updated in place, so every module that imported them sees the change. */
+export const ALL = [];
+const BASE = PRODUCTS.map(p => JSON.parse(JSON.stringify(p))), HERO0 = [...HERO], OBJ = {};
+export const DEF = { dry: { shape: { w: 1, h: 1.42, d: .2 }, bits: ['kibble', 'leaf', 'drum'] }, wet: { shape: { w: 1, h: 1.3, d: .1 }, bits: ['fish', 'leaf'] }, treat: { shape: { w: 1, h: 1.2, d: .16 }, bits: ['bone', 'drum'] } };
+export const catalog = () => { try { const c = JSON.parse(localStorage.getItem('aap-catalog')); return { edits: c?.edits || {}, added: c?.added || [] }; } catch { return { edits: {}, added: [] }; } };
+export const isBase = id => BASE.some(p => p.id === id);
+export const baseOf = id => BASE.find(p => p.id === id);
+export function applyCatalog(c = catalog()) {
+  const list = [...BASE.map(b => ({ ...JSON.parse(JSON.stringify(b)), ...(c.edits[b.id] || {}) })), ...c.added.map(a => ({ ...JSON.parse(JSON.stringify(DEF[a.kind] || DEF.dry)), ...a, _new: true }))];
+  ALL.length = 0; PRODUCTS.length = 0;
+  list.forEach(n => { const o = OBJ[n.id] || (OBJ[n.id] = {}); Object.keys(o).forEach(k => delete o[k]); Object.assign(o, n); ALL.push(o); if (!o.hidden) PRODUCTS.push(o); });
+  const hv = HERO0.filter(id => !OBJ[id]?.hidden); HERO.length = 0; HERO.push(...(hv.length ? hv : HERO0));
+}
+export function saveCatalog(c) { localStorage.setItem('aap-catalog', JSON.stringify(c)); applyCatalog(c); }
+export const byId = id => OBJ[id] || ALL.find(p => p.id === id);
 export const PET = { dog:'น้องหมา', cat:'น้องแมว' };
 export const KIND = { dry:'อาหารเม็ด', wet:'อาหารเปียก', treat:'ขนม' };
 export const baht = n => '฿' + n.toLocaleString('th-TH');
@@ -97,3 +114,5 @@ export const BITS = {
   bone: S('<g fill="#fff"><circle cx="24" cy="34" r="12"/><circle cx="24" cy="58" r="12"/><circle cx="76" cy="42" r="12"/><circle cx="76" cy="66" r="12"/><path d="M28 40l46 8v12l-46-8z" stroke="none"/></g><path d="M30 40l44 8M30 52l44 8" fill="none"/>'),
 };
 export const bitURL = k => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(BITS[k]);
+
+applyCatalog();

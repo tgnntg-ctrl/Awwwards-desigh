@@ -204,6 +204,8 @@ export function clear() { renderer.clear(); }
 
 /* ---------- 3D thumbnails for cards ---------- */
 const thumbs = {};
+/* drop cached pouch art after a product is edited in the back office */
+export function forget(id) { delete texCache[id]; delete thumbs[id + 'true']; delete thumbs[id + 'false']; }
 export function thumb(id, back = false) {
   const key = id + back; if (thumbs[key]) return thumbs[key];
   const p = byId(id), W = 360, H = 460;

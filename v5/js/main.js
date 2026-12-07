@@ -46,6 +46,7 @@ export const subtotal = () => cart.reduce((a, i) => a + lineP(i), 0);
 export const cartCount = () => cart.reduce((a, i) => a + i.q, 0);
 const listeners = new Set(); export const onCart = f => (listeners.add(f), () => listeners.delete(f));
 export function addToCart(id, s = 0, q = 1, fromEl) {
+  if (!byId(id) || byId(id).hidden) { toast('สินค้านี้ปิดการขายชั่วคราว'); return; }
   const f = cart.find(i => i.id === id && i.s === s); if (f) f.q = Math.min(99, f.q + q); else cart.push({ id, s, q });
   save(); const p = byId(id);
   const done = () => { drawCart(); const b = $('#cartBtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); };

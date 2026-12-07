@@ -1,6 +1,6 @@
 /* ---------- shop operations shared by the storefront and the back office: order status, stock, sample data.
    Front-end only: everything lives in this browser's localStorage, like the rest of the site. ---------- */
-import { PRODUCTS, byId } from './data.js';
+import { ALL, byId } from './data.js';
 
 /* order status: new -> packing -> shipping (home) or ready (pickup) -> done; or cancelled.
    An order without an explicit status moves along by age, so a demo shop still "progresses". */
@@ -41,7 +41,7 @@ export const LOW = 12;
 export function stock() {
   let m; try { m = JSON.parse(localStorage.getItem(SK)); } catch {}
   if (!m) { m = {}; let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-    PRODUCTS.forEach(p => p.sizes.forEach((_, s) => { m[p.id + ':' + s] = Math.round(8 + rnd() * 110); }));
+    ALL.filter(p => !p._new).forEach(p => p.sizes.forEach((_, s) => { m[p.id + ':' + s] = Math.round(8 + rnd() * 110); }));
     m['senior:1'] = 6; m['bonito:0'] = 4; m['puppy:2'] = 9; try { localStorage.setItem(SK, JSON.stringify(m)); } catch {} }
   return m;
 }
@@ -59,7 +59,7 @@ let demoCache = null;
 export function demoOrders(stores) {
   if (demoCache) return demoCache.map(o => ({ ...o, ...(demoPatches()[o.no] || {}) }));
   let r = 20251207; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
-  const bag = PRODUCTS.flatMap(p => Array(WEIGHT[p.id] || 3).fill(p.id));
+  const bag = ALL.filter(p => !p._new).flatMap(p => Array(WEIGHT[p.id] || 3).fill(p.id));
   const people = Array.from({ length: 140 }, (_, i) => ({ name: pick(FN) + ' ' + pick(LN), phone: '08' + String(10000000 + Math.floor(rnd() * 89999999)), area: pick(AREAS) }));
   const now = Date.now(), DAY = 864e5, out = [];
   for (let d = 120; d >= 0; d--) {

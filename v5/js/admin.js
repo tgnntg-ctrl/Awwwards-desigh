@@ -1,7 +1,8 @@
 /* ---------- back office (staff only). Hidden entry: tap the paw in the header logo 5 times -> warp -> staff login.
    Front-end demo: staff PIN check, orders and stock all live in this browser. Charts are hand-made SVG/HTML in the
    site's brutalist style (black outlines, hard shadows), every chart has a hover tooltip and a table view. ---------- */
-import { PRODUCTS, BRANDS, byId, brandById, brandOf, baht } from './data.js';
+import { ALL, BRANDS, byId, brandById, brandOf, baht, BITS, bitURL, PET, KIND, DEF, catalog, saveCatalog, isBase, baseOf } from './data.js';
+import { forget, drawFront } from './gl.js';
 import { thumb } from './gl.js';
 import { RM, esc, toast } from './main.js';
 import { STORES } from './stores.js';
@@ -24,7 +25,7 @@ const thDT = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: '
 const nice = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
 const short = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(n));
 const pill = o => { const k = statusKey(o); return `<span class="ast ast--${k}"><i aria-hidden="true">${ST[k].ic}</i>${ST[k].short}</span>`; };
-const TABS = [['dash', 'ภาพรวม', 'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z'], ['orders', 'ออเดอร์', 'M4 7h16M4 12h16M4 17h10'], ['stock', 'สต็อก', 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8'], ['customers', 'ลูกค้า', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6'], ['promos', 'โปรโมชั่น', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01'], ['report', 'รายงาน', 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8']];
+const TABS = [['dash', 'ภาพรวม', 'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z'], ['orders', 'ออเดอร์', 'M4 7h16M4 12h16M4 17h10'], ['products', 'สินค้า', 'M6 3h12l2 5v13H4V8zM4 8h16M10 12h4'], ['stock', 'สต็อก', 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8'], ['customers', 'ลูกค้า', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6'], ['promos', 'โปรโมชั่น', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01'], ['report', 'รายงาน', 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8']];
 const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 /* ---------- easter egg: 5 taps on the logo paw, then a warp into the back office ---------- */
@@ -113,10 +114,10 @@ export function mountAdmin(app, tab = 'dash') {
   const M = () => app.querySelector('#admMain');
   function view() {
     if (!session()) return gate();
-    closeDrawer(true);
+    closeDrawer(true); closeEditor(true);
     app.querySelectorAll('.adm__nav a').forEach(a => a.classList.toggle('on', a.dataset.t === st.tab));
     app.querySelectorAll('.adm__nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.t === st.tab));
-    ({ dash, orders, stock: stockV, customers, promos, report })[st.tab]?.();
+    ({ dash, orders, products, stock: stockV, customers, promos, report })[st.tab]?.();
     M().scrollTop = 0; window.scrollTo(0, 0);
   }
 
@@ -210,7 +211,7 @@ export function mountAdmin(app, tab = 'dash') {
     const top = Object.entries(prodMap).sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([id, x]) => ({ l: byId(id).th, s: `${num(x.q)} ชิ้น`, v: x.v, c: BC[byId(id).brand], img: thumb(id), tip: `${num(x.q)} ชิ้น` }));
     const hrs = Array(24).fill(0); ok.forEach(o => hrs[new Date(o.at).getHours()]++);
     const storeRows = STORES.map(s => { const l = ok.filter(o => o.store === s.id); return { l: s.th, s: `${num(l.length)} ออเดอร์`, v: l.reduce((a, o) => a + o.total, 0), c: '#000', tip: `${num(l.filter(o => o.how === 'pick').length)} รับที่ร้าน · ${num(l.filter(o => o.how === 'home').length)} ส่งจากสาขา` }; }).sort((a, b) => b.v - a.v);
-    const sk = stock(), low = PRODUCTS.flatMap(pr => pr.sizes.map((z, s) => ({ pr, s, z, q: sk[pr.id + ':' + s] ?? 0 }))).filter(x => x.q <= LOW).sort((a, b) => a.q - b.q);
+    const sk = stock(), low = ALL.flatMap(pr => pr.sizes.map((z, s) => ({ pr, s, z, q: sk[pr.id + ':' + s] ?? 0 }))).filter(x => x.q <= LOW).sort((a, b) => a.q - b.q);
     const homeN = ok.filter(o => o.how === 'home').length, pickN = ok.length - homeN, ppN = ok.filter(o => o.pay === 'pp').length;
     const lab = hourly ? (t => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })) : thD;
     charts.rev = { draw: lineChart(pts, v => baht(v), hourly ? 'ยอดขายรายชั่วโมง' : 'ยอดขายรายวัน', lab, hourly ? (t => thD(t) + ' ' + lab(t)) : thD), table: { head: [hourly ? 'เวลา' : 'วันที่', 'ยอดขาย', 'ออเดอร์'], rows: pts.slice().reverse().map(p => [hourly ? thD(p.t) + ' ' + lab(p.t) : thD(p.t), baht(p.y), num(p.n)]) } };
@@ -289,15 +290,179 @@ export function mountAdmin(app, tab = 'dash') {
   }
   function closeDrawer(now) { if (!drawer) return; const d = drawer; drawer = null; removeEventListener('keydown', onKey); d.classList.remove('on'); setTimeout(() => d.remove(), now || RM ? 0 : 260); if (!now) d._prev?.focus?.({ preventScroll: true }); }
 
+  /* ---------- products: list + editor ---------- */
+  const SWATCH = ['#FFC23D', '#F5DC4A', '#F7A24A', '#FF7E6B', '#E8664A', '#FF9EC7', '#B89BF5', '#86A9FF', '#5DB7F2', '#8FDCEB', '#6FD3CB', '#8FD16F', '#D9B48C', '#F4EFE4'];
+  const NUT = ['โปรตีน', 'ไขมัน', 'ไฟเบอร์', 'ความชื้น'];
+  let ped = null;
+  function products() {
+    const sk = stock(), q = (st.pq || '').trim().toLowerCase(), f = st.pf || 'all', b = st.pb || 'all';
+    const w30 = Date.now() - 30 * DAY, sold = {}; live(data()).filter(o => o.at >= w30).forEach(o => o.items.forEach(i => { sold[i.id] = (sold[i.id] || 0) + i.q; }));
+    const cnt = { all: ALL.length, on: ALL.filter(p => !p.hidden).length, off: ALL.filter(p => p.hidden).length };
+    let l = ALL.slice();
+    if (f === 'on') l = l.filter(p => !p.hidden); if (f === 'off') l = l.filter(p => p.hidden);
+    if (b !== 'all') l = l.filter(p => p.brand === b);
+    if (q) l = l.filter(p => (p.th + ' ' + p.en + ' ' + brandOf(p).name).toLowerCase().includes(q));
+    M().innerHTML = bar('สินค้า', `<div class="adm__tools"><button type="button" class="abtn y" id="pAdd">${ic('M12 5v14M5 12h14')}เพิ่มสินค้า</button></div>`) + `
+      <div class="ofil"><label class="sr" for="pq">ค้นหาสินค้า</label><input id="pq" type="search" placeholder="ค้นหาชื่อสินค้าหรือแบรนด์" value="${esc(st.pq || '')}" autocomplete="off">
+        <div class="chipsx" role="group" aria-label="สถานะการขาย">${[['all', 'ทั้งหมด'], ['on', 'วางขาย'], ['off', 'ปิดการขาย']].map(([k, lb]) => `<button type="button" data-pf="${k}" aria-pressed="${f === k}">${lb}<b>${cnt[k]}</b></button>`).join('')}</div>
+        <div class="chipsx chipsx--sm" role="group" aria-label="แบรนด์">${[['all', 'ทุกแบรนด์'], ...BRANDS.map(x => [x.id, x.name])].map(([k, lb]) => `<button type="button" data-pb="${k}" aria-pressed="${b === k}">${lb}</button>`).join('')}</div></div>
+      <p class="adm__cnt" aria-live="polite">${num(l.length)} สินค้า${f === 'all' && cnt.off ? ` · ปิดการขาย ${cnt.off}` : ''}</p>
+      <ul class="pdl">${l.map(p => { const tot = p.sizes.reduce((a, _, s) => a + (sk[p.id + ':' + s] ?? 0), 0); return `<li class="pdl__i${p.hidden ? ' off' : ''}" data-id="${p.id}">
+        <div class="pdl__top"><img src="${thumb(p.id)}" alt="" loading="lazy">
+          <div class="pdl__n"><b>${esc(p.th)}</b><small>${esc(p.en)}</small><span class="pdl__tags"><em><i style="--c:${BC[p.brand] || '#000'}"></i>${esc(brandOf(p).name)}</em><em>${PET[p.pet]}</em><em>${KIND[p.kind]}</em>${p._new ? '<em class="new">เพิ่มใหม่</em>' : ''}${p.hidden ? '<em class="hid">ปิดการขาย</em>' : ''}</span></div></div>
+        <ul class="pdl__sz">${p.sizes.map((z, s) => `<li><span>${esc(z[0])}</span><b>${baht(z[1])}</b><small>สต็อก ${num(sk[p.id + ':' + s] ?? 0)}</small></li>`).join('')}</ul>
+        <p class="pdl__m"><span>สต็อกรวม <b>${num(tot)}</b></span><span>ขาย 30 วัน <b>${num(sold[p.id] || 0)}</b> ชิ้น</span></p>
+        <div class="pdl__ft"><label class="sw"><input type="checkbox" data-live ${p.hidden ? '' : 'checked'} aria-label="วางขาย ${esc(p.th)}"><span></span>${p.hidden ? 'ปิดการขาย' : 'วางขาย'}</label><button type="button" class="abtn sm" data-edit>${ic('M4 20h4L19 9l-4-4L4 16zM14 6l4 4')}แก้ไข</button></div></li>`; }).join('') || '<li class="empty">ไม่พบสินค้าที่ตรงกับตัวกรอง</li>'}</ul>`;
+    const pq = M().querySelector('#pq'); pq.oninput = () => { st.pq = pq.value; clearTimeout(pq._t); pq._t = setTimeout(() => { products(); const n = M().querySelector('#pq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
+    M().querySelectorAll('[data-pf]').forEach(x => x.onclick = () => { st.pf = x.dataset.pf; products(); });
+    M().querySelectorAll('[data-pb]').forEach(x => x.onclick = () => { st.pb = x.dataset.pb; products(); });
+    M().querySelector('#pAdd').onclick = () => openEditor(null);
+    M().querySelectorAll('[data-edit]').forEach(x => x.onclick = () => openEditor(x.closest('[data-id]').dataset.id));
+    M().querySelectorAll('[data-live]').forEach(x => x.onchange = () => { const id = x.closest('[data-id]').dataset.id; setLive(id, x.checked); });
+  }
+  function patchCat(id, rec) {
+    const c = catalog();
+    if (isBase(id)) { const b = baseOf(id), e = { ...(c.edits[id] || {}), ...rec };
+      Object.keys(e).forEach(k => { if (JSON.stringify(e[k]) === JSON.stringify(b[k] ?? (k === 'hidden' ? false : undefined))) delete e[k]; });
+      if (Object.keys(e).length) c.edits[id] = e; else delete c.edits[id]; }
+    else { const i = c.added.findIndex(a => a.id === id); if (i >= 0) c.added[i] = { ...c.added[i], ...rec }; else c.added.push({ id, ...rec }); }
+    saveCatalog(c); forget(id);
+  }
+  function setLive(id, on) {
+    patchCat(id, { hidden: !on }); const p = byId(id);
+    toast(on ? `วางขาย "${p.th}" ในหน้าร้านแล้ว` : `ปิดการขาย "${p.th}" แล้ว ลูกค้าจะไม่เห็นในร้าน`); products();
+  }
+  const usedIn = id => allOrders().some(o => o.items.some(i => i.id === id));
+  function openEditor(id) {
+    closeEditor(true);
+    const p0 = id ? byId(id) : null, isNew = !p0, nOld = p0 ? p0.sizes.length : 0, sk = stock();
+    const d = p0 ? JSON.parse(JSON.stringify({ th: p0.th, en: p0.en, brand: p0.brand, pet: p0.pet, kind: p0.kind, color: p0.color, sizes: p0.sizes, blurb: p0.blurb || '', ing: p0.ing || '', kcal: p0.kcal || '', nut: p0.nut || {}, bits: p0.bits || [], hidden: !!p0.hidden }))
+      : { th: '', en: '', brand: 'aap', pet: 'dog', kind: 'dry', color: '#FFC23D', sizes: [['', '']], blurb: '', ing: '', kcal: '', nut: {}, bits: [...DEF.dry.bits], hidden: false };
+    const init = JSON.stringify(d), newQ = {};
+    let mode = 'edit';
+    ped = document.createElement('div'); ped.className = 'adr ped'; ped.setAttribute('role', 'dialog'); ped.setAttribute('aria-modal', 'true'); ped.setAttribute('aria-labelledby', 'pedH'); ped._prev = document.activeElement;
+    const seg = (g, opts, v) => `<div class="seg" role="radiogroup" aria-label="${g}">${opts.map(([k, l]) => `<button type="button" role="radio" data-g="${g}" data-v="${k}" aria-checked="${v === k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
+    ped.innerHTML = `<div class="adr__p ped__p">
+      <header class="adr__hd"><div><p class="disp">${isNew ? 'สินค้าใหม่' : 'แก้ไขสินค้า'}</p><h2 id="pedH">${isNew ? 'เพิ่มสินค้า' : esc(p0.th)}</h2></div><button type="button" class="adr__x" aria-label="ปิด">✕</button></header>
+      <form class="adr__bd ped__f" id="pedF" novalidate autocomplete="off">
+        <div class="ped__pv" aria-hidden="true"><canvas id="pedCv" width="300" height="426"></canvas><small>ตัวอย่างหน้าซอง</small></div>
+        <fieldset class="ped__g"><legend>ข้อมูลหลัก</legend>
+          <label class="fl"><span>ชื่อสินค้า (ไทย) <i>*</i></span><input name="th" maxlength="40" value="${esc(d.th)}" placeholder="เช่น ไก่ & ฟักทอง"><em class="fl__e" id="eTh"></em></label>
+          <label class="fl"><span>ชื่อบนซอง (อังกฤษ) <i>*</i></span><input name="en" maxlength="30" value="${esc(d.en)}" placeholder="เช่น CHICKEN & PUMPKIN" autocapitalize="characters" spellcheck="false"><small>ใส่ & เพื่อแบ่งเป็นสองบรรทัด</small><em class="fl__e" id="eEn"></em></label>
+          <div class="fl"><span>แบรนด์</span><div class="chipsx chipsx--sm" role="radiogroup" aria-label="แบรนด์">${BRANDS.map(x => `<button type="button" role="radio" data-g="brand" data-v="${x.id}" aria-checked="${d.brand === x.id}" aria-pressed="${d.brand === x.id}">${x.name}</button>`).join('')}</div></div>
+          <div class="fl2"><div class="fl"><span>สำหรับ</span>${seg('pet', [['dog', 'น้องหมา'], ['cat', 'น้องแมว']], d.pet)}</div><div class="fl"><span>ประเภท</span>${seg('kind', [['dry', 'เม็ด'], ['wet', 'เปียก'], ['treat', 'ขนม']], d.kind)}</div></div>
+        </fieldset>
+        <fieldset class="ped__g"><legend>ขนาดและราคา</legend>
+          <div class="psz" id="pSz"></div><em class="fl__e" id="eSz"></em>
+          <button type="button" class="abtn sm" id="pSzAdd">${ic('M12 5v14M5 12h14')}เพิ่มขนาด</button>
+          ${nOld ? '<p class="ped__note">ขนาดที่มีอยู่แล้วลบไม่ได้ เพื่อให้ออเดอร์เก่ายังแสดงถูกต้อง ถ้าไม่ขายแล้วให้ปิดการขายทั้งสินค้า</p>' : ''}
+        </fieldset>
+        <fieldset class="ped__g"><legend>หน้าซอง</legend>
+          <div class="fl"><span>สีซอง</span><div class="swt" role="radiogroup" aria-label="สีซอง">${SWATCH.map(c => `<button type="button" role="radio" data-col="${c}" style="--c:${c}" aria-checked="${d.color.toLowerCase() === c.toLowerCase()}" aria-label="สี ${c}"></button>`).join('')}<label class="swt__c" title="เลือกสีเอง"><input type="color" id="pCol" value="${d.color}"><span>สีอื่น</span></label></div></div>
+          <div class="fl"><span>สติกเกอร์วัตถุดิบ <small id="bitN"></small></span><div class="bitp" role="group" aria-label="สติกเกอร์วัตถุดิบ เลือกได้ 3">${Object.keys(BITS).map(k => `<button type="button" data-bit="${k}" aria-pressed="false" aria-label="${k}"><img src="${bitURL(k)}" alt=""></button>`).join('')}</div></div>
+        </fieldset>
+        <fieldset class="ped__g"><legend>รายละเอียด</legend>
+          <label class="fl"><span>คำโปรย</span><textarea name="blurb" rows="2" maxlength="160" placeholder="ประโยคสั้นๆ ที่ขึ้นในหน้าสินค้า">${esc(d.blurb)}</textarea></label>
+          <label class="fl"><span>ส่วนผสม</span><textarea name="ing" rows="3" placeholder="เรียงจากมากไปน้อย">${esc(d.ing)}</textarea></label>
+          <div class="fl5">${NUT.map(n => `<label class="fl"><span>${n}</span><input name="nut-${n}" value="${esc(d.nut[n] || '')}" placeholder="%" maxlength="6"></label>`).join('')}<label class="fl"><span>kcal/กก.</span><input name="kcal" inputmode="numeric" value="${esc(String(d.kcal || ''))}" maxlength="5"></label></div>
+        </fieldset>
+        <label class="sw ped__live"><input type="checkbox" id="pLive" ${d.hidden ? '' : 'checked'}><span></span>วางขายในหน้าร้าน</label>
+      </form>
+      <footer class="adr__ft ped__ft" id="pedFt"></footer></div>`;
+    document.body.appendChild(ped); requestAnimationFrame(() => ped.classList.add('on'));
+    const F = ped.querySelector('#pedF'), $p = s => ped.querySelector(s), cv = $p('#pedCv');
+    const drawSz = () => {
+      $p('#pSz').innerHTML = `<div class="psz__h" aria-hidden="true"><span>ขนาด</span><span>ราคา (บาท)</span><span>สต็อก</span></div>` + d.sizes.map((z, i) => `<div class="psz__r" data-i="${i}">
+        <input name="szl" value="${esc(z[0])}" placeholder="เช่น 1.5 กก." maxlength="16" aria-label="ขนาดที่ ${i + 1}">
+        <span class="psz__p"><i aria-hidden="true">฿</i><input name="szp" inputmode="numeric" value="${z[1] || ''}" placeholder="0" maxlength="6" aria-label="ราคาขนาดที่ ${i + 1}"></span>
+        ${i < nOld ? `<span class="psz__q" title="ปรับจำนวนได้ที่หน้าสต็อก">${num(sk[id + ':' + i] ?? 0)}</span><span class="psz__lk" aria-label="ลบไม่ได้">${ic('M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3')}</span>`
+          : `<input name="szq" inputmode="numeric" value="${newQ[i] ?? ''}" placeholder="0" maxlength="4" aria-label="สต็อกเริ่มต้นขนาดที่ ${i + 1}"><button type="button" class="psz__x" data-rm="${i}" aria-label="ลบขนาดที่ ${i + 1}" ${d.sizes.length < 2 ? 'disabled' : ''}>✕</button>`}</div>`).join('');
+      $p('#pSz').querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { collect(); const i = +x.dataset.rm; d.sizes.splice(i, 1); const q = {}; Object.keys(newQ).forEach(k => { if (+k < i) q[k] = newQ[k]; else if (+k > i) q[k - 1] = newQ[k]; }); Object.keys(newQ).forEach(k => delete newQ[k]); Object.assign(newQ, q); drawSz(); preview(); });
+    };
+    function collect() {
+      d.th = F.th.value.trim(); d.en = F.en.value.trim().toUpperCase().replace(/\s+/g, ' ');
+      d.sizes = [...F.querySelectorAll('.psz__r')].map(r => [r.querySelector('[name=szl]').value.trim(), r.querySelector('[name=szp]').value.replace(/[^\d]/g, '')]);
+      F.querySelectorAll('.psz__r').forEach(r => { const q = r.querySelector('[name=szq]'); if (q) newQ[r.dataset.i] = q.value.replace(/[^\d]/g, ''); });
+      d.blurb = F.blurb.value.trim(); d.ing = F.ing.value.trim(); d.kcal = F.kcal.value.replace(/[^\d]/g, '');
+      NUT.forEach(n => { const v = F['nut-' + n].value.trim(); if (v) d.nut[n] = /^\d+(\.\d+)?$/.test(v) ? v + '%' : v; else delete d.nut[n]; });
+      d.hidden = !$p('#pLive').checked;
+    }
+    const prodOf = () => ({ ...d, id: id || 'new', shape: (p0 && !p0._new ? p0.shape : DEF[d.kind].shape), en: d.en || 'NEW PRODUCT', th: d.th || 'ชื่อสินค้า', sizes: d.sizes.map(z => [z[0] || '—', +z[1] || 0]), bits: d.bits.length ? d.bits : ['kibble'] });
+    function preview() { try { const src = drawFront(prodOf(), 300); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); } catch { } }
+    const paintPicks = () => {
+      ped.querySelectorAll('[data-g]').forEach(x => { const on = d[x.dataset.g] === x.dataset.v; x.setAttribute('aria-pressed', on); x.setAttribute('aria-checked', on); });
+      ped.querySelectorAll('[data-col]').forEach(x => x.setAttribute('aria-checked', x.dataset.col.toLowerCase() === d.color.toLowerCase()));
+      $p('.swt__c').classList.toggle('on', !SWATCH.some(c => c.toLowerCase() === d.color.toLowerCase())); $p('.swt__c').style.setProperty('--c', d.color);
+      ped.querySelectorAll('[data-bit]').forEach(x => x.setAttribute('aria-pressed', d.bits.includes(x.dataset.bit)));
+      $p('#bitN').textContent = `(เลือกแล้ว ${d.bits.length}/3)`;
+    };
+    function errors() {
+      const e = {};
+      if (!d.th) e.th = 'กรอกชื่อสินค้าภาษาไทย';
+      if (!d.en) e.en = 'กรอกชื่อภาษาอังกฤษที่จะพิมพ์บนซอง'; else if (!/^[A-Z0-9 &'.\-]+$/.test(d.en)) e.en = 'ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข เว้นวรรค และ &';
+      const bad = d.sizes.findIndex(z => !z[0] || !(+z[1] > 0)); if (bad >= 0) e.sz = `ขนาดที่ ${bad + 1}: ${!d.sizes[bad][0] ? 'กรอกชื่อขนาด' : 'กรอกราคามากกว่า 0'}`;
+      else if (new Set(d.sizes.map(z => z[0])).size < d.sizes.length) e.sz = 'มีชื่อขนาดซ้ำกัน';
+      return e;
+    }
+    function showErr(e) {
+      [['th', '#eTh', F.th], ['en', '#eEn', F.en]].forEach(([k, s, inp]) => { $p(s).textContent = e[k] || ''; inp.setAttribute('aria-invalid', !!e[k]); if (e[k]) inp.setAttribute('aria-describedby', s.slice(1)); else inp.removeAttribute('aria-describedby'); });
+      $p('#eSz').textContent = e.sz || '';
+    }
+    const dirty = () => { collect(); return JSON.stringify(d) !== init || Object.values(newQ).some(v => v); };
+    function foot() {
+      const ft = $p('#pedFt'), canDel = p0 && p0._new && !usedIn(id), canReset = p0 && isBase(id) && catalog().edits[id];
+      if (mode === 'edit') ft.innerHTML = `<p class="ped__sum" id="pedSum" role="alert"></p><div class="ped__btns"><button type="button" class="abtn" id="pCancel">ยกเลิก</button><button type="button" class="abtn y" id="pSave">${isNew ? 'เพิ่มสินค้า' : 'บันทึก'}</button></div>
+        ${canReset || canDel ? `<div class="ped__more">${canReset ? '<button type="button" class="ped__lnk" id="pReset">คืนค่าเดิมของสินค้านี้</button>' : ''}${canDel ? '<button type="button" class="ped__lnk red" id="pDel">ลบสินค้านี้</button>' : ''}</div>` : ''}`;
+      else if (mode === 'leave') ft.innerHTML = `<p class="adr__q"><b>ยังไม่ได้บันทึก</b> ทิ้งการแก้ไขทั้งหมดไหม?</p><div class="ped__btns"><button type="button" class="abtn" id="pBack">กลับไปแก้ต่อ</button><button type="button" class="abtn red" id="pDrop">ทิ้งการแก้ไข</button></div>`;
+      else if (mode === 'del') ft.innerHTML = `<p class="adr__q"><b>ลบ "${esc(p0.th)}"?</b> ลบแล้วกู้คืนไม่ได้ (สินค้านี้ยังไม่มีออเดอร์)</p><div class="ped__btns"><button type="button" class="abtn" id="pBack">ไม่ลบ</button><button type="button" class="abtn red" id="pDelOk">ลบสินค้า</button></div>`;
+      else if (mode === 'reset') ft.innerHTML = `<p class="adr__q"><b>คืนค่าเดิม?</b> ชื่อ ราคา สี และรายละเอียดจะกลับเป็นค่าเริ่มต้นของร้าน</p><div class="ped__btns"><button type="button" class="abtn" id="pBack">ไม่คืนค่า</button><button type="button" class="abtn red" id="pResetOk">คืนค่าเดิม</button></div>`;
+      const on = (s, fn) => { const x = $p(s); if (x) x.onclick = fn; };
+      on('#pCancel', tryClose); on('#pSave', save); on('#pBack', () => { mode = 'edit'; foot(); });
+      on('#pDrop', () => closeEditor()); on('#pDel', () => { mode = 'del'; foot(); $p('#pBack').focus(); }); on('#pReset', () => { mode = 'reset'; foot(); $p('#pBack').focus(); });
+      on('#pDelOk', () => { const c = catalog(); c.added = c.added.filter(a => a.id !== id); saveCatalog(c); forget(id); toast(`ลบ "${p0.th}" แล้ว`); closeEditor(); products(); });
+      on('#pResetOk', () => { const c = catalog(); delete c.edits[id]; saveCatalog(c); forget(id); toast(`คืนค่าเดิมของ "${byId(id).th}" แล้ว`); closeEditor(); products(); });
+    }
+    function tryClose() { if (mode === 'edit' && dirty()) { mode = 'leave'; foot(); $p('#pBack').focus(); } else closeEditor(); }
+    function save() {
+      collect(); const e = errors(); showErr(e);
+      if (Object.keys(e).length) { $p('#pedSum').textContent = `ยังบันทึกไม่ได้ · แก้ ${Object.keys(e).length} จุดที่มีสีแดง`; (e.th ? F.th : e.en ? F.en : $p('#pSz input[aria-invalid], #pSz input')).focus(); return; }
+      const rec = { th: d.th, en: d.en, brand: d.brand, pet: d.pet, kind: d.kind, color: d.color, sizes: d.sizes.map(z => [z[0], +z[1]]), blurb: d.blurb, ing: d.ing, kcal: +d.kcal || 0, nut: d.nut, bits: d.bits.length ? d.bits : ['kibble'], hidden: d.hidden };
+      let pid = id;
+      if (isNew) { const base = 'p-' + (d.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item'); pid = base; let n = 2; while (byId(pid)) pid = base + '-' + n++; rec.shape = DEF[d.kind].shape; rec.addedAt = Date.now(); }
+      else if (p0._new) rec.shape = DEF[d.kind].shape;
+      patchCat(pid, rec);
+      d.sizes.forEach((_, i) => { if (i >= nOld) setStock(pid + ':' + i, +(newQ[i] || 0)); });
+      toast(isNew ? `เพิ่ม "${d.th}" แล้ว${d.hidden ? ' (ยังไม่วางขาย)' : ' ลูกค้าเห็นในร้านแล้ว'}` : `บันทึก "${d.th}" แล้ว`);
+      closeEditor(); products();
+      requestAnimationFrame(() => { const li = M().querySelector(`[data-id="${pid}"]`); if (li) { li.classList.add('flash'); li.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); } });
+    }
+    ped.addEventListener('click', e => {
+      const g = e.target.closest('[data-g]'); if (g) { const was = d[g.dataset.g]; d[g.dataset.g] = g.dataset.v; /* a new product still on the default stickers follows the kind */ if (g.dataset.g === 'kind' && isNew && JSON.stringify(d.bits) === JSON.stringify(DEF[was].bits)) d.bits = [...DEF[g.dataset.v].bits]; paintPicks(); preview(); return; }
+      const c = e.target.closest('[data-col]'); if (c) { d.color = c.dataset.col; $p('#pCol').value = d.color; paintPicks(); preview(); return; }
+      const bt = e.target.closest('[data-bit]'); if (bt) { const k = bt.dataset.bit; if (d.bits.includes(k)) d.bits = d.bits.filter(x => x !== k); else if (d.bits.length < 3) d.bits.push(k); else { d.bits.shift(); d.bits.push(k); } paintPicks(); preview(); return; }
+      if (e.target === ped) tryClose();
+    });
+    $p('#pCol').oninput = e => { d.color = e.target.value; paintPicks(); preview(); };
+    $p('#pSzAdd').onclick = () => { collect(); d.sizes.push(['', '']); drawSz(); const r = [...F.querySelectorAll('[name=szl]')].pop(); r.focus(); };
+    let pt; F.addEventListener('input', e => { clearTimeout(pt); pt = setTimeout(() => { collect(); preview(); const sm = $p('#pedSum'); if (sm?.textContent) { const e = errors(), n = Object.keys(e).length; showErr(e); sm.textContent = n ? `ยังบันทึกไม่ได้ · แก้ ${n} จุดที่มีสีแดง` : ''; } }, 160); if (e.target.name === 'szp' || e.target.name === 'szq' || e.target.name === 'kcal') e.target.value = e.target.value.replace(/[^\d]/g, ''); });
+    F.onsubmit = e => { e.preventDefault(); save(); };
+    $p('.adr__x').onclick = tryClose;
+    ped._key = e => { if (e.key === 'Escape') { e.preventDefault(); tryClose(); } else if (e.key === 'Tab') { const f = [...ped.querySelectorAll('button:not([disabled]),input,textarea')].filter(x => x.offsetParent); const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } };
+    addEventListener('keydown', ped._key);
+    drawSz(); paintPicks(); foot(); preview();
+    setTimeout(() => (isNew ? F.th : $p('.adr__x')).focus({ preventScroll: true }), 60);
+  }
+  function closeEditor(now) { if (!ped) return; const x = ped; ped = null; removeEventListener('keydown', x._key); x.classList.remove('on'); setTimeout(() => x.remove(), now || RM ? 0 : 260); if (!now) x._prev?.focus?.({ preventScroll: true }); }
+
   /* ---------- stock ---------- */
   function stockV() {
     const sk = stock(), q = st.sq.trim().toLowerCase();
-    let rows = PRODUCTS.flatMap(p => p.sizes.map((z, s) => ({ p, s, z, k: p.id + ':' + s, q: sk[p.id + ':' + s] ?? 0 })));
+    let rows = ALL.flatMap(p => p.sizes.map((z, s) => ({ p, s, z, k: p.id + ':' + s, q: sk[p.id + ':' + s] ?? 0 })));
     const nLow = rows.filter(r => r.q > 0 && r.q <= LOW).length, nZero = rows.filter(r => !r.q).length, val = rows.reduce((a, r) => a + r.q * r.z[1], 0);
     if (st.sf === 'low') rows = rows.filter(r => r.q > 0 && r.q <= LOW); if (st.sf === 'zero') rows = rows.filter(r => !r.q);
     if (q) rows = rows.filter(r => (r.p.th + r.p.en + brandOf(r.p).name).toLowerCase().includes(q));
     M().innerHTML = bar('สต็อกสินค้า') + `
-      <div class="kpis k3"><div class="kpi"><span>SKU ทั้งหมด</span><b class="disp">${num(rows.length && st.sf === 'all' && !q ? rows.length : PRODUCTS.reduce((a, p) => a + p.sizes.length, 0))}</b></div><div class="kpi warn"><span>ใกล้หมด (≤ ${LOW})</span><b class="disp">${nLow}</b></div><div class="kpi bad"><span>หมดสต็อก</span><b class="disp">${nZero}</b></div><div class="kpi"><span>มูลค่าสต็อก (ราคาขาย)</span><b class="disp">${baht(val)}</b></div></div>
+      <div class="kpis k3"><div class="kpi"><span>SKU ทั้งหมด</span><b class="disp">${num(rows.length && st.sf === 'all' && !q ? rows.length : ALL.reduce((a, p) => a + p.sizes.length, 0))}</b></div><div class="kpi warn"><span>ใกล้หมด (≤ ${LOW})</span><b class="disp">${nLow}</b></div><div class="kpi bad"><span>หมดสต็อก</span><b class="disp">${nZero}</b></div><div class="kpi"><span>มูลค่าสต็อก (ราคาขาย)</span><b class="disp">${baht(val)}</b></div></div>
       <div class="ofil"><label class="sr" for="sq">ค้นหาสินค้า</label><input id="sq" type="search" placeholder="ค้นหาสินค้าหรือแบรนด์" value="${esc(st.sq)}" autocomplete="off">
         <div class="chipsx" role="group" aria-label="กรองสต็อก">${[['all', 'ทั้งหมด'], ['low', 'ใกล้หมด'], ['zero', 'หมด']].map(([k, l]) => `<button type="button" data-sf="${k}" aria-pressed="${st.sf === k}">${l}</button>`).join('')}</div></div>
       <ul class="skl">${rows.map(r => `<li data-k="${r.k}" class="${r.q ? r.q <= LOW ? 'low' : '' : 'zero'}"><img src="${thumb(r.p.id)}" alt=""><span class="skl__n">${esc(r.p.th)}<small>${esc(brandOf(r.p).name)} · ${esc(r.z[0])} · ${baht(r.z[1])}</small></span>
@@ -389,7 +554,7 @@ export function mountAdmin(app, tab = 'dash') {
       const rows = Object.values(pm).sort((a, b) => b.v - a.v); out.push({ name: 'ยอดตามสินค้า', title: 'ยอดขายตามสินค้า', sub, cols: [14, 28, 14, 10, 14, 12], head: ['แบรนด์', 'สินค้า', 'ขนาด', 'ชิ้น', 'ยอดขาย', 'สัดส่วน'],
         rows: rows.map(r => { const p = byId(r.i.id); return [brandOf(p).name, p.th, p.sizes[r.i.s][0], { v: r.q, f: 'int' }, { v: r.v, f: 'money' }, { v: r.v / (rows.reduce((a, x) => a + x.v, 0) || 1), f: 'pct' }]; }) }); }
     if (sel.has('stk')) { const sk = stock(); out.push({ name: 'สต็อก', title: 'สต็อกคงเหลือ', sub: `ณ ${new Date().toLocaleString('th-TH')}`, cols: [14, 28, 14, 12, 10, 14, 14], head: ['แบรนด์', 'สินค้า', 'ขนาด', 'ราคา', 'คงเหลือ', 'มูลค่า', 'สถานะ'],
-      rows: PRODUCTS.flatMap(p => p.sizes.map((z, s) => { const q = sk[p.id + ':' + s] ?? 0; return [brandOf(p).name, p.th, z[0], { v: z[1], f: 'money' }, { v: q, f: 'int' }, { v: q * z[1], f: 'money' }, q ? q <= LOW ? 'ใกล้หมด' : 'ปกติ' : 'หมด']; })) }); }
+      rows: ALL.flatMap(p => p.sizes.map((z, s) => { const q = sk[p.id + ':' + s] ?? 0; return [brandOf(p).name, p.th, z[0], { v: z[1], f: 'money' }, { v: q, f: 'int' }, { v: q * z[1], f: 'money' }, q ? q <= LOW ? 'ใกล้หมด' : 'ปกติ' : 'หมด']; })) }); }
     if (sel.has('cus')) out.push({ name: 'ลูกค้า', title: 'ลูกค้า', sub: 'ยอดซื้อสะสมทั้งหมด (ไม่นับที่ยกเลิก)', cols: [24, 14, 26, 10, 14, 16, 10], head: ['ชื่อ', 'เบอร์', 'อีเมล', 'ออเดอร์', 'ยอดซื้อ', 'ล่าสุด', 'สมาชิก'],
       rows: custList().map(c => [c.name || '', c.ph, c.email || '', { v: c.n, f: 'int' }, { v: c.v, f: 'money' }, c.last ? { v: c.last, f: 'date' } : '', c.member ? 'ใช่' : '']) });
     if (sel.has('pro')) out.push({ name: 'โปรโมชั่น', title: 'การใช้โค้ดโปรโมชั่น', sub, cols: [14, 34, 14, 10, 14, 14], head: ['โค้ด', 'โปรโมชั่น', 'แบรนด์', 'ใช้', 'ส่วนลดรวม', 'ยอดขาย'],
@@ -399,5 +564,5 @@ export function mountAdmin(app, tab = 'dash') {
 
   if (session()) shell(); else gate();
   return { v: 'admin', setTab(t) { st.tab = t; if (!session()) return gate(); if (!app.querySelector('#adm')) shell(); else view(); },
-    destroy() { document.body.classList.remove('is-admin'); ro?.disconnect(); closeDrawer(true); hideTip(); } };
+    destroy() { document.body.classList.remove('is-admin'); ro?.disconnect(); closeDrawer(true); closeEditor(true); hideTip(); } };
 }
