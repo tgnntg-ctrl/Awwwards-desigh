@@ -1,5 +1,6 @@
 // Pearl-Tea-style effects, adapted: foam dissolve, gooey pour, treat-pile physics, stickers
 import { bitImg } from './gl.js';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---------- foam dissolve: colour sheet breaks into growing bubbles ---------- */
 export function foam(canvas, color, dur, done) {
@@ -115,4 +116,104 @@ export function jiggle(els) {
         el.style.rotate = (base + off * Math.sin(Math.PI * p) + (Math.random() * 2 - 1) * j) + 'deg'; if (pulse) el.style.scale = 1 + (pulse - 1) * Math.sin(Math.PI * p); }, 125); }); };
   const iv = setInterval(run, 6000); setTimeout(run, 1200);
   return () => { stop = true; clearInterval(iv); };
+}
+
+/* ---------- feeding bowl: kibble pours in to match the daily amount (dog = deep bowl, cat = shallow dish on a stand with ears).
+   No physics: each piece falls to a precomputed slot in a mound, so it is cheap and never spins or jitters once settled. */
+export class Bowl {
+  constructor(canvas) {
+    this.cv = canvas; this.c = canvas.getContext('2d'); this.pieces = []; this.n = 0; this.pet = 'dog'; this.col = '#FFC23D'; this.raf = 0; this.live = false;
+    this.ro = new ResizeObserver(() => this.size()); this.ro.observe(canvas); this.size();
+  }
+  size() {
+    const r = this.cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2); if (!r.width) return;
+    this.W = r.width; this.H = r.height; this.cv.width = r.width * dpr; this.cv.height = r.height * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.geo(); this.pieces.forEach((p, i) => { const s = this.slots[i]; if (s) { p.tx = s.x; p.ty = s.y; if (p.done) { p.x = s.x; p.y = s.y; } } }); this.draw();
+  }
+  geo() {
+    const { W, H } = this, cat = this.pet === 'cat';
+    const rx = Math.min(W * (cat ? .3 : .33), cat ? 150 : 160), ry = rx * (cat ? .3 : .26);
+    const rimY = H * (cat ? .52 : .5), baseY = cat ? rimY + rx * .36 : Math.min(H * .9, rimY + rx * .62), brx = rx * (cat ? .72 : .7);
+    this.g = { cx: W / 2, rx, ry, rimY, baseY, brx, cat, pr: rx * (cat ? .075 : .085) };
+    // slots: candidates inside the bowl floor and the mound above it, ordered bottom-up
+    const g = this.g, step = g.pr * 1.45, mound = rx * (cat ? .5 : .62), cand = [];
+    let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let y = rimY + ry * .75; y > rimY - ry - mound; y -= step * .8) for (let x = -rx; x <= rx; x += step) {
+      const px = x + (rnd() - .5) * step * .6, py = y + (rnd() - .5) * step * .5, u = px / (rx * .9);
+      if (Math.abs(u) >= 1) continue;
+      const floor = rimY + ry * .72 * Math.sqrt(1 - u * u), top = rimY - ry * .2 - mound * (1 - u * u);
+      if (py > floor || py < top) continue;
+      cand.push({ x: g.cx + px, y: py, s: (floor - py) / (floor - top) + rnd() * .12 });
+    }
+    this.slots = cand.sort((a, b) => a.s - b.s);
+  }
+  set(n, pet, col) {
+    if (col) this.col = col;
+    if (pet && pet !== this.pet) { this.pet = pet; this.pieces = []; this.geo(); }
+    n = Math.min(n, this.slots.length);
+    const now = performance.now();
+    while (this.pieces.length < n) {
+      const i = this.pieces.length, s = this.slots[i], k = this.pieces.filter(p => !p.done).length;
+      const pc = { tx: s.x, ty: s.y, x: this.g.cx + (Math.random() - .5) * this.g.rx * .35, y: -20, t0: now + k * 22, a: (Math.random() - .5) * 2, done: RM, out: 0,
+        shape: Math.random() < .14 ? 2 : Math.random() < .5 ? 1 : 0, tone: ['#9A5B2A', '#B87436', '#7A4520', '#C98A45'][Math.floor(Math.random() * 4)], bit: Math.random() < .12 };
+      if (RM) { pc.x = s.x; pc.y = s.y; }
+      this.pieces.push(pc);
+    }
+    if (this.pieces.length > n) this.pieces.slice(n).forEach(p => { if (!p.out) p.out = now; });
+    this.n = n; this.kick();
+  }
+  kick() { if (!this.raf) this.raf = requestAnimationFrame(t => this.tick(t)); }
+  tick(now) {
+    this.raf = 0; let busy = false;
+    for (const p of this.pieces) {
+      if (p.out) { busy = true; continue; }
+      if (p.done || now < p.t0) { busy ||= !p.done; continue; }
+      const t = (now - p.t0) / 1000, y = -20 + 1900 * t * t, dist = p.ty + 20, f = Math.min(1, (y + 20) / dist);
+      p.x = lerp(p.x, p.tx, Math.min(1, f * .25 + .02)); p.y = Math.min(y, p.ty);
+      if (y >= p.ty) { p.x = p.tx; p.y = p.ty; p.done = true; p.land = now; } busy = true;
+    }
+    this.pieces = this.pieces.filter(p => !(p.out && now - p.out > 260));
+    this.draw(now);
+    if (busy || this.pieces.some(p => p.land && now - p.land < 220)) this.kick();
+  }
+  draw(now = performance.now()) {
+    const { c, W, H, g } = this; if (!g) return; c.clearRect(0, 0, W, H);
+    const { cx, rx, ry, rimY, baseY, brx, cat } = g;
+    const body = () => { c.beginPath(); c.moveTo(cx - rx, rimY); c.ellipse(cx, rimY, rx, ry, 0, Math.PI, 0, true); c.lineTo(cx + brx, baseY); c.ellipse(cx, baseY, brx, ry * .8, 0, 0, Math.PI, false); c.closePath(); };
+    c.lineWidth = 3; c.strokeStyle = '#000'; c.lineJoin = 'round';
+    if (cat) { // stand legs + ears behind the dish
+      c.fillStyle = '#fff';
+      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(cx + s * brx * .55, baseY); c.lineTo(cx + s * brx * .75, baseY + rx * .32); c.lineTo(cx + s * brx * .62, baseY + rx * .32); c.lineTo(cx + s * brx * .4, baseY); c.closePath(); c.fill(); c.stroke(); }
+      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(cx + s * rx * .78, rimY - ry * .3); c.lineTo(cx + s * rx * .66, rimY - ry * 2.3); c.lineTo(cx + s * rx * .3, rimY - ry * .85); c.closePath(); c.fillStyle = this.col; c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(cx + s * rx * .68, rimY - ry * .65); c.lineTo(cx + s * rx * .64, rimY - ry * 1.7); c.lineTo(cx + s * rx * .44, rimY - ry * .95); c.closePath(); c.fillStyle = '#FF9EC7'; c.fill(); }
+    }
+    // hard shadow + inside
+    c.save(); c.translate(7, 7); body(); c.fillStyle = '#000'; c.fill(); c.restore();
+    c.beginPath(); c.ellipse(cx, rimY, rx, ry, 0, 0, 7); c.fillStyle = '#3b2416'; c.fill(); c.stroke();
+    // kibble
+    const r = g.pr;
+    for (const p of this.pieces) {
+      let k = 1; if (p.out) k = 1 - Math.min(1, (now - p.out) / 260);
+      let sq = 1; if (p.land) { const d = (now - p.land) / 220; if (d < 1) sq = 1 - .25 * Math.sin(d * Math.PI); }
+      c.save(); c.translate(p.x, p.y - (p.out ? (1 - k) * 30 : 0)); c.rotate(p.a); c.scale(k, k * sq); c.globalAlpha = k;
+      c.fillStyle = p.bit ? this.col : p.tone; c.lineWidth = 1.5; c.beginPath();
+      if (cat && p.shape === 2) { c.moveTo(-r, 0); c.quadraticCurveTo(0, -r * .9, r * .7, 0); c.lineTo(r * 1.1, -r * .5); c.lineTo(r * 1.1, r * .5); c.lineTo(r * .7, 0); c.quadraticCurveTo(0, r * .9, -r, 0); } // fish
+      else if (p.shape === 2) { for (const s of [-1, 1]) { c.moveTo(s * r * .9 + r * .35, -r * .35); c.arc(s * r * .9, -r * .35, r * .35, 0, 7); c.moveTo(s * r * .9 + r * .35, r * .35); c.arc(s * r * .9, r * .35, r * .35, 0, 7); } c.rect(-r * .9, -r * .28, r * 1.8, r * .56); } // bone
+      else if (p.shape === 1) { c.moveTo(0, -r); c.lineTo(r * .95, r * .7); c.lineTo(-r * .95, r * .7); c.closePath(); }
+      else c.ellipse(0, 0, r, r * .8, 0, 0, 7);
+      c.fill(); c.stroke(); c.restore();
+    }
+    c.globalAlpha = 1; c.lineWidth = 3;
+    // front of the bowl covers the pieces below the rim
+    body(); c.fillStyle = cat ? '#fff' : this.col; c.fill(); c.stroke();
+    c.save(); body(); c.clip();
+    c.fillStyle = cat ? this.col : '#fff'; c.fillRect(cx - rx - 4, rimY + (baseY - rimY) * (cat ? .5 : .42), rx * 2 + 8, (baseY - rimY) * (cat ? .22 : .16));
+    c.restore();
+    // emblem: paw (dog) / fish (cat)
+    const ey = rimY + ry + (baseY - rimY - ry) * (cat ? .1 : .35), es = rx * (cat ? .1 : .13); c.fillStyle = '#000';
+    if (!cat) { c.beginPath(); c.ellipse(cx, ey + es * .35, es * .55, es * .45, 0, 0, 7); for (const [dx, dy] of [[-.62, -.15], [-.24, -.55], [.24, -.55], [.62, -.15]]) { c.moveTo(cx + dx * es + es * .2, ey + dy * es); c.arc(cx + dx * es, ey + dy * es, es * .2, 0, 7); } c.fill(); }
+    // rim highlight line
+    c.beginPath(); c.ellipse(cx, rimY, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); c.strokeStyle = '#000'; c.stroke();
+  }
+  destroy() { cancelAnimationFrame(this.raf); this.ro.disconnect(); }
 }

@@ -1,7 +1,7 @@
 import { Pack, raycast, view, thumb, PHONE } from './gl.js';
 import { HERO, byId, baht, bitURL, SHIP_FREE, BRANDS, PRODUCTS } from './data.js';
 import { RM, TOUCH, clamp, lerp, easeIO, bezier, setFlav, addToCart, subtotal, onCart, scrollY_, scrollTo, esc } from './main.js';
-import { Pour, Pile, hexRGB, starburst, ringBadge, eyesSVG, smileySVG, icon, jiggle } from './fx.js';
+import { Pour, Pile, Bowl, hexRGB, starburst, ringBadge, eyesSVG, smileySVG, icon, jiggle } from './fx.js';
 
 const SLOTS = [[0, 0, 430, 0, 0], [245, 24, 330, 4, 16], [452, 44, 312, 8, 26], [660, 80, 296, 12, 34], [860, 118, 280, 15, 40]];
 const glide = bezier(.25, .75, .2, 1), rise = bezier(.16, 1, .3, 1);
@@ -72,7 +72,8 @@ export function mountHome(app, withIntro) {
           <div class="seg" role="group" aria-label="ประเภทน้อง"><button type="button" data-pet="dog" aria-pressed="true">หมา</button><button type="button" data-pet="cat" aria-pressed="false">แมว</button></div>
           <label for="kg">น้ำหนักน้อง <b id="kgv">10</b> กก.</label><input id="kg" type="range" min="1" max="40" value="10" step="0.5">
           <label for="act">กิจกรรม</label><div class="seg" id="act" role="group" aria-label="กิจกรรม"><button type="button" data-a=".9" aria-pressed="false">ชิล</button><button type="button" data-a="1" aria-pressed="true">ปกติ</button><button type="button" data-a="1.25" aria-pressed="false">ซน</button></div></div>
-        <div class="res"><output id="grams" for="kg">0</output><p>กรัมต่อวัน แบ่ง 2 มื้อ</p><p class="note">ค่าประมาณจากพลังงานของสูตรที่เลือก ปรึกษาสัตวแพทย์สำหรับน้องที่มีโรคประจำตัว</p></div></div>
+        <div class="bowl"><canvas id="bowlCv" aria-hidden="true"></canvas><span class="bowl__tag disp" id="bowlTag">DOG BOWL</span></div>
+        <div class="res"><output id="grams" for="kg">0</output><p>กรัมต่อวัน แบ่ง 2 มื้อ</p><div class="lasts" id="lasts" aria-live="polite"></div><p class="note">ค่าประมาณจากพลังงานของสูตรที่เลือก ปรึกษาสัตวแพทย์สำหรับน้องที่มีโรคประจำตัว</p></div></div>
       <a class="cell c-pet" href="#shop-treat" style="--c:#FF9EC7"><div><h3>TREATS</h3><p class="th">ขนมรางวัล</p></div><img src="${bitURL('bone')}" alt="" style="width:46%;align-self:flex-end;transform:rotate(-14deg)"><span class="go" aria-hidden="true">${arrow()}</span></a>
       <div class="cell c-ship"><div><h3>FREE SHIP</h3><p class="th">ส่งฟรีครบ ${baht(SHIP_FREE)}</p></div><div><div class="meter"><i id="shipBar"></i></div><p id="shipTxt"></p></div></div>
       <div class="cell c-trial"><div class="packs"><img src="${thumb('chicken')}" alt=""><img src="${thumb('salmon')}" alt=""><img src="${thumb('tuna')}" alt=""></div>
@@ -176,11 +177,18 @@ export function mountHome(app, withIntro) {
   $('#trial').onclick = e => { ['chicken', 'salmon', 'tuna'].forEach((id, i) => setTimeout(() => addToCart(id, 0, 1, e.currentTarget), i * 140)); };
 
   /* ---------- calculator ---------- */
-  let pet = 'dog', act = 1;
+  let pet = 'dog', act = 1, bowl = null, bowlOn = false;
   function calc() { const kg = +$('#kg').value, p = byId(flav(target)); $('#kgv').textContent = kg;
-    const rer = 70 * Math.pow(kg, .75), mer = rer * (pet === 'dog' ? 1.6 : 1.2) * act; $('#grams').textContent = Math.round(mer / (p.kcal / 1000)); }
+    const rer = 70 * Math.pow(kg, .75), mer = rer * (pet === 'dog' ? 1.6 : 1.2) * act, g = Math.round(mer / (p.kcal / 1000)); $('#grams').textContent = g;
+    // how long each bag size lasts
+    $('#lasts').innerHTML = `<span class="lasts__h">${esc(p.th)} 1 ถุงอยู่ได้</span>` + p.sizes.map(([lab]) => { const m = /([\d.]+)\s*(กก|ก)/.exec(lab); if (!m) return ''; const gr = +m[1] * (m[2] === 'กก' ? 1000 : 1), d = Math.floor(gr / g);
+      return `<span class="lasts__c"><small>${lab}</small><b class="disp">${d >= 60 ? '~' + Math.round(d / 30) : '~' + d}</b><small>${d >= 60 ? 'เดือน' : 'วัน'}</small></span>`; }).join('');
+    $('#bowlTag').textContent = pet === 'cat' ? 'CAT DISH' : 'DOG BOWL';
+    if (bowl && bowlOn) bowl.set(Math.round(Math.max(8, Math.min(130, Math.sqrt(g) * 4.4))), pet, p.color); }
   $('#kg').oninput = calc;
   app.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => { pet = b.dataset.pet; app.querySelectorAll('[data-pet]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#kg').max = pet === 'cat' ? 10 : 40; if (+$('#kg').value > +$('#kg').max) $('#kg').value = 4; calc(); });
+  bowl = new Bowl($('#bowlCv'));
+  const bowlIO = new IntersectionObserver(es => { if (es[0].isIntersecting && !bowlOn) { bowlOn = true; calc(); bowlIO.disconnect(); } }, { threshold: .35 }); bowlIO.observe($('#bowlCv'));
   app.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { act = +b.dataset.a; app.querySelectorAll('[data-a]').forEach(x => x.setAttribute('aria-pressed', x === b)); calc(); });
   const ship = () => { const s = subtotal(); $('#shipBar').style.width = clamp(s / SHIP_FREE) * 100 + '%'; $('#shipTxt').textContent = s >= SHIP_FREE ? 'ตะกร้านี้ส่งฟรีแล้ว' : `ตะกร้าตอนนี้ ${baht(s)} อีก ${baht(SHIP_FREE - s)} ส่งฟรี`; };
   const offCart = onCart(ship); ship();
@@ -370,7 +378,7 @@ export function mountHome(app, withIntro) {
   const mixS = (a, b, t) => { const o = {}; for (const k of ['x', 'y', 'h', 'rz', 'ry', 'rx', 'z', 'op', 'shadow']) o[k] = lerp(a[k] || 0, b[k] || 0, t); return o; };
 
   const onResize = () => setTitle(flav(target), 1, true); addEventListener('resize', onResize);
-  return { frame, enter, destroy() { stopJig(); clearTimeout(tearT); clearTimeout(startT); clearTimeout(hopT); removeEventListener('pointermove', onPtr); removeEventListener('resize', onResize2); pool.forEach(p => p.dispose()); trav.dispose(); removeEventListener('keydown', onKey); removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); offCart(); io.disconnect(); } };
+  return { frame, enter, destroy() { bowl?.destroy(); bowlIO.disconnect(); stopJig(); clearTimeout(tearT); clearTimeout(startT); clearTimeout(hopT); removeEventListener('pointermove', onPtr); removeEventListener('resize', onResize2); pool.forEach(p => p.dispose()); trav.dispose(); removeEventListener('keydown', onKey); removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); offCart(); io.disconnect(); } };
 }
 
 const arrow = () => `<svg viewBox="0 0 24 24" width="24" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M9 5h10v10"/></svg>`;

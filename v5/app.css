@@ -183,14 +183,23 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .c-pet svg{width:min(150px,70%);align-self:flex-end;margin:-10px -6px 0 0}
 .c-pet .go{position:absolute;left:20px;bottom:20px;width:48px;height:48px;border:var(--line);background:#fff;display:grid;place-items:center;transition:transform .3s var(--spring)}
 .c-pet:hover .go{transform:rotate(-45deg) scale(1.1)}
-.c-calc{grid-column:span 2;background:#000;color:#fff;display:grid;grid-template-columns:1.1fr 1fr;gap:20px}
+.c-calc{grid-column:span 2;background:#000;color:#fff;display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'ctl bowl' 'ctl res';gap:10px 20px}
+.c-calc>div:first-child{grid-area:ctl}
+.c-calc .bowl{grid-area:bowl;position:relative;min-height:250px;background:#FFF3D6;border:2px solid #fff;background-image:linear-gradient(rgba(0,0,0,.07) 2px,transparent 2px),linear-gradient(90deg,rgba(0,0,0,.07) 2px,transparent 2px);background-size:32px 32px;overflow:hidden}
+.c-calc .bowl canvas{position:absolute;inset:0;width:100%;height:100%}
+.bowl__tag{position:absolute;left:0;top:0;font-size:13px;letter-spacing:.14em;background:var(--flav);color:#000;padding:5px 8px}
+.lasts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:10px 0 4px}
+.lasts__h{flex-basis:100%;font-weight:700;font-size:14px}
+.lasts__c{display:grid;justify-items:center;min-width:64px;padding:5px 8px 6px;border:1.5px solid #fff;line-height:1.1}
+.lasts__c b{font-size:28px;font-weight:400;color:var(--flav);line-height:1}
+.lasts__c small{font-size:12px}
 .c-calc label{display:block;font-weight:600;margin:14px 0 6px}
 .c-calc input[type=range]{width:100%;accent-color:var(--flav);height:32px}
 .c-calc .seg{display:flex;border:1.5px solid #fff;width:max-content}
 .c-calc .seg button{min-height:44px;padding:0 16px;border:0;background:transparent;color:#fff;font-weight:700}
 .c-calc .seg button[aria-pressed=true]{background:var(--flav);color:#000}
 .c-calc output{display:block;font:400 clamp(64px,7vw,120px)/.85 var(--disp);color:var(--flav)}
-.c-calc .res{align-self:end;text-align:right}
+.c-calc .res{grid-area:res;align-self:end;text-align:right}
 .c-ship{display:flex;flex-direction:column;justify-content:space-between;background:#fff}
 .meter{height:22px;border:var(--line);background:#fff;margin:14px 0 8px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--flav);border-right:2px solid #000;width:0;transition:width .6s var(--ease)}
@@ -360,7 +369,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
   .c-live{grid-template-columns:1fr;grid-row:auto}
   .c-live .slot{width:200px;order:-1;margin-top:34px}
   .c-calc,.c-trial{grid-template-columns:1fr}
-  .c-calc .res{text-align:left}
+  .c-calc .res{text-align:left}.c-calc{grid-template-areas:'ctl' 'bowl' 'res'}.c-calc .bowl{min-height:220px}.lasts{justify-content:flex-start}
   .tools{padding-top:66px}
   .tools .cnt{margin-left:0}
   .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
