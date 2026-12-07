@@ -236,7 +236,7 @@ export function mountHome(app, withIntro) {
   const pour = new Pour($('#pour'));
   const stk = $('#stk'), sts = [...stk.querySelectorAll('.st')];
   function enter() {
-    if (entered) return; entered = true;
+    if (entered) return; entered = true; if (!hero.isConnected) return;
     if (withIntro) { const to = target, from = to - 3.6, t0 = performance.now(); pos = from; tw = { tick(now) { const t = clamp((now - t0) / 1700); pos = lerp(from, to, rise(t)); if (t >= 1) tw = null; } }; }
     lastAct = performance.now() + 2600;
     if (!RM) {

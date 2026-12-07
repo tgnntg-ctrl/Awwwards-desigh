@@ -66,7 +66,9 @@ export function demoOrders(stores) {
     const day = new Date(now - d * DAY), dow = day.getDay(), trend = 1 + (120 - d) / 120 * .6, n = Math.round((dow === 0 || dow === 6 ? 7 : 4.5) * trend * (.7 + rnd() * .6));
     for (let k = 0; k < n; k++) {
       const hr = [8, 9, 10, 11, 12, 12, 13, 15, 17, 18, 19, 19, 20, 20, 21, 21, 22][Math.floor(rnd() * 17)];
-      const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hr, Math.floor(rnd() * 60)).getTime(); if (at > now) continue;
+      const at0 = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hr, Math.floor(rnd() * 60)).getTime(); let at = at0;
+      /* today: orders that would land later in the day are moved into the hours already passed, so "วันนี้" is never empty */
+      if (at > now) { const s0 = new Date(now).setHours(0, 0, 0, 0); at = now - rnd() * Math.min(now - s0, 6 * 36e5); }
       const lines = 1 + (rnd() < .45 ? 1 : 0) + (rnd() < .18 ? 1 : 0), items = [];
       for (let j = 0; j < lines; j++) { const id = pick(bag), p = byId(id), s = rnd() < .6 ? 0 : rnd() < .7 ? 1 : Math.min(2, p.sizes.length - 1); if (items.some(x => x.id === id)) continue; items.push({ id, s: Math.min(s, p.sizes.length - 1), q: rnd() < .78 ? 1 : 2 }); }
       const sub = items.reduce((a, i) => a + byId(i.id).sizes[i.s][1] * i.q, 0), c = rnd() < .22 ? pick(CODES) : '', disc = c ? Math.round(sub * (c === 'NEWPAW100' ? 0 : .12)) + (c === 'NEWPAW100' ? 100 : 0) : 0;

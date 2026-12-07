@@ -8,6 +8,7 @@ import { STORES } from './stores.js';
 import { PROMOS } from './promos.js';
 import { ST, flowOf, statusKey, allOrders, patchOrder, stock, setStock, moveStock, LOW, demoOrders } from './ops.js';
 import { xlsx, download } from './xlsx.js';
+import { MAIN, resolve, openCal, iso, addD } from './cal.js';
 
 /* ---------- staff session ---------- */
 const AK = 'aap-admin', STAFF = { admin: { name: 'ผู้จัดการร้าน', role: 'ผู้จัดการ', h: '8a958610d5aff60c2874e14d9a07226c6561aa4acb237aa333fca9723e7b0135' } };
@@ -48,9 +49,12 @@ function warp() {
 /* ---------- mount ---------- */
 export function mountAdmin(app, tab = 'dash') {
   document.body.classList.add('is-admin');
-  let st = { tab, range: 30, demo: localStorage.getItem('aap-admin-demo') !== '0', q: '', f: 'all', more: 40, sq: '', sf: 'all', cq: '' }, drawer = null, ro = null, onKey = null;
+  let st = { tab, rng: (() => { try { return JSON.parse(sessionStorage.getItem('aap-admin-rng')) || { k: '30' }; } catch { return { k: '30' }; } })(), demo: localStorage.getItem('aap-admin-demo') !== '0', q: '', f: 'all', more: 40, sq: '', sf: 'all', cq: '' }, drawer = null, ro = null, onKey = null;
   const data = () => [...allOrders(), ...(st.demo ? demoOrders(STORES) : [])].sort((a, b) => b.at - a.at);
-  const inRange = (l, days = st.range, end = Date.now()) => days ? l.filter(o => o.at > end - days * DAY && o.at <= end) : l;
+  const oldest = l => l.length ? Math.min(...l.map(o => o.at)) : Date.now();
+  const win = (l = data()) => resolve(st.rng, oldest(l));
+  const inW = (l, w) => l.filter(o => o.at >= w.a && o.at < w.b);
+  const setRng = r => { st.rng = r; st.more = 40; sessionStorage.setItem('aap-admin-rng', JSON.stringify(r)); view(); };
 
   function gate() {
     app.innerHTML = `<section class="adg"><div class="adg__stripes" aria-hidden="true"></div>
@@ -117,14 +121,18 @@ export function mountAdmin(app, tab = 'dash') {
   }
 
   /* ---------- shared bits ---------- */
-  const rangeSeg = () => `<div class="seg" role="group" aria-label="ช่วงเวลา">${[[7, '7 วัน'], [30, '30 วัน'], [90, '90 วัน'], [0, 'ทั้งหมด']].map(([d, l]) => `<button type="button" data-range="${d}" aria-pressed="${st.range === d}">${l}</button>`).join('')}</div>`;
+  /* date filter: the four everyday presets as one clear row + "กำหนดเอง" opening the calendar; a line under it says exactly which days are counted */
+  const rangeBar = (w = win()) => { const main = MAIN.some(([k]) => k === st.rng.k);
+    return `<div class="rng"><div class="rng__seg" role="group" aria-label="ช่วงเวลา">${MAIN.map(([k, l]) => `<button type="button" data-rng="${k}" aria-pressed="${st.rng.k === k}">${l}</button>`).join('')}<button type="button" class="rng__cal" data-cal aria-pressed="${!main}" aria-haspopup="dialog">${ic('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5')}<span>${main ? 'กำหนดเอง' : w.k === 'custom' ? 'กำหนดเอง' : w.name}</span></button></div>
+      <p class="rng__now">${ic('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5')}<b>${w.text}</b><span>${w.days} วัน</span>${w.prev ? `<small>เทียบกับ ${w.ptext}</small>` : ''}</p></div>`; };
   const demoNote = () => st.demo ? `<p class="adm__demo"><b>ข้อมูลตัวอย่าง</b> รวมออเดอร์ตัวอย่าง ~120 วันไว้ให้เห็นภาพ ออเดอร์จริงจากหน้าร้านมีป้าย "จริง" <label class="sw"><input type="checkbox" data-demo checked><span></span>แสดงข้อมูลตัวอย่าง</label></p>`
     : `<p class="adm__demo off">แสดงเฉพาะออเดอร์จริงในเบราว์เซอร์นี้ <label class="sw"><input type="checkbox" data-demo><span></span>แสดงข้อมูลตัวอย่าง</label></p>`;
   const bar = (title, extra = '') => `<div class="adm__bar"><h1 class="adm__h disp">${title}</h1>${extra}</div>`;
   const card = (id, title, sub, opts = '') => `<article class="acard ${opts}" id="c-${id}"><header class="acard__hd"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button type="button" class="acard__tb" data-table="${id}" aria-pressed="false">ตาราง</button></header><div class="acard__bd" data-chart="${id}"></div></article>`;
   const charts = {};
   function wire() {
-    M().querySelectorAll('[data-range]').forEach(b => b.onclick = () => { st.range = +b.dataset.range; st.more = 40; view(); });
+    M().querySelectorAll('[data-rng]').forEach(b => b.onclick = () => setRng({ k: b.dataset.rng }));
+    M().querySelectorAll('[data-cal]').forEach(b => b.onclick = () => openCal({ range: st.rng, oldest: oldest(data()), onApply: setRng }));
     M().querySelectorAll('[data-demo]').forEach(b => b.onchange = () => { st.demo = b.checked; localStorage.setItem('aap-admin-demo', st.demo ? '1' : '0'); view(); });
     M().querySelectorAll('[data-table]').forEach(b => b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.textContent = on ? 'กราฟ' : 'ตาราง'; drawChart(M().querySelector(`[data-chart="${b.dataset.table}"]`)); });
     M().querySelectorAll('[data-chart]').forEach(drawChart);
@@ -140,7 +148,7 @@ export function mountAdmin(app, tab = 'dash') {
   const hideTip = () => { const t = tip(); if (t) t.hidden = true; };
 
   /* line chart: one series over time, crosshair + tooltip */
-  function lineChart(pts, fmt, label) {
+  function lineChart(pts, fmt, label, lab = thD, tlab = thD) {
     return el => {
       const W = Math.max(280, el.clientWidth), H = W < 520 ? 200 : 250, L = 46, R = 12, T = 14, B = 28, iw = W - L - R, ih = H - T - B;
       const max = nice(Math.max(1, ...pts.map(p => p.y)) * 1.1), x = i => L + (pts.length < 2 ? iw / 2 : i / (pts.length - 1) * iw), y = v => T + ih - v / max * ih;
@@ -148,14 +156,14 @@ export function mountAdmin(app, tab = 'dash') {
       const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join('');
       el.innerHTML = `<svg class="ach" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(label)}">
         ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="${L - 8}" y="${y(v) + 4}" class="yt">${short(v)}</text>`).join('')}
-        ${pts.map((p, i) => i % step === 0 || i === pts.length - 1 ? `<text x="${x(i)}" y="${H - 8}" class="xt">${thD(p.t)}</text>` : '').join('')}
+        ${pts.map((p, i) => i % step === 0 || i === pts.length - 1 ? `<text x="${x(i)}" y="${H - 8}" class="xt">${lab(p.t)}</text>` : '').join('')}
         <path d="${line}L${x(pts.length - 1)},${T + ih}L${x(0)},${T + ih}Z" class="ar"/><path d="${line}" class="ln"/>
         <line class="cx" y1="${T}" y2="${T + ih}" x1="0" x2="0" style="opacity:0"/><circle class="dot" r="6" cx="-20" cy="-20" style="opacity:0"/>
         <rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent" class="hit"/></svg>`;
       const svg = el.querySelector('svg'), cx = svg.querySelector('.cx'), dot = svg.querySelector('.dot');
       const move = e => { const r = svg.getBoundingClientRect(), mx = (e.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(pts.length - 1, Math.round((mx - L) / iw * (pts.length - 1)))), p = pts[i];
         cx.setAttribute('x1', x(i)); cx.setAttribute('x2', x(i)); cx.style.opacity = 1; dot.style.opacity = 1; dot.setAttribute("cx", x(i)); dot.setAttribute('cy', y(p.y));
-        showTip(`<b>${thD(p.t)}</b>${fmt(p.y)}${p.n != null ? `<small>${p.n} ออเดอร์</small>` : ''}`, r.left + x(i) * r.width / W, r.top + y(p.y) * r.height / H); };
+        showTip(`<b>${tlab(p.t)}</b>${fmt(p.y)}${p.n != null ? `<small>${p.n} ออเดอร์</small>` : ''}`, r.left + x(i) * r.width / W, r.top + y(p.y) * r.height / H); };
       svg.querySelector('.hit').addEventListener('pointermove', move); svg.querySelector('.hit').addEventListener('pointerdown', move);
       svg.querySelector('.hit').addEventListener('pointerleave', () => { cx.style.opacity = 0; dot.style.opacity = 0; hideTip(); });
     };
@@ -192,10 +200,11 @@ export function mountAdmin(app, tab = 'dash') {
 
   /* ---------- dashboard ---------- */
   function dash() {
-    const all = data(), cur = inRange(all), prev = st.range ? inRange(all, st.range, Date.now() - st.range * DAY) : [], m = metrics(cur), p = metrics(prev), ok = live(cur);
+    const all = data(), w = win(all), cur = inW(all, w), prev = w.prev ? inW(all, w.prev) : [], m = metrics(cur), p = metrics(prev), ok = live(cur), cmp = !!w.prev;
     // daily revenue
-    const days = st.range || Math.max(7, Math.ceil((Date.now() - (all[all.length - 1]?.at || Date.now())) / DAY)), start = new Date(); start.setHours(0, 0, 0, 0);
-    const pts = Array.from({ length: days }, (_, i) => { const t = start.getTime() - (days - 1 - i) * DAY, l = ok.filter(o => o.at >= t && o.at < t + DAY); return { t, y: l.reduce((a, o) => a + o.total, 0), n: l.length }; });
+    /* one or two days -> hourly points, otherwise daily */
+    const hourly = w.days <= 2, stepT = t => hourly ? t + 36e5 : addD(t, 1), pts = [];
+    for (let t = w.a; t < w.b && t <= w.end; t = stepT(t)) { const e = stepT(t), l = ok.filter(o => o.at >= t && o.at < e); pts.push({ t, y: l.reduce((a, o) => a + o.total, 0), n: l.length }); }
     const brand = BRANDS.map(b => { const v = ok.reduce((a, o) => a + o.items.filter(i => byId(i.id).brand === b.id).reduce((s, i) => s + byId(i.id).sizes[i.s][1] * i.q, 0), 0); return { l: b.name, v, c: BC[b.id], tip: b.th }; }).sort((a, b) => b.v - a.v);
     const prodMap = {}; ok.forEach(o => o.items.forEach(i => { const k = i.id; prodMap[k] = prodMap[k] || { q: 0, v: 0 }; prodMap[k].q += i.q; prodMap[k].v += byId(i.id).sizes[i.s][1] * i.q; }));
     const top = Object.entries(prodMap).sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([id, x]) => ({ l: byId(id).th, s: `${num(x.q)} ชิ้น`, v: x.v, c: BC[byId(id).brand], img: thumb(id), tip: `${num(x.q)} ชิ้น` }));
@@ -203,22 +212,23 @@ export function mountAdmin(app, tab = 'dash') {
     const storeRows = STORES.map(s => { const l = ok.filter(o => o.store === s.id); return { l: s.th, s: `${num(l.length)} ออเดอร์`, v: l.reduce((a, o) => a + o.total, 0), c: '#000', tip: `${num(l.filter(o => o.how === 'pick').length)} รับที่ร้าน · ${num(l.filter(o => o.how === 'home').length)} ส่งจากสาขา` }; }).sort((a, b) => b.v - a.v);
     const sk = stock(), low = PRODUCTS.flatMap(pr => pr.sizes.map((z, s) => ({ pr, s, z, q: sk[pr.id + ':' + s] ?? 0 }))).filter(x => x.q <= LOW).sort((a, b) => a.q - b.q);
     const homeN = ok.filter(o => o.how === 'home').length, pickN = ok.length - homeN, ppN = ok.filter(o => o.pay === 'pp').length;
-    charts.rev = { draw: lineChart(pts, v => baht(v), 'ยอดขายรายวัน'), table: { head: ['วันที่', 'ยอดขาย', 'ออเดอร์'], rows: pts.slice().reverse().map(p => [thD(p.t), baht(p.y), num(p.n)]) } };
+    const lab = hourly ? (t => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })) : thD;
+    charts.rev = { draw: lineChart(pts, v => baht(v), hourly ? 'ยอดขายรายชั่วโมง' : 'ยอดขายรายวัน', lab, hourly ? (t => thD(t) + ' ' + lab(t)) : thD), table: { head: [hourly ? 'เวลา' : 'วันที่', 'ยอดขาย', 'ออเดอร์'], rows: pts.slice().reverse().map(p => [hourly ? thD(p.t) + ' ' + lab(p.t) : thD(p.t), baht(p.y), num(p.n)]) } };
     charts.brand = { draw: hbars(brand, baht), table: { head: ['แบรนด์', 'ยอดขาย'], rows: brand.map(r => [r.l, baht(r.v)]) } };
     charts.mix = { draw: stack([{ t: 'ช่องทางรับของ', parts: [{ l: 'ส่งถึงบ้าน', v: homeN, c: CH.home }, { l: 'รับที่ร้าน', v: pickN, c: CH.pick }] }, { t: 'การชำระเงิน', parts: [{ l: 'พร้อมเพย์', v: ppN, c: CH.pp }, { l: 'ปลายทาง / ที่ร้าน', v: ok.length - ppN, c: CH.cod }] }]), table: { head: ['ประเภท', 'ออเดอร์', 'สัดส่วน'], rows: [['ส่งถึงบ้าน', num(homeN), pct(homeN / (ok.length || 1))], ['รับที่ร้าน', num(pickN), pct(pickN / (ok.length || 1))], ['พร้อมเพย์', num(ppN), pct(ppN / (ok.length || 1))], ['ปลายทาง / ที่ร้าน', num(ok.length - ppN), pct((ok.length - ppN) / (ok.length || 1))]] } };
     charts.top = { draw: hbars(top, baht), table: { head: ['สินค้า', 'ชิ้น', 'ยอดขาย'], rows: top.map(r => [r.l, r.s, baht(r.v)]) } };
     charts.hrs = { draw: cols(hrs, i => String(i % 24).padStart(2, '0') + ':00', v => `${num(v)} ออเดอร์`), table: { head: ['ชั่วโมง', 'ออเดอร์'], rows: hrs.map((v, i) => [String(i).padStart(2, '0') + ':00', num(v)]) } };
     charts.store = { draw: hbars(storeRows, baht), table: { head: ['สาขา', 'ออเดอร์', 'ยอดขาย'], rows: storeRows.map(r => [r.l, r.s, baht(r.v)]) } };
-    M().innerHTML = bar('ภาพรวม', `<div class="adm__tools">${rangeSeg()}<button type="button" class="abtn y" data-go="report">${ic('M12 3v12M7 10l5 5 5-5M4 21h16')}Excel</button></div>`) + demoNote() + `
+    M().innerHTML = bar('ภาพรวม', `<div class="adm__tools"><button type="button" class="abtn y" data-go="report">${ic('M12 3v12M7 10l5 5 5-5M4 21h16')}Excel</button></div>`) + rangeBar(w) + demoNote() + `
       <div class="kpis">
-        <div class="kpi big"><span>ยอดขายสุทธิ</span><b class="disp">${baht(Math.round(m.rev))}</b>${st.range ? delta(m.rev, p.rev) : ''}</div>
-        <div class="kpi"><span>ออเดอร์</span><b class="disp">${num(m.n)}</b>${st.range ? delta(m.n, p.n) : ''}</div>
-        <div class="kpi"><span>เฉลี่ยต่อบิล</span><b class="disp">${baht(Math.round(m.aov))}</b>${st.range ? delta(m.aov, p.aov) : ''}</div>
-        <div class="kpi"><span>ลูกค้า</span><b class="disp">${num(m.cust)}</b>${st.range ? delta(m.cust, p.cust) : ''}</div>
-        <div class="kpi"><span>อัตรายกเลิก</span><b class="disp">${pct(m.cancel)}</b>${st.range ? delta(m.cancel, p.cancel, true) : ''}</div>
+        <div class="kpi big"><span>ยอดขายสุทธิ</span><b class="disp">${baht(Math.round(m.rev))}</b>${cmp ? delta(m.rev, p.rev) : ''}</div>
+        <div class="kpi"><span>ออเดอร์</span><b class="disp">${num(m.n)}</b>${cmp ? delta(m.n, p.n) : ''}</div>
+        <div class="kpi"><span>เฉลี่ยต่อบิล</span><b class="disp">${baht(Math.round(m.aov))}</b>${cmp ? delta(m.aov, p.aov) : ''}</div>
+        <div class="kpi"><span>ลูกค้า</span><b class="disp">${num(m.cust)}</b>${cmp ? delta(m.cust, p.cust) : ''}</div>
+        <div class="kpi"><span>อัตรายกเลิก</span><b class="disp">${pct(m.cancel)}</b>${cmp ? delta(m.cancel, p.cancel, true) : ''}</div>
       </div>
       <div class="agrid">
-        ${card('rev', 'ยอดขายรายวัน', `${st.range ? st.range + ' วันล่าสุด' : 'ทั้งหมด'} · แตะหรือชี้ที่กราฟเพื่อดูตัวเลข`, 'w2')}
+        ${card('rev', hourly ? 'ยอดขายรายชั่วโมง' : 'ยอดขายรายวัน', `${w.text} · แตะหรือชี้ที่กราฟเพื่อดูตัวเลข`, 'w2')}
         ${card('brand', 'ยอดขายตามแบรนด์', 'ยอดสินค้าก่อนหักส่วนลด')}
         ${card('mix', 'ช่องทาง & การจ่ายเงิน', 'สัดส่วนจากจำนวนออเดอร์')}
         ${card('top', 'สินค้าขายดี 5 อันดับ', 'เรียงตามยอดขาย')}
@@ -237,12 +247,12 @@ export function mountAdmin(app, tab = 'dash') {
   const orow = o => `<button type="button" class="orow" data-no="${o.no}"><span class="orow__no">#${o.no}${o._demo ? '' : ' <em class="real">จริง</em>'}</span><span class="orow__d">${thDT(o.at)}</span><span class="orow__c">${esc(o.name || '-')}<small>${o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th.replace('สาขา', '') || 'ร้าน') : 'ส่งถึงบ้าน'} · ${o.items.reduce((a, i) => a + i.q, 0)} ชิ้น</small></span><b class="orow__t">${baht(o.total)}</b>${pill(o)}<span class="orow__go" aria-hidden="true">›</span></button>`;
   function wireRows() { wireGo(); M().querySelectorAll('.orow').forEach(b => b.onclick = () => openDrawer(b.dataset.no)); }
   function orders() {
-    const all = inRange(data()), q = st.q.trim().toLowerCase();
+    const all = inW(data(), win()), q = st.q.trim().toLowerCase();
     const groups = [['all', 'ทั้งหมด'], ['new', 'ใหม่'], ['packing', 'กำลังแพ็ก'], ['shipping', 'จัดส่ง'], ['ready', 'พร้อมรับ'], ['done', 'สำเร็จ'], ['cancelled', 'ยกเลิก']];
     const cnt = k => k === 'all' ? all.length : all.filter(o => statusKey(o) === k).length;
     let l = st.f === 'all' ? all : all.filter(o => statusKey(o) === st.f);
     if (q) l = l.filter(o => o.no.toLowerCase().includes(q) || (o.name || '').toLowerCase().includes(q) || (o.phone || o._who || '').includes(q.replace(/\D/g, '') || '¤'));
-    M().innerHTML = bar('ออเดอร์', `<div class="adm__tools">${rangeSeg()}</div>`) + demoNote() + `
+    M().innerHTML = bar('ออเดอร์') + rangeBar() + demoNote() + `
       <div class="ofil"><label class="sr" for="oq">ค้นหาออเดอร์</label><input id="oq" type="search" placeholder="ค้นหาเลขออเดอร์ ชื่อ หรือเบอร์" value="${esc(st.q)}" autocomplete="off">
         <div class="chipsx" role="group" aria-label="กรองตามสถานะ">${groups.map(([k, lb]) => `<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${lb}<b>${num(cnt(k))}</b></button>`).join('')}</div></div>
       <p class="adm__cnt" aria-live="polite">${num(l.length)} ออเดอร์ · ยอดรวม ${baht(live(l).reduce((a, o) => a + o.total, 0))}</p>
@@ -320,15 +330,15 @@ export function mountAdmin(app, tab = 'dash') {
       <ul class="cul">${l.slice(0, 80).map((c, i) => `<li><span class="cul__r">${i + 1}</span><span class="cul__av" aria-hidden="true">${esc((c.name || '?').slice(0, 1))}</span><span class="cul__n">${esc(c.name || '-')} ${c.member ? '<em class="mem">สมาชิก</em>' : ''}<small>${esc(c.ph)}${c.email ? ' · ' + esc(c.email) : ''}</small></span><span class="cul__s"><b>${baht(c.v)}</b><small>${num(c.n)} ออเดอร์${c.last ? ' · ล่าสุด ' + thD(c.last) : ''}</small></span><button type="button" class="abtn sm" data-ph="${esc(c.ph)}">ออเดอร์</button></li>`).join('') || '<li class="empty">ไม่พบลูกค้า</li>'}</ul>`;
     wire();
     const cq = M().querySelector('#cq'); cq.oninput = () => { st.cq = cq.value; clearTimeout(cq._t); cq._t = setTimeout(() => { customers(); const n = M().querySelector('#cq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
-    M().querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { st.q = b.dataset.ph; st.f = 'all'; st.range = 0; location.hash = 'admin-orders'; });
+    M().querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { st.q = b.dataset.ph; st.f = 'all'; st.rng = { k: 'all' }; location.hash = 'admin-orders'; });
   }
 
   /* ---------- promos ---------- */
   function promoRows(l) { const ok = live(l); return PROMOS.map(p => { const used = ok.filter(o => o.code === p.code); return { p, n: used.length, disc: used.reduce((a, o) => a + (o.disc || 0), 0), v: used.reduce((a, o) => a + o.total, 0) }; }).sort((a, b) => b.n - a.n); }
   function promos() {
-    const rows = promoRows(inRange(data()));
+    const rows = promoRows(inW(data(), win()));
     charts.pro = { draw: hbars(rows.map(r => ({ l: r.p.code, s: r.p.th, v: r.n, c: BC[r.p.b], tip: `ส่วนลดรวม ${baht(r.disc)} · ยอดขาย ${baht(r.v)}` })), v => `${num(v)} ครั้ง`), table: { head: ['โค้ด', 'ใช้', 'ส่วนลดรวม', 'ยอดขาย'], rows: rows.map(r => [r.p.code, num(r.n), baht(r.disc), baht(r.v)]) } };
-    M().innerHTML = bar('โปรโมชั่น', `<div class="adm__tools">${rangeSeg()}</div>`) + demoNote() + `
+    M().innerHTML = bar('โปรโมชั่น') + rangeBar() + demoNote() + `
       <div class="agrid">${card('pro', 'โค้ดที่ถูกใช้มากที่สุด', 'จำนวนออเดอร์ที่ใช้โค้ด', 'w2')}</div>
       <ul class="prl">${rows.map(r => `<li style="--c:${BC[r.p.b]}"><span class="prl__c disp">${esc(r.p.code)}</span><span class="prl__n">${esc(r.p.th)}<small>${esc(brandById(r.p.b).name)} · ${esc(r.p.tag)}</small></span><span><b>${num(r.n)}</b><small>ครั้ง</small></span><span><b>${baht(r.disc)}</b><small>ส่วนลดรวม</small></span><span><b>${baht(r.v)}</b><small>ยอดขาย</small></span></li>`).join('')}</ul>`;
     wire();
@@ -336,16 +346,14 @@ export function mountAdmin(app, tab = 'dash') {
 
   /* ---------- report: Excel export ---------- */
   function report() {
-    const today = new Date(), iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-    const from = st.from || iso(new Date(Date.now() - 29 * DAY)), to = st.to || iso(today);
+    const w = win(), from = iso(w.a), to = iso(addD(w.b, -1));
     const SH = [['sum', 'สรุปยอดขาย', 'KPI + ยอดรายวัน'], ['ord', 'ออเดอร์', 'ทุกออเดอร์ในช่วงที่เลือก'], ['line', 'รายการสินค้าในออเดอร์', 'แยกทีละสินค้า'], ['prod', 'ยอดขายตามสินค้า', 'ชิ้น + ยอดขาย'], ['stk', 'สต็อกคงเหลือ', 'ณ ตอนดาวน์โหลด'], ['cus', 'ลูกค้า', 'ยอดซื้อสะสม'], ['pro', 'โปรโมชั่น', 'การใช้โค้ด']];
     const sel = st.sheets || new Set(SH.map(s => s[0]));
-    const pick = () => { const a = new Date(M().querySelector('#rFrom').value + 'T00:00:00').getTime(), b = new Date(M().querySelector('#rTo').value + 'T23:59:59').getTime(); return data().filter(o => o.at >= a && o.at <= b); };
+    const pick = () => inW(data(), w);
     M().innerHTML = bar('รายงาน Excel') + demoNote() + `
       <div class="rep">
-        <section class="acard"><header class="acard__hd"><div><h2>1. เลือกช่วงวันที่</h2></div></header>
-          <div class="rep__q">${[[7, '7 วัน'], [30, '30 วัน'], [90, '90 วัน'], [365, '1 ปี']].map(([d, l]) => `<button type="button" class="abtn sm" data-q="${d}">${l}</button>`).join('')}</div>
-          <div class="rep__d"><label>ตั้งแต่<input type="date" id="rFrom" value="${from}" max="${iso(today)}"></label><label>ถึง<input type="date" id="rTo" value="${to}" max="${iso(today)}"></label></div>
+        <section class="acard"><header class="acard__hd"><div><h2>1. เลือกช่วงวันที่</h2><p>ช่วงนี้ใช้ร่วมกับหน้าภาพรวม ออเดอร์ และโปรโมชั่น</p></div></header>
+          ${rangeBar(w)}
           <p class="rep__pv" id="rPv" aria-live="polite"></p></section>
         <section class="acard"><header class="acard__hd"><div><h2>2. เลือกชีตในไฟล์</h2></div></header>
           <ul class="rep__s">${SH.map(([k, l, d]) => `<li><label><input type="checkbox" data-s="${k}" ${sel.has(k) ? 'checked' : ''}><span class="ck" aria-hidden="true"></span><b>${l}</b><small>${d}</small></label></li>`).join('')}</ul></section>
@@ -354,12 +362,11 @@ export function mountAdmin(app, tab = 'dash') {
           ${st.demo ? '<p class="rep__note">ไฟล์จะรวมข้อมูลตัวอย่างด้วย ปิดสวิตช์ด้านบนถ้าต้องการเฉพาะออเดอร์จริง</p>' : ''}</section>
       </div>`;
     wire();
-    const pv = () => { const l = pick(), m = metrics(l); st.from = M().querySelector('#rFrom').value; st.to = M().querySelector('#rTo').value; M().querySelector('#rPv').innerHTML = `<b>${num(l.length)}</b> ออเดอร์ · ยอดขายสุทธิ <b>${baht(m.rev)}</b> · ยกเลิก ${num(l.length - m.n)}`; };
-    pv(); M().querySelectorAll('#rFrom,#rTo').forEach(i => i.onchange = pv);
-    M().querySelectorAll('[data-q]').forEach(b => b.onclick = () => { M().querySelector('#rFrom').value = iso(new Date(Date.now() - (+b.dataset.q - 1) * DAY)); M().querySelector('#rTo').value = iso(today); pv(); });
+    const pv = () => { const l = pick(), m = metrics(l); M().querySelector('#rPv').innerHTML = `<b>${num(l.length)}</b> ออเดอร์ · ยอดขายสุทธิ <b>${baht(m.rev)}</b> · ยกเลิก ${num(l.length - m.n)}`; };
+    pv();
     M().querySelectorAll('[data-s]').forEach(c => c.onchange = () => { const s = new Set([...M().querySelectorAll('[data-s]:checked')].map(x => x.dataset.s)); st.sheets = s; M().querySelector('#rGo').disabled = !s.size; });
     M().querySelector('#rGo').onclick = () => {
-      const l = pick(), f = M().querySelector('#rFrom').value, t = M().querySelector('#rTo').value, s = st.sheets || sel; if (!s.size) return;
+      const l = pick(), f = from, t = to, s = st.sheets || sel; if (!s.size) return;
       const blob = xlsx(buildSheets(l, s, f, t)); download(blob, `ALLABOUTPET-report-${f}_${t}.xlsx`);
       toast(`ดาวน์โหลดรายงานแล้ว (${num(l.length)} ออเดอร์)`);
     };
