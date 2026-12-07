@@ -7,12 +7,13 @@ import { thumb } from './gl.js';
 import { RM, esc, toast } from './main.js';
 import { STORES } from './stores.js';
 import { PROMOS } from './promos.js';
-import { ST, flowOf, statusKey, allOrders, patchOrder, stock, setStock, moveStock, LOW, demoOrders } from './ops.js';
+import { ST, flowOf, statusKey, allOrders, patchOrder, stock, setStock, moveStock, LOW, demoOrders, lots, moves, receive, writeOff, daysLeft, expState, EXP_SOON } from './ops.js';
 import { xlsx, download } from './xlsx.js';
 import { MAIN, resolve, openCal, iso, addD } from './cal.js';
 
 /* ---------- staff session ---------- */
 const AK = 'aap-admin', STAFF = { admin: { name: 'ผู้จัดการร้าน', role: 'ผู้จัดการ', h: '8a958610d5aff60c2874e14d9a07226c6561aa4acb237aa333fca9723e7b0135' } };
+const who = () => session()?.name || 'พนักงาน';
 const session = () => { try { const s = JSON.parse(sessionStorage.getItem(AK)); return s && s.exp > Date.now() ? s : null; } catch { return null; } };
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
@@ -114,7 +115,7 @@ export function mountAdmin(app, tab = 'dash') {
   const M = () => app.querySelector('#admMain');
   function view() {
     if (!session()) return gate();
-    closeDrawer(true); closeEditor(true);
+    closeDrawer(true); closeEditor(true); closeSheet(true);
     app.querySelectorAll('.adm__nav a').forEach(a => a.classList.toggle('on', a.dataset.t === st.tab));
     app.querySelectorAll('.adm__nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.t === st.tab));
     ({ dash, orders, products, stock: stockV, customers, promos, report })[st.tab]?.();
@@ -212,6 +213,7 @@ export function mountAdmin(app, tab = 'dash') {
     const hrs = Array(24).fill(0); ok.forEach(o => hrs[new Date(o.at).getHours()]++);
     const storeRows = STORES.map(s => { const l = ok.filter(o => o.store === s.id); return { l: s.th, s: `${num(l.length)} ออเดอร์`, v: l.reduce((a, o) => a + o.total, 0), c: '#000', tip: `${num(l.filter(o => o.how === 'pick').length)} รับที่ร้าน · ${num(l.filter(o => o.how === 'home').length)} ส่งจากสาขา` }; }).sort((a, b) => b.v - a.v);
     const sk = stock(), low = ALL.flatMap(pr => pr.sizes.map((z, s) => ({ pr, s, z, q: sk[pr.id + ':' + s] ?? 0 }))).filter(x => x.q <= LOW).sort((a, b) => a.q - b.q);
+    const lm = lots(), expRisk = Object.entries(lm).flatMap(([k, l]) => { const [id, si] = k.split(':'), p = byId(id); return p ? l.filter(x => ['out', 'soon'].includes(expState(x.exp))).map(x => ({ p, s: +si, l: x })) : []; }).sort((a, b) => a.l.exp - b.l.exp);
     const homeN = ok.filter(o => o.how === 'home').length, pickN = ok.length - homeN, ppN = ok.filter(o => o.pay === 'pp').length;
     const lab = hourly ? (t => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })) : thD;
     charts.rev = { draw: lineChart(pts, v => baht(v), hourly ? 'ยอดขายรายชั่วโมง' : 'ยอดขายรายวัน', lab, hourly ? (t => thD(t) + ' ' + lab(t)) : thD), table: { head: [hourly ? 'เวลา' : 'วันที่', 'ยอดขาย', 'ออเดอร์'], rows: pts.slice().reverse().map(p => [hourly ? thD(p.t) + ' ' + lab(p.t) : thD(p.t), baht(p.y), num(p.n)]) } };
@@ -237,12 +239,14 @@ export function mountAdmin(app, tab = 'dash') {
         ${card('store', 'ยอดขายตามสาขา', 'รับที่ร้าน + ส่งจากสาขา')}
         <article class="acard"><header class="acard__hd"><div><h2>สต็อกใกล้หมด</h2><p>เหลือไม่เกิน ${LOW} ชิ้น</p></div><button type="button" class="acard__tb" data-go="stock">จัดการ</button></header>
           <ul class="alist">${low.length ? low.slice(0, 6).map(x => `<li><img src="${thumb(x.pr.id)}" alt=""><span>${esc(x.pr.th)}<small>${esc(x.z[0])}</small></span><b class="${x.q ? 'lowq' : 'zero'}">${x.q ? `เหลือ ${x.q}` : 'หมด'}</b></li>`).join('') : '<li class="empty">สต็อกพอทุกตัว</li>'}</ul></article>
+        <article class="acard"><header class="acard__hd"><div><h2>ใกล้หมดอายุ</h2><p>ล็อตที่หมดอายุแล้วหรือเหลือไม่เกิน ${EXP_SOON} วัน</p></div><button type="button" class="acard__tb" data-go="stock" data-sv="exp">จัดการ</button></header>
+          <ul class="alist">${expRisk.length ? expRisk.slice(0, 6).map(x => `<li><img src="${thumb(x.p.id)}" alt=""><span>${esc(x.p.th)}<small>${esc(x.p.sizes[x.s][0])} · ล็อต ${x.l.id} · ${num(x.l.q)} ชิ้น</small></span>${expPill(x.l.exp)}</li>`).join('') : '<li class="empty">ไม่มีล็อตที่ใกล้หมดอายุ</li>'}</ul></article>
         <article class="acard w2"><header class="acard__hd"><div><h2>ออเดอร์ล่าสุด</h2><p>แตะเพื่อดูรายละเอียดและเปลี่ยนสถานะ</p></div><button type="button" class="acard__tb" data-go="orders">ดูทั้งหมด</button></header>
           <div class="orows">${all.slice(0, 6).map(orow).join('') || '<p class="empty">ยังไม่มีออเดอร์</p>'}</div></article>
       </div>`;
     wire(); wireRows();
   }
-  function wireGo() { M().querySelectorAll('[data-go]').forEach(b => b.onclick = () => { location.hash = 'admin-' + b.dataset.go; }); }
+  function wireGo() { M().querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.sv) st.sv = b.dataset.sv; location.hash = 'admin-' + b.dataset.go; }); }
 
   /* ---------- orders ---------- */
   const orow = o => `<button type="button" class="orow" data-no="${o.no}"><span class="orow__no">#${o.no}${o._demo ? '' : ' <em class="real">จริง</em>'}</span><span class="orow__d">${thDT(o.at)}</span><span class="orow__c">${esc(o.name || '-')}<small>${o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th.replace('สาขา', '') || 'ร้าน') : 'ส่งถึงบ้าน'} · ${o.items.reduce((a, i) => a + i.q, 0)} ชิ้น</small></span><b class="orow__t">${baht(o.total)}</b>${pill(o)}<span class="orow__go" aria-hidden="true">›</span></button>`;
@@ -284,7 +288,7 @@ export function mountAdmin(app, tab = 'dash') {
       const n = e.target.closest('[data-next]'); if (n) { patchOrder(o, { st: n.dataset.next }); toast(`#${o.no} → ${ST[n.dataset.next].th}`); closeDrawer(true); view(); openDrawer(o.no); return; }
       if (e.target.closest('[data-cx]')) { drawer.querySelector('#adrFt').innerHTML = `<p class="adr__q"><b>ยกเลิก #${o.no}?</b> ${o._demo ? '' : 'สินค้าจะคืนเข้าสต็อก '}แจ้งลูกค้าก่อนยกเลิกทุกครั้ง</p><button type="button" class="abtn red" data-cxy>ยืนยันยกเลิก</button><button type="button" class="abtn" data-cxn>ไม่ยกเลิก</button>`; drawer.querySelector('[data-cxn]').focus(); return; }
       if (e.target.closest('[data-cxn]')) { closeDrawer(true); openDrawer(o.no); return; }
-      if (e.target.closest('[data-cxy]')) { patchOrder(o, { st: 'cancelled', cancelledAt: Date.now(), cancelBy: 'staff' }); if (!o._demo) moveStock(o.items, 1); toast(`ยกเลิก #${o.no} แล้ว`); closeDrawer(true); view(); openDrawer(o.no); }
+      if (e.target.closest('[data-cxy]')) { patchOrder(o, { st: 'cancelled', cancelledAt: Date.now(), cancelBy: 'staff' }); if (!o._demo) moveStock(o.items, 1, o.no, who()); toast(`ยกเลิก #${o.no} แล้ว`); closeDrawer(true); view(); openDrawer(o.no); }
     });
     onKey = e => { if (e.key === 'Escape') closeDrawer(); }; addEventListener('keydown', onKey);
   }
@@ -431,7 +435,7 @@ export function mountAdmin(app, tab = 'dash') {
       if (isNew) { const base = 'p-' + (d.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item'); pid = base; let n = 2; while (byId(pid)) pid = base + '-' + n++; rec.shape = DEF[d.kind].shape; rec.addedAt = Date.now(); }
       else if (p0._new) rec.shape = DEF[d.kind].shape;
       patchCat(pid, rec);
-      d.sizes.forEach((_, i) => { if (i >= nOld) setStock(pid + ':' + i, +(newQ[i] || 0)); });
+      d.sizes.forEach((_, i) => { if (i < nOld) return; const k = pid + ':' + i, q0 = +(newQ[i] || 0); if (q0) { const e = new Date(); e.setHours(0, 0, 0, 0); e.setMonth(e.getMonth() + ({ wet: 24, treat: 12 }[d.kind] || 15)); receive(k, q0, e.getTime(), 'สต็อกเริ่มต้น', who()); } else setStock(k, 0, who()); });
       toast(isNew ? `เพิ่ม "${d.th}" แล้ว${d.hidden ? ' (ยังไม่วางขาย)' : ' ลูกค้าเห็นในร้านแล้ว'}` : `บันทึก "${d.th}" แล้ว`);
       closeEditor(); products();
       requestAnimationFrame(() => { const li = M().querySelector(`[data-id="${pid}"]`); if (li) { li.classList.add('flash'); li.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); } });
@@ -454,28 +458,185 @@ export function mountAdmin(app, tab = 'dash') {
   }
   function closeEditor(now) { if (!ped) return; const x = ped; ped = null; removeEventListener('keydown', x._key); x.classList.remove('on'); setTimeout(() => x.remove(), now || RM ? 0 : 260); if (!now) x._prev?.focus?.({ preventScroll: true }); }
 
-  /* ---------- stock ---------- */
+  /* ---------- stock: on hand / expiry (lots) / movement log ---------- */
+  const expD = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+  const expPill = exp => { const d = daysLeft(exp), s = expState(exp); return `<span class="exp exp--${s}"><i aria-hidden="true">${s === 'out' ? '✕' : s === 'soon' ? '!' : s === 'mid' ? '◷' : '✓'}</i>${s === 'out' ? `หมดอายุแล้ว ${-d} วัน` : d === 0 ? 'หมดอายุวันนี้' : `อีก ${d} วัน`}</span>`; };
+  const WHY = [['all', 'ทั้งหมด'], ['รับเข้า', 'รับเข้า'], ['ขาย', 'ขาย'], ['คืน (ยกเลิก)', 'คืน'], ['ปรับยอด', 'ปรับยอด'], ['ตัดทิ้ง', 'ตัดทิ้ง']];
+  const skuRows = () => { const sk = stock(), lm = lots(); return ALL.flatMap(p => p.sizes.map((z, s) => { const k = p.id + ':' + s; return { p, s, z, k, q: sk[k] ?? 0, lots: lm[k] || [] }; })); };
+  const skuName = k => { const [id, s] = k.split(':'), p = byId(id); return p ? `${p.th} · ${p.sizes[+s]?.[0] || ''}` : k; };
   function stockV() {
-    const sk = stock(), q = st.sq.trim().toLowerCase();
-    let rows = ALL.flatMap(p => p.sizes.map((z, s) => ({ p, s, z, k: p.id + ':' + s, q: sk[p.id + ':' + s] ?? 0 })));
-    const nLow = rows.filter(r => r.q > 0 && r.q <= LOW).length, nZero = rows.filter(r => !r.q).length, val = rows.reduce((a, r) => a + r.q * r.z[1], 0);
-    if (st.sf === 'low') rows = rows.filter(r => r.q > 0 && r.q <= LOW); if (st.sf === 'zero') rows = rows.filter(r => !r.q);
-    if (q) rows = rows.filter(r => (r.p.th + r.p.en + brandOf(r.p).name).toLowerCase().includes(q));
-    M().innerHTML = bar('สต็อกสินค้า') + `
-      <div class="kpis k3"><div class="kpi"><span>SKU ทั้งหมด</span><b class="disp">${num(rows.length && st.sf === 'all' && !q ? rows.length : ALL.reduce((a, p) => a + p.sizes.length, 0))}</b></div><div class="kpi warn"><span>ใกล้หมด (≤ ${LOW})</span><b class="disp">${nLow}</b></div><div class="kpi bad"><span>หมดสต็อก</span><b class="disp">${nZero}</b></div><div class="kpi"><span>มูลค่าสต็อก (ราคาขาย)</span><b class="disp">${baht(val)}</b></div></div>
-      <div class="ofil"><label class="sr" for="sq">ค้นหาสินค้า</label><input id="sq" type="search" placeholder="ค้นหาสินค้าหรือแบรนด์" value="${esc(st.sq)}" autocomplete="off">
+    const rows0 = skuRows(), q = st.sq.trim().toLowerCase(), v = st.sv || 'on';
+    const lotsAll = rows0.flatMap(r => r.lots.map(l => ({ ...l, r })));
+    const nLow = rows0.filter(r => r.q > 0 && r.q <= LOW).length, nZero = rows0.filter(r => !r.q).length, val = rows0.reduce((a, r) => a + r.q * r.z[1], 0);
+    const nOut = lotsAll.filter(l => expState(l.exp) === 'out').length, nSoon = lotsAll.filter(l => expState(l.exp) === 'soon').length;
+    const match = r => !q || (r.p.th + r.p.en + brandOf(r.p).name).toLowerCase().includes(q);
+    M().innerHTML = bar('สต็อกสินค้า', `<div class="adm__tools"><button type="button" class="abtn y" id="sRecv">${ic('M12 4v12M6 10l6 6 6-6M4 20h16')}รับของเข้า</button></div>`) + `
+      <div class="kpis k6">
+        <div class="kpi"><span>SKU ทั้งหมด</span><b class="disp">${num(rows0.length)}</b></div>
+        <div class="kpi${nLow ? ' warn' : ''}"><span>ใกล้หมด (≤ ${LOW})</span><b class="disp">${nLow}</b></div>
+        <div class="kpi${nZero ? ' bad' : ''}"><span>หมดสต็อก</span><b class="disp">${nZero}</b></div>
+        <div class="kpi${nSoon ? ' warn' : ''}"><span>ล็อตหมดอายุใน ${EXP_SOON} วัน</span><b class="disp">${nSoon}</b></div>
+        <div class="kpi${nOut ? ' bad' : ''}"><span>ล็อตหมดอายุแล้ว</span><b class="disp">${nOut}</b></div>
+        <div class="kpi"><span>มูลค่าสต็อก (ราคาขาย)</span><b class="disp">${baht(val)}</b></div></div>
+      <div class="stabs" role="tablist" aria-label="มุมมองสต็อก">${[['on', 'คงเหลือ', ''], ['exp', 'วันหมดอายุ', nOut + nSoon], ['log', 'ประวัติเข้า-ออก', '']].map(([k, l, n]) => `<button type="button" role="tab" data-sv="${k}" aria-selected="${v === k}">${l}${n ? `<b>${n}</b>` : ''}</button>`).join('')}</div>
+      <div id="sBody"></div>`;
+    const B = M().querySelector('#sBody');
+    if (v === 'on') {
+      let rows = rows0.filter(match); if (st.sf === 'low') rows = rows.filter(r => r.q > 0 && r.q <= LOW); if (st.sf === 'zero') rows = rows.filter(r => !r.q);
+      B.innerHTML = `<div class="ofil"><label class="sr" for="sq">ค้นหาสินค้า</label><input id="sq" type="search" placeholder="ค้นหาสินค้าหรือแบรนด์" value="${esc(st.sq)}" autocomplete="off">
         <div class="chipsx" role="group" aria-label="กรองสต็อก">${[['all', 'ทั้งหมด'], ['low', 'ใกล้หมด'], ['zero', 'หมด']].map(([k, l]) => `<button type="button" data-sf="${k}" aria-pressed="${st.sf === k}">${l}</button>`).join('')}</div></div>
-      <ul class="skl">${rows.map(r => `<li data-k="${r.k}" class="${r.q ? r.q <= LOW ? 'low' : '' : 'zero'}"><img src="${thumb(r.p.id)}" alt=""><span class="skl__n">${esc(r.p.th)}<small>${esc(brandOf(r.p).name)} · ${esc(r.z[0])} · ${baht(r.z[1])}</small></span>
-        <span class="skl__lv" aria-hidden="true"><i style="width:${Math.min(100, r.q / 120 * 100)}%"></i></span>
-        <span class="skl__b">${r.q ? r.q <= LOW ? '<em class="lowq">ใกล้หมด</em>' : '' : '<em class="zero">หมด</em>'}</span>
-        <span class="astep"><button type="button" data-d="-1" aria-label="ลด ${esc(r.p.th)} ${esc(r.z[0])}">−</button><input type="number" inputmode="numeric" min="0" value="${r.q}" aria-label="จำนวนสต็อก ${esc(r.p.th)} ${esc(r.z[0])}"><button type="button" data-d="1" aria-label="เพิ่ม">+</button></span>
-        <button type="button" class="abtn sm" data-d="24">+24</button></li>`).join('') || '<li class="empty">ไม่พบสินค้า</li>'}</ul>`;
-    const sq = M().querySelector('#sq'); sq.oninput = () => { st.sq = sq.value; clearTimeout(sq._t); sq._t = setTimeout(() => { stockV(); const n = M().querySelector('#sq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
-    M().querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { st.sf = b.dataset.sf; stockV(); });
-    M().querySelectorAll('.skl li[data-k]').forEach(li => { const inp = li.querySelector('input'), k = li.dataset.k;
-      const set = v => { const q = setStock(k, v); inp.value = q; li.className = q ? q <= LOW ? 'low' : '' : 'zero'; li.querySelector('.skl__lv i').style.width = Math.min(100, q / 120 * 100) + '%'; li.querySelector('.skl__b').innerHTML = q ? q <= LOW ? '<em class="lowq">ใกล้หมด</em>' : '' : '<em class="zero">หมด</em>'; };
-      li.querySelectorAll('[data-d]').forEach(b => b.onclick = () => set(+inp.value + +b.dataset.d));
-      inp.onchange = () => { set(+inp.value); toast('บันทึกสต็อกแล้ว'); }; });
+        <p class="adm__note">ปุ่ม − / + ใช้ปรับยอดเมื่อนับสต็อกไม่ตรง ถ้าเป็นของเข้าใหม่ให้กด "รับของเข้า" เพื่อบันทึกวันหมดอายุ</p>
+        <ul class="skl">${rows.map(r => { const first = r.lots[0]; return `<li data-k="${r.k}" class="${r.q ? r.q <= LOW ? 'low' : '' : 'zero'}"><img src="${thumb(r.p.id)}" alt=""><span class="skl__n">${esc(r.p.th)}${r.p.hidden ? ' <em class="hidt">ปิดขาย</em>' : ''}<small>${esc(brandOf(r.p).name)} · ${esc(r.z[0])} · ${baht(r.z[1])}</small>
+          ${first ? `<button type="button" class="skl__exp" data-lots>${expPill(first.exp)}<span>${r.lots.length} ล็อต · ใกล้สุด ${expD(first.exp)}</span></button>` : '<span class="skl__exp none">ยังไม่มีล็อต</span>'}</span>
+          <span class="skl__lv" aria-hidden="true"><i style="width:${Math.min(100, r.q / 120 * 100)}%"></i></span>
+          <span class="skl__b">${r.q ? r.q <= LOW ? '<em class="lowq">ใกล้หมด</em>' : '' : '<em class="zero">หมด</em>'}</span>
+          <span class="astep"><button type="button" data-d="-1" aria-label="ลด ${esc(r.p.th)} ${esc(r.z[0])}">−</button><input type="number" inputmode="numeric" min="0" value="${r.q}" aria-label="จำนวนสต็อก ${esc(r.p.th)} ${esc(r.z[0])}"><button type="button" data-d="1" aria-label="เพิ่ม ${esc(r.p.th)} ${esc(r.z[0])}">+</button></span>
+          <button type="button" class="abtn sm" data-recv>${ic('M12 4v12M6 10l6 6 6-6')}รับเข้า</button></li>`; }).join('') || '<li class="empty">ไม่พบสินค้า</li>'}</ul>`;
+      const sq = B.querySelector('#sq'); sq.oninput = () => { st.sq = sq.value; clearTimeout(sq._t); sq._t = setTimeout(() => { stockV(); const n = M().querySelector('#sq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
+      B.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { st.sf = b.dataset.sf; stockV(); });
+      B.querySelectorAll('.skl li[data-k]').forEach(li => { const inp = li.querySelector('input'), k = li.dataset.k; let t;
+        /* the stepper only changes the box; the adjustment is saved (and logged once) after the last tap */
+        const paint = q => { li.className = q ? q <= LOW ? 'low' : '' : 'zero'; li.querySelector('.skl__lv i').style.width = Math.min(100, q / 120 * 100) + '%'; li.querySelector('.skl__b').innerHTML = q ? q <= LOW ? '<em class="lowq">ใกล้หมด</em>' : '' : '<em class="zero">หมด</em>'; };
+        const commit = () => { clearTimeout(t); const before = stock()[k] ?? 0, q = setStock(k, +inp.value, who()); inp.value = q; paint(q); if (q !== before) toast(`ปรับยอด ${skuName(k)} เป็น ${num(q)} ชิ้น`); };
+        li.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { inp.value = Math.max(0, (+inp.value || 0) + +b.dataset.d); paint(+inp.value); clearTimeout(t); t = setTimeout(commit, 900); });
+        inp.onchange = commit; li.querySelector('[data-recv]').onclick = () => openReceive(k); li.querySelector('[data-lots]')?.addEventListener('click', () => openLots(k)); });
+    } else if (v === 'exp') {
+      const f = st.ef || 'risk', ok = l => { const s = expState(l.exp); return f === 'all' || (f === 'risk' ? s === 'out' || s === 'soon' : s === f); };
+      const l = lotsAll.filter(x => match(x.r) && ok(x)).sort((a, b) => a.exp - b.exp);
+      const cnt = k => lotsAll.filter(x => match(x.r) && (k === 'all' || (k === 'risk' ? ['out', 'soon'].includes(expState(x.exp)) : expState(x.exp) === k))).length;
+      B.innerHTML = `<div class="ofil"><label class="sr" for="sq">ค้นหาสินค้า</label><input id="sq" type="search" placeholder="ค้นหาสินค้าหรือแบรนด์" value="${esc(st.sq)}" autocomplete="off">
+        <div class="chipsx" role="group" aria-label="กรองตามวันหมดอายุ">${[['risk', 'ต้องจัดการ'], ['out', 'หมดอายุแล้ว'], ['soon', `ภายใน ${EXP_SOON} วัน`], ['mid', '31–90 วัน'], ['all', 'ทั้งหมด']].map(([k, lb]) => `<button type="button" data-ef="${k}" aria-pressed="${f === k}">${lb}<b>${cnt(k)}</b></button>`).join('')}</div></div>
+        <p class="adm__note">${ic('M12 8v5M12 16h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z')}เมื่อมีออเดอร์ ระบบตัดสต็อกจากล็อตที่หมดอายุก่อน (FEFO) ให้อัตโนมัติ ล็อตที่หมดอายุแล้วควรตัดทิ้งเพื่อไม่ให้หยิบผิด</p>
+        <ul class="lotl">${l.map(x => `<li class="lotl__i lotl--${expState(x.exp)}" data-k="${x.r.k}" data-lot="${x.id}"><img src="${thumb(x.r.p.id)}" alt="">
+          <span class="lotl__n"><b>${esc(x.r.p.th)}</b><small>${esc(x.r.z[0])} · ล็อต ${x.id} · รับเข้า ${expD(x.at)}</small></span>
+          <span class="lotl__q"><b>${num(x.q)}</b><small>ชิ้น</small></span>
+          <span class="lotl__e"><small>หมดอายุ</small><b>${expD(x.exp)}</b>${expPill(x.exp)}</span>
+          <button type="button" class="abtn sm${expState(x.exp) === 'out' ? ' red' : ''}" data-wo>ตัดทิ้ง</button></li>`).join('') || `<li class="empty">${f === 'risk' ? 'ไม่มีล็อตที่ต้องจัดการ 🎉' : 'ไม่พบล็อต'}</li>`}</ul>`;
+      const sq = B.querySelector('#sq'); sq.oninput = () => { st.sq = sq.value; clearTimeout(sq._t); sq._t = setTimeout(() => { stockV(); const n = M().querySelector('#sq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
+      B.querySelectorAll('[data-ef]').forEach(b => b.onclick = () => { st.ef = b.dataset.ef; stockV(); });
+      B.querySelectorAll('[data-wo]').forEach(b => b.onclick = () => { const li = b.closest('li'); openWriteOff(li.dataset.k, li.dataset.lot); });
+    } else {
+      const w = win(moves().map(m => ({ at: m.at }))), wf = st.mf || 'all';
+      let l = moves().filter(m => m.at >= w.a && m.at < w.b);
+      const cnt = k => k === 'all' ? l.length : l.filter(m => m.why.startsWith(k)).length;
+      if (wf !== 'all') l = l.filter(m => m.why.startsWith(wf)); if (q) l = l.filter(m => skuName(m.k).toLowerCase().includes(q) || (m.lot || '').toLowerCase().includes(q) || (m.ref || '').toLowerCase().includes(q));
+      const inQ = l.filter(m => m.d > 0).reduce((a, m) => a + m.d, 0), outQ = l.filter(m => m.d < 0).reduce((a, m) => a - m.d, 0);
+      B.innerHTML = rangeBar(w) + `<div class="ofil"><label class="sr" for="sq">ค้นหา</label><input id="sq" type="search" placeholder="ค้นหาสินค้า เลขล็อต หรือเลขออเดอร์" value="${esc(st.sq)}" autocomplete="off">
+        <div class="chipsx" role="group" aria-label="ประเภทรายการ">${WHY.map(([k, lb]) => `<button type="button" data-mf="${k}" aria-pressed="${wf === k}">${lb}<b>${cnt(k)}</b></button>`).join('')}</div></div>
+        <p class="adm__cnt">${num(l.length)} รายการ · เข้า <b class="mv--in">+${num(inQ)}</b> · ออก <b class="mv--out">−${num(outQ)}</b> ชิ้น</p>
+        <ul class="mvl">${l.slice(0, st.more).map(m => { const p = byId(m.k.split(':')[0]); return `<li><span class="mvl__d">${thDT(m.at)}</span>
+          <span class="mvl__n"><b>${esc(skuName(m.k))}</b><small>${m.lot ? 'ล็อต ' + m.lot : ''}${m.ref ? ` · ${m.ref.startsWith('AAP-') ? '#' : ''}${esc(m.ref)}` : ''}${m.by ? ` · โดย ${esc(m.by)}` : ''}</small></span>
+          <span class="mvt mvt--${m.why.startsWith('รับ') ? 'in' : m.why.startsWith('ขาย') ? 'sale' : m.why.startsWith('คืน') ? 'back' : m.why.startsWith('ตัด') ? 'wo' : 'adj'}">${esc(m.why)}</span>
+          <b class="mvl__q ${m.d > 0 ? 'mv--in' : 'mv--out'}">${m.d > 0 ? '+' : '−'}${num(Math.abs(m.d))}</b></li>`; }).join('') || '<li class="empty">ยังไม่มีการเคลื่อนไหวในช่วงนี้ ลองเลือกช่วงวันที่กว้างขึ้น</li>'}</ul>
+        ${l.length > st.more ? `<button type="button" class="abtn more" id="mMore">แสดงเพิ่ม (${num(l.length - st.more)})</button>` : ''}`;
+      wire();
+      const sq = B.querySelector('#sq'); sq.oninput = () => { st.sq = sq.value; clearTimeout(sq._t); sq._t = setTimeout(() => { stockV(); const n = M().querySelector('#sq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
+      B.querySelectorAll('[data-mf]').forEach(b => b.onclick = () => { st.mf = b.dataset.mf; st.more = 40; stockV(); });
+      B.querySelector('#mMore')?.addEventListener('click', () => { st.more += 60; stockV(); });
+    }
+    M().querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { st.sv = b.dataset.sv; st.more = 40; stockV(); M().querySelector(`[data-sv="${b.dataset.sv}"]`).focus(); });
+    M().querySelector('#sRecv').onclick = () => openReceive(null);
+  }
+
+  /* a side sheet in the drawer style, with focus trap + Escape; used by lots / receive / write-off */
+  let sh = null;
+  function sheet({ kicker, title, body, wide }) {
+    closeSheet(true);
+    const el = document.createElement('div'); el.className = 'adr' + (wide ? ' ped' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'shH'); el._prev = document.activeElement;
+    el.innerHTML = `<div class="adr__p"><header class="adr__hd"><div><p class="disp">${kicker}</p><h2 id="shH">${title}</h2></div><button type="button" class="adr__x" aria-label="ปิด">✕</button></header><div class="adr__bd">${body}</div><footer class="adr__ft"></footer></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+    el.querySelector('.adr__x').onclick = () => closeSheet(); el.addEventListener('click', e => { if (e.target === el) closeSheet(); });
+    el._key = e => { if (e.key === 'Escape') { if (document.querySelector('.cal')) return; e.preventDefault(); closeSheet(); } else if (e.key === 'Tab') { const f = [...el.querySelectorAll('button:not([disabled]),input,textarea')].filter(x => x.offsetParent); const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } };
+    addEventListener('keydown', el._key); sh = el;
+    setTimeout(() => el.querySelector('.adr__x').focus({ preventScroll: true }), 60);
+    return el;
+  }
+  function closeSheet(now) { if (!sh) return; const x = sh; sh = null; removeEventListener('keydown', x._key); x.classList.remove('on'); setTimeout(() => x.remove(), now || RM ? 0 : 260); if (!now) x._prev?.isConnected && x._prev.focus({ preventScroll: true }); }
+
+  function openLots(k) {
+    const [id, s] = k.split(':'), p = byId(id), l = lots()[k] || [], tot = l.reduce((a, x) => a + x.q, 0);
+    const el = sheet({ kicker: 'ล็อต & วันหมดอายุ', title: esc(p.th), body: `<p class="adr__st"><img class="lot__img" src="${thumb(id)}" alt="">${esc(p.sizes[+s][0])} · คงเหลือ <b>${num(tot)}</b> ชิ้น ใน ${l.length} ล็อต</p>
+      <p class="adm__note">ล็อตบนสุดจะถูกหยิบขายก่อน (หมดอายุก่อน ออกก่อน)</p>
+      <ul class="lotl lotl--in">${l.map((x, i) => `<li class="lotl__i lotl--${expState(x.exp)}" data-lot="${x.id}"><span class="lotl__o">${i + 1}</span>
+        <span class="lotl__n"><b>ล็อต ${x.id}</b><small>รับเข้า ${expD(x.at)}${x.note ? ' · ' + esc(x.note) : ''}</small></span>
+        <span class="lotl__q"><b>${num(x.q)}</b><small>ชิ้น</small></span>
+        <span class="lotl__e"><small>หมดอายุ</small><b>${expD(x.exp)}</b>${expPill(x.exp)}</span>
+        <button type="button" class="abtn sm${expState(x.exp) === 'out' ? ' red' : ''}" data-wo>ตัดทิ้ง</button></li>`).join('') || '<li class="empty">ยังไม่มีล็อต</li>'}</ul>` });
+    el.querySelector('.adr__ft').innerHTML = `<button type="button" class="abtn y big" id="lRecv">${ic('M12 4v12M6 10l6 6 6-6M4 20h16')}รับของเข้า ${esc(p.sizes[+s][0])}</button>`;
+    el.querySelector('#lRecv').onclick = () => openReceive(k);
+    el.querySelectorAll('[data-wo]').forEach(b => b.onclick = () => openWriteOff(k, b.closest('li').dataset.lot));
+  }
+
+  function openReceive(k0) {
+    let k = k0, qty = 1, exp = null, pq = '';
+    const kindOf = () => byId((k || '').split(':')[0])?.kind;
+    const el = sheet({ kicker: 'รับของเข้า', title: 'บันทึกของเข้าสต็อก', wide: true, body: `<form id="rvF" class="rv" novalidate autocomplete="off">
+      <fieldset class="ped__g"><legend>1. สินค้า</legend><div id="rvP"></div><em class="fl__e" id="rvEp"></em></fieldset>
+      <fieldset class="ped__g"><legend>2. จำนวน</legend>
+        <div class="rv__q"><button type="button" data-q="-10" aria-label="ลด 10">−10</button><button type="button" data-q="-1" aria-label="ลด 1">−</button><input id="rvQ" inputmode="numeric" value="1" aria-label="จำนวนที่รับเข้า" maxlength="4"><button type="button" data-q="1" aria-label="เพิ่ม 1">+</button><button type="button" data-q="10" aria-label="เพิ่ม 10">+10</button></div>
+        <div class="chipsx chipsx--sm" role="group" aria-label="จำนวนลัด">${[12, 24, 48, 96].map(n => `<button type="button" data-qq="${n}">${n} ชิ้น</button>`).join('')}</div><em class="fl__e" id="rvEq"></em></fieldset>
+      <fieldset class="ped__g"><legend>3. วันหมดอายุ</legend>
+        <button type="button" class="rv__date" id="rvD" aria-haspopup="dialog">${ic('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5')}<span>แตะเพื่อเลือกวันหมดอายุ</span></button>
+        <div class="chipsx chipsx--sm" role="group" aria-label="วันหมดอายุลัด">${[[6, '+6 เดือน'], [12, '+12 เดือน'], [18, '+18 เดือน'], [24, '+24 เดือน']].map(([m, l]) => `<button type="button" data-em="${m}">${l}</button>`).join('')}</div>
+        <p class="rv__warn" id="rvW" role="status"></p><em class="fl__e" id="rvEe"></em></fieldset>
+      <fieldset class="ped__g"><legend>4. หมายเหตุ (ไม่บังคับ)</legend><label class="fl"><span>เลขใบส่งของ / ผู้ส่ง</span><input id="rvN" maxlength="60" placeholder="เช่น INV-2612-044 · บริษัท ABC"></label></fieldset>
+    </form>` });
+    const $r = s => el.querySelector(s), ft = el.querySelector('.adr__ft');
+    ft.innerHTML = `<p class="ped__sum" id="rvSum" role="alert"></p><div class="ped__btns"><button type="button" class="abtn" id="rvX">ยกเลิก</button><button type="button" class="abtn y" id="rvGo">บันทึกรับเข้า</button></div>`;
+    function drawP() {
+      if (k) { const [id, s] = k.split(':'), p = byId(id); $r('#rvP').innerHTML = `<div class="rv__pick"><img src="${thumb(id)}" alt=""><span><b>${esc(p.th)}</b><small>${esc(brandOf(p).name)}</small></span>${k0 ? '' : '<button type="button" class="abtn sm" id="rvChg">เปลี่ยน</button>'}</div>
+        <div class="fl"><span>ขนาด</span><div class="seg" role="radiogroup" aria-label="ขนาด">${p.sizes.map((z, i) => `<button type="button" role="radio" data-sz="${i}" aria-checked="${+s === i}" aria-pressed="${+s === i}">${esc(z[0])}</button>`).join('')}</div><small>คงเหลือตอนนี้ ${num(stock()[k] ?? 0)} ชิ้น</small></div>`;
+        $r('#rvChg')?.addEventListener('click', () => { k = null; drawP(); $r('#rvS')?.focus(); });
+        el.querySelectorAll('[data-sz]').forEach(b => b.onclick = () => { k = id + ':' + b.dataset.sz; drawP(); });
+      } else {
+        const l = ALL.filter(p => !pq || (p.th + p.en + brandOf(p).name).toLowerCase().includes(pq.toLowerCase()));
+        $r('#rvP').innerHTML = `<label class="sr" for="rvS">ค้นหาสินค้า</label><input id="rvS" class="rv__s" type="search" placeholder="พิมพ์ชื่อสินค้าหรือแบรนด์" value="${esc(pq)}">
+          <ul class="rv__list" role="listbox" aria-label="เลือกสินค้า">${l.slice(0, 30).map(p => `<li><button type="button" role="option" data-pid="${p.id}"><img src="${thumb(p.id)}" alt=""><span><b>${esc(p.th)}</b><small>${esc(brandOf(p).name)} · ${p.sizes.map(z => z[0]).join(' / ')}</small></span></button></li>`).join('') || '<li class="empty">ไม่พบสินค้า</li>'}</ul>`;
+        const s = $r('#rvS'); s.oninput = () => { pq = s.value; clearTimeout(s._t); s._t = setTimeout(() => { drawP(); const n = $r('#rvS'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 150); };
+        el.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => { k = b.dataset.pid + ':0'; drawP(); });
+      }
+      warn();
+    }
+    const setQ = n => { qty = Math.max(0, Math.min(9999, Math.round(n) || 0)); $r('#rvQ').value = qty || ''; };
+    function setExp(t) { exp = t; if (tried) setTimeout(check, 0); const b = $r('#rvD'); b.classList.add('on'); b.querySelector('span').innerHTML = `<b>${new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })}</b><small>อีก ${num(daysLeft(t))} วัน</small>`; warn(); }
+    function warn() { const w = $r('#rvW'); if (!exp) { w.textContent = ''; return; } const d = daysLeft(exp); w.textContent = d < 60 ? `วันหมดอายุใกล้มาก (อีก ${d} วัน) ตรวจสอบกับใบส่งของอีกครั้ง` : ''; }
+    el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => setQ(qty + +b.dataset.q));
+    el.querySelectorAll('[data-qq]').forEach(b => b.onclick = () => setQ(+b.dataset.qq));
+    $r('#rvQ').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); qty = +e.target.value || 0; };
+    el.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setMonth(d.getMonth() + +b.dataset.em); setExp(d.getTime()); });
+    $r('#rvD').onclick = () => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const mx = new Date(t0); mx.setFullYear(mx.getFullYear() + 5); openCal({ single: true, title: 'วันหมดอายุ', min: t0.getTime(), max: mx.getTime(), value: exp ?? (() => { const d = new Date(t0); d.setMonth(d.getMonth() + ({ wet: 24, treat: 12 }[kindOf()] || 15)); return d.getTime(); })(), onApply: r => setExp(r.a) }); };
+    $r('#rvX').onclick = () => closeSheet();
+    /* errors show after the first save attempt, then update live as each one is fixed */
+    let tried = false;
+    function check() {
+      const e = []; $r('#rvEp').textContent = !k ? 'เลือกสินค้าที่รับเข้า' : ''; $r('#rvEq').textContent = !(qty > 0) ? 'ใส่จำนวนอย่างน้อย 1 ชิ้น' : ''; $r('#rvEe').textContent = !exp ? 'เลือกวันหมดอายุตามที่พิมพ์บนสินค้า' : '';
+      if (!k) e.push('#rvS'); if (!(qty > 0)) e.push('#rvQ'); if (!exp) e.push('#rvD');
+      $r('#rvSum').textContent = e.length ? `ยังบันทึกไม่ได้ · ขาดอีก ${e.length} อย่าง` : ''; return e;
+    }
+    el.addEventListener('click', () => { if (tried) setTimeout(check, 0); }); el.addEventListener('input', () => { if (tried) check(); });
+    $r('#rvGo').onclick = () => {
+      tried = true; const e = check();
+      if (e.length) { $r(e[0])?.focus(); return; }
+      const lot = receive(k, qty, exp, $r('#rvN').value.trim(), who());
+      closeSheet(true); toast(`รับเข้า ${skuName(k)} ${num(qty)} ชิ้น · ล็อต ${lot.id}`); stockV();
+    };
+    drawP();
+  }
+
+  function openWriteOff(k, lotId) {
+    const l = (lots()[k] || []).find(x => x.id === lotId); if (!l) return;
+    let q = l.q, why = expState(l.exp) === 'out' ? 'ตัดทิ้ง (หมดอายุ)' : 'ตัดทิ้ง (เสียหาย)';
+    const el = sheet({ kicker: 'ตัดสต็อกทิ้ง', title: `ล็อต ${l.id}`, body: `<p class="adr__st">${esc(skuName(k))}</p><p class="adr__st">หมดอายุ ${expD(l.exp)} ${expPill(l.exp)} · ในล็อต ${num(l.q)} ชิ้น</p>
+      <div class="fl"><span>เหตุผล</span><div class="chipsx" role="radiogroup" aria-label="เหตุผล">${['ตัดทิ้ง (หมดอายุ)', 'ตัดทิ้ง (เสียหาย)', 'ตัดทิ้ง (สูญหาย)'].map(w => `<button type="button" role="radio" data-why="${w}" aria-checked="${why === w}" aria-pressed="${why === w}">${w.slice(8, -1)}</button>`).join('')}</div></div>
+      <div class="fl"><span>จำนวนที่ตัดทิ้ง</span><div class="rv__q"><button type="button" data-q="-1" aria-label="ลด">−</button><input id="woQ" inputmode="numeric" value="${q}" aria-label="จำนวนที่ตัดทิ้ง"><button type="button" data-q="1" aria-label="เพิ่ม">+</button><button type="button" data-q="all">ทั้งล็อต</button></div></div>` });
+    const ft = el.querySelector('.adr__ft'), inp = el.querySelector('#woQ');
+    const paint = () => { ft.innerHTML = `<p class="adr__q">ตัดทิ้ง <b>${num(q)}</b> ชิ้น ออกจากสต็อก (ย้อนกลับไม่ได้ ต้องรับเข้าใหม่)</p><div class="ped__btns"><button type="button" class="abtn" id="woX">ยกเลิก</button><button type="button" class="abtn red" id="woGo" ${q ? '' : 'disabled'}>ตัดทิ้ง ${num(q)} ชิ้น</button></div>`;
+      ft.querySelector('#woX').onclick = () => closeSheet(); ft.querySelector('#woGo').onclick = () => { const n = writeOff(k, lotId, q, why, who()); closeSheet(true); toast(`ตัดทิ้ง ${num(n)} ชิ้น จากล็อต ${lotId} แล้ว`); stockV(); }; };
+    const setQ = n => { q = Math.max(0, Math.min(l.q, Math.round(n) || 0)); inp.value = q; paint(); };
+    el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => setQ(b.dataset.q === 'all' ? l.q : q + +b.dataset.q));
+    inp.oninput = () => { inp.value = inp.value.replace(/\D/g, ''); q = Math.min(l.q, +inp.value || 0); paint(); };
+    el.querySelectorAll('[data-why]').forEach(b => b.onclick = () => { why = b.dataset.why; el.querySelectorAll('[data-why]').forEach(x => { x.setAttribute('aria-pressed', x === b); x.setAttribute('aria-checked', x === b); }); });
+    paint();
   }
 
   /* ---------- customers ---------- */
@@ -512,7 +673,7 @@ export function mountAdmin(app, tab = 'dash') {
   /* ---------- report: Excel export ---------- */
   function report() {
     const w = win(), from = iso(w.a), to = iso(addD(w.b, -1));
-    const SH = [['sum', 'สรุปยอดขาย', 'KPI + ยอดรายวัน'], ['ord', 'ออเดอร์', 'ทุกออเดอร์ในช่วงที่เลือก'], ['line', 'รายการสินค้าในออเดอร์', 'แยกทีละสินค้า'], ['prod', 'ยอดขายตามสินค้า', 'ชิ้น + ยอดขาย'], ['stk', 'สต็อกคงเหลือ', 'ณ ตอนดาวน์โหลด'], ['cus', 'ลูกค้า', 'ยอดซื้อสะสม'], ['pro', 'โปรโมชั่น', 'การใช้โค้ด']];
+    const SH = [['sum', 'สรุปยอดขาย', 'KPI + ยอดรายวัน'], ['ord', 'ออเดอร์', 'ทุกออเดอร์ในช่วงที่เลือก'], ['line', 'รายการสินค้าในออเดอร์', 'แยกทีละสินค้า'], ['prod', 'ยอดขายตามสินค้า', 'ชิ้น + ยอดขาย'], ['stk', 'สต็อกคงเหลือ', 'ณ ตอนดาวน์โหลด'], ['lot', 'ล็อต & วันหมดอายุ', 'ทุกล็อตที่ยังมีของ'], ['mov', 'ประวัติสต็อกเข้า-ออก', 'ในช่วงที่เลือก'], ['cus', 'ลูกค้า', 'ยอดซื้อสะสม'], ['pro', 'โปรโมชั่น', 'การใช้โค้ด']];
     const sel = st.sheets || new Set(SH.map(s => s[0]));
     const pick = () => inW(data(), w);
     M().innerHTML = bar('รายงาน Excel') + demoNote() + `
@@ -555,6 +716,12 @@ export function mountAdmin(app, tab = 'dash') {
         rows: rows.map(r => { const p = byId(r.i.id); return [brandOf(p).name, p.th, p.sizes[r.i.s][0], { v: r.q, f: 'int' }, { v: r.v, f: 'money' }, { v: r.v / (rows.reduce((a, x) => a + x.v, 0) || 1), f: 'pct' }]; }) }); }
     if (sel.has('stk')) { const sk = stock(); out.push({ name: 'สต็อก', title: 'สต็อกคงเหลือ', sub: `ณ ${new Date().toLocaleString('th-TH')}`, cols: [14, 28, 14, 12, 10, 14, 14], head: ['แบรนด์', 'สินค้า', 'ขนาด', 'ราคา', 'คงเหลือ', 'มูลค่า', 'สถานะ'],
       rows: ALL.flatMap(p => p.sizes.map((z, s) => { const q = sk[p.id + ':' + s] ?? 0; return [brandOf(p).name, p.th, z[0], { v: z[1], f: 'money' }, { v: q, f: 'int' }, { v: q * z[1], f: 'money' }, q ? q <= LOW ? 'ใกล้หมด' : 'ปกติ' : 'หมด']; })) }); }
+    if (sel.has('lot')) { const lm = lots(); out.push({ name: 'ล็อต', title: 'ล็อต & วันหมดอายุ', sub: `ณ ${new Date().toLocaleString('th-TH')} · เรียงตามวันหมดอายุ`, cols: [14, 28, 14, 14, 10, 14, 14, 10, 16], head: ['แบรนด์', 'สินค้า', 'ขนาด', 'ล็อต', 'จำนวน', 'รับเข้า', 'หมดอายุ', 'เหลือ (วัน)', 'สถานะ'],
+      rows: Object.entries(lm).flatMap(([k, l]) => { const [id, si] = k.split(':'), p = byId(id); return p ? l.map(x => ({ p, z: p.sizes[+si], x })) : []; }).sort((a, b) => a.x.exp - b.x.exp).map(({ p, z, x }) => [brandOf(p).name, p.th, z?.[0] || '', x.id, { v: x.q, f: 'int' }, { v: x.at, f: 'date' }, { v: x.exp, f: 'date' }, { v: daysLeft(x.exp), f: 'int' }, { out: 'หมดอายุแล้ว', soon: 'ใกล้หมดอายุ', mid: 'ภายใน 90 วัน', ok: 'ปกติ' }[expState(x.exp)]]) }); }
+    if (sel.has('mov')) { const a0 = new Date(f + 'T00:00:00').getTime(), b0 = new Date(t + 'T23:59:59').getTime(), l = moves().filter(m => m.at >= a0 && m.at <= b0);
+      out.push({ name: 'ประวัติสต็อก', title: 'ประวัติสต็อกเข้า-ออก', sub, cols: [17, 34, 14, 12, 16, 14, 16], head: ['วันเวลา', 'สินค้า', 'ล็อต', 'จำนวน', 'ประเภท', 'อ้างอิง', 'โดย'],
+        rows: l.map(m => [{ v: m.at, f: 'date' }, skuName(m.k), m.lot || '', { v: m.d, f: 'int' }, m.why, m.ref || '', m.by || '']),
+        foot: [{ v: 'รวมเข้า / ออก', f: 'bold' }, '', '', { v: l.reduce((a, m) => a + m.d, 0), f: 'bold' }, `+${l.filter(m => m.d > 0).reduce((a, m) => a + m.d, 0)} / ${l.filter(m => m.d < 0).reduce((a, m) => a + m.d, 0)}`, '', ''] }); }
     if (sel.has('cus')) out.push({ name: 'ลูกค้า', title: 'ลูกค้า', sub: 'ยอดซื้อสะสมทั้งหมด (ไม่นับที่ยกเลิก)', cols: [24, 14, 26, 10, 14, 16, 10], head: ['ชื่อ', 'เบอร์', 'อีเมล', 'ออเดอร์', 'ยอดซื้อ', 'ล่าสุด', 'สมาชิก'],
       rows: custList().map(c => [c.name || '', c.ph, c.email || '', { v: c.n, f: 'int' }, { v: c.v, f: 'money' }, c.last ? { v: c.last, f: 'date' } : '', c.member ? 'ใช่' : '']) });
     if (sel.has('pro')) out.push({ name: 'โปรโมชั่น', title: 'การใช้โค้ดโปรโมชั่น', sub, cols: [14, 34, 14, 10, 14, 14], head: ['โค้ด', 'โปรโมชั่น', 'แบรนด์', 'ใช้', 'ส่วนลดรวม', 'ยอดขาย'],
@@ -564,5 +731,5 @@ export function mountAdmin(app, tab = 'dash') {
 
   if (session()) shell(); else gate();
   return { v: 'admin', setTab(t) { st.tab = t; if (!session()) return gate(); if (!app.querySelector('#adm')) shell(); else view(); },
-    destroy() { document.body.classList.remove('is-admin'); ro?.disconnect(); closeDrawer(true); closeEditor(true); hideTip(); } };
+    destroy() { document.body.classList.remove('is-admin'); ro?.disconnect(); closeDrawer(true); closeEditor(true); closeSheet(true); hideTip(); } };
 }

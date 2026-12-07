@@ -48,30 +48,31 @@ export function resolve(r, oldest = Date.now()) {
 /* ---------- the calendar sheet ---------- */
 const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 let open = null;
-export function openCal({ range, oldest, onApply, title = 'เลือกช่วงวันที่' }) {
+/* single: pick one day (e.g. an expiry date) instead of a range; min/max bound the selectable days */
+export function openCal({ range = { k: 'all' }, oldest, onApply, title = 'เลือกช่วงวันที่', single = false, min: minT, max: maxT, value }) {
   if (open) open.close(true);
-  const opener = document.activeElement, max = sod(Date.now()), min = sod(oldest || addD(max, -730));
+  const opener = document.activeElement, today = sod(Date.now()), max = sod(maxT ?? today), min = sod(minT ?? oldest ?? addD(today, -730));
   const cur = resolve(range, oldest);
-  let a = range.k === 'all' ? null : cur.a, b = range.k === 'all' ? null : addD(cur.b, -1), hov = null;
-  let view = som(b ?? max), wide = matchMedia('(min-width: 760px)').matches;
-  if (wide && a != null && som(a) === som(b)) view = addM(view, -1);
-  if (wide && a == null) view = addM(view, -1);
-  if (wide && a != null && som(a) !== som(b)) view = som(a);
-  let focusT = b ?? max;
+  let a = single ? (value != null ? sod(value) : null) : range.k === 'all' ? null : cur.a, b = single ? a : range.k === 'all' ? null : addD(cur.b, -1), hov = null;
+  let view = som(b ?? (single ? Math.max(min, Math.min(max, today)) : max)), wide = matchMedia('(min-width: 760px)').matches;
+  if (!single) { if (wide && a != null && som(a) === som(b)) view = addM(view, -1);
+    if (wide && a == null) view = addM(view, -1);
+    if (wide && a != null && som(a) !== som(b)) view = som(a); }
+  let focusT = b ?? Math.max(min, Math.min(max, today));
 
   const el = document.createElement('div');
-  el.className = 'cal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'calH');
+  el.className = 'cal' + (single ? ' cal--one' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'calH');
   el.innerHTML = `<div class="cal__p">
     <header class="cal__hd"><h2 id="calH" class="disp">${title}</h2><button type="button" class="cal__x" aria-label="ปิด">✕</button></header>
     <div class="cal__body">
-      <div class="cal__pre" role="group" aria-label="ช่วงสำเร็จรูป">${[...MAIN, ...MORE].map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${range.k === k}">${l}</button>`).join('')}</div>
+      ${single ? '' : `<div class="cal__pre" role="group" aria-label="ช่วงสำเร็จรูป">${[...MAIN, ...MORE].map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${range.k === k}">${l}</button>`).join('')}</div>`}
       <div class="cal__cal">
         <div class="cal__nav"><button type="button" class="cal__arr" data-m="-1" aria-label="เดือนก่อน">‹</button><p class="cal__hint" aria-live="polite"></p><button type="button" class="cal__arr" data-m="1" aria-label="เดือนถัดไป">›</button></div>
         <div class="cal__months"></div>
       </div>
     </div>
-    <footer class="cal__ft"><div class="cal__sum"><small>ช่วงที่เลือก</small><b id="calSum">-</b></div>
-      <button type="button" class="abtn" id="calClr">ล้าง</button><button type="button" class="abtn y" id="calOk">ใช้ช่วงนี้</button></footer>
+    <footer class="cal__ft"><div class="cal__sum"><small>${single ? 'วันที่เลือก' : 'ช่วงที่เลือก'}</small><b id="calSum">-</b></div>
+      <button type="button" class="abtn" id="calClr">ล้าง</button><button type="button" class="abtn y" id="calOk">${single ? 'ใช้วันนี้' : 'ใช้ช่วงนี้'}</button></footer>
   </div>`;
   document.body.appendChild(el);
   const months = el.querySelector('.cal__months'), hint = el.querySelector('.cal__hint'), sum = el.querySelector('#calSum'), ok = el.querySelector('#calOk');
@@ -82,7 +83,7 @@ export function openCal({ range, oldest, onApply, title = 'เลือกช่
     for (let i = 0; i < first; i++) cells += '<span class="cal__e" aria-hidden="true"></span>';
     for (let n = 1; n <= len; n++) {
       const t = new Date(d.getFullYear(), d.getMonth(), n).getTime(), off = t > max || t < min;
-      cells += `<button type="button" class="cal__d${t === max ? ' is-today' : ''}" data-t="${t}" ${off ? 'disabled' : ''} tabindex="-1" aria-pressed="false" aria-label="${dd(t, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${t === max ? ' (วันนี้)' : ''}">${n}</button>`;
+      cells += `<button type="button" class="cal__d${t === today ? ' is-today' : ''}" data-t="${t}" ${off ? 'disabled' : ''} tabindex="-1" aria-pressed="false" aria-label="${dd(t, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${t === today ? ' (วันนี้)' : ''}">${n}</button>`;
     }
     return `<section class="cal__m"><h3>${dd(m, { month: 'long', year: 'numeric' })}</h3><div class="cal__g" role="grid"><div class="cal__wd" aria-hidden="true">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="cal__days">${cells}</div></div></section>`;
   }
@@ -102,28 +103,30 @@ export function openCal({ range, oldest, onApply, title = 'เลือกช่
       d.setAttribute('aria-pressed', t === lo || t === end);
       const f = t === focusT && !d.disabled; d.tabIndex = f ? 0 : -1; anyFocus ||= f; });
     if (!anyFocus) { const f = months.querySelector('.cal__d:not([disabled])'); if (f) f.tabIndex = 0; }
-    hint.textContent = a == null ? 'แตะวันเริ่มต้น' : b == null ? 'แตะวันสิ้นสุด' : `${nDays(a, addD(b, 1))} วัน`;
-    sum.textContent = a == null ? 'ยังไม่ได้เลือก' : fmtRange(a, b ?? a) + (b == null ? ' – ?' : '');
+    if (single) { const n = a == null ? 0 : nDays(today, a); hint.textContent = a == null ? 'แตะวันที่' : n === 0 ? 'วันนี้' : n > 0 ? `อีก ${n} วัน` : `${-n} วันที่แล้ว`; sum.textContent = a == null ? 'ยังไม่ได้เลือก' : dd(a, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }); }
+    else { hint.textContent = a == null ? 'แตะวันเริ่มต้น' : b == null ? 'แตะวันสิ้นสุด' : `${nDays(a, addD(b, 1))} วัน`;
+    sum.textContent = a == null ? 'ยังไม่ได้เลือก' : fmtRange(a, b ?? a) + (b == null ? ' – ?' : ''); }
     ok.disabled = a == null;
     if (keepFocus) months.querySelector(`[data-t="${focusT}"]`)?.focus({ preventScroll: true });
   }
   function pick(t) {
-    if (a == null || b != null) { a = t; b = null; }
+    if (single) { a = b = t; }
+    else if (a == null || b != null) { a = t; b = null; }
     else { if (t < a) { b = a; a = t; } else b = t; }
     focusT = t; el.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', 'false')); draw(true);
   }
   months.addEventListener('click', e => { const d = e.target.closest('.cal__d'); if (d && !d.disabled) pick(+d.dataset.t); });
-  months.addEventListener('pointerover', e => { const d = e.target.closest('.cal__d'); if (!d || a == null || b != null) return; const t = +d.dataset.t; if (t !== hov) { hov = t; draw(); } });
+  months.addEventListener('pointerover', e => { const d = e.target.closest('.cal__d'); if (single || !d || a == null || b != null) return; const t = +d.dataset.t; if (t !== hov) { hov = t; draw(); } });
   months.addEventListener('keydown', e => {
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]; if (!step) return;
     e.preventDefault(); const t = Math.max(min, Math.min(max, addD(focusT, step))); focusT = t;
     const n = wide ? 2 : 1; if (t < view) view = som(t); else if (t >= addM(view, n)) view = addM(som(t), 1 - n);
-    if (a != null && b == null) hov = t; draw(true);
+    if (!single && a != null && b == null) hov = t; draw(true);
   });
   el.querySelectorAll('.cal__arr').forEach(x => x.onclick = () => { view = addM(view, +x.dataset.m); draw(); });
   el.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { close(); onApply({ k: x.dataset.k }); });
   el.querySelector('#calClr').onclick = () => { a = b = hov = null; draw(); };
-  ok.onclick = () => { if (a == null) return; const r = { k: 'custom', a, b: b ?? a }; close(); onApply(r); };
+  ok.onclick = () => { if (a == null) return; const r = single ? { a } : { k: 'custom', a, b: b ?? a }; close(); onApply(r); };
   el.querySelector('.cal__x').onclick = () => close();
   el.addEventListener('click', e => { if (e.target === el) close(); });
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'Tab') { const f = [...el.querySelectorAll('button:not([disabled])')].filter(x => x.tabIndex >= 0); const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } };

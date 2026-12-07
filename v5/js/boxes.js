@@ -305,7 +305,7 @@ export function mountCart(app) {
     // 5. the empty box closes up and folds away
     glide('close', g, 700); await wait(720);
     if (!RM) await el.animate([{ transform: el.style.transform, opacity: 1 }, { transform: el.style.transform + ' translateZ(-30px) scale(.4) rotateZ(25deg)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' }).finished;
-    saveOrders(orders().map(x => x.no === o.no ? { ...x, st: 'cancelled', cancelledAt: Date.now(), cancelBy: 'customer' } : x)); moveStock(o.items, 1);
+    saveOrders(orders().map(x => x.no === o.no ? { ...x, st: 'cancelled', cancelledAt: Date.now(), cancelBy: 'customer' } : x)); moveStock(o.items, 1, o.no, 'ลูกค้ายกเลิก');
     busy = false; build(); sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); pose(); kick();
     showOk(o);
   }
@@ -454,7 +454,7 @@ export function mountCheckout(app) {
     const t = draw(), o = { no: 'AAP-' + String(Date.now()).slice(-6), at: Date.now(), items: it.map(i => ({ ...i })), sub: t.sub, disc: t.disc, ship: t.ship, total: t.total, code, how, store, pay,
       name: F.name.value.trim().replace(/\s+/g, ' '), phone: normPhone(F.phone.value), addr: how === 'home' ? F.addr.value.trim().replace(/\s+/g, ' ') : '', zip: how === 'home' ? F.zip.value.trim() : '' };
     const ov = await pack(o, e.submitter || $('#coPay'));
-    saveOrders([o, ...orders()]); moveStock(o.items, -1); clearCart(); noWipe = true;
+    saveOrders([o, ...orders()]); moveStock(o.items, -1, o.no); clearCart(); noWipe = true;
     location.hash = 'order-' + o.no;
     setTimeout(() => { ov.classList.add('off'); setTimeout(() => ov.remove(), 450); }, RM ? 0 : 160);
   };

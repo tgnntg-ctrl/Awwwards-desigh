@@ -45,8 +45,62 @@ export function stock() {
     m['senior:1'] = 6; m['bonito:0'] = 4; m['puppy:2'] = 9; try { localStorage.setItem(SK, JSON.stringify(m)); } catch {} }
   return m;
 }
-export function setStock(key, n) { const m = stock(); m[key] = Math.max(0, Math.min(9999, Math.round(n) || 0)); try { localStorage.setItem(SK, JSON.stringify(m)); } catch {} return m[key]; }
-export function moveStock(items, sign) { const m = stock(); items.forEach(i => { const k = i.id + ':' + i.s; if (k in m) m[k] = Math.max(0, m[k] + sign * i.q); }); try { localStorage.setItem(SK, JSON.stringify(m)); } catch {} }
+/* ---------- lots + expiry ----------
+   Each SKU's stock is a list of lots { id, exp (day start), q, at (received) }. The SKU total in 'aap-stock' is always the sum
+   of its lots, so the storefront keeps reading one number. Sales take from the lot that expires first (FEFO), skipping lots
+   that are already expired while good stock remains. Every change is written to the movement log 'aap-moves'. */
+const LK = 'aap-lots', MK = 'aap-moves', DAY = 864e5;
+export const EXP_SOON = 30;
+const sod = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+const lotNo = (t, n) => { const d = new Date(t); return `L${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(n).padStart(2, '0')}`; };
+const SHELF = { dry: 15, wet: 24, treat: 12 };
+export function lots() {
+  let m; try { m = JSON.parse(localStorage.getItem(LK)); } catch {}
+  const sk = stock(); let changed = !m; m = m || {};
+  /* any SKU whose lots don't add up to its stock (first run, or stock set before lots existed) gets lots made up for it */
+  let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  Object.keys(sk).forEach(k => { const tot = (m[k] || []).reduce((a, l) => a + l.q, 0); if (tot === sk[k]) return; changed = true;
+    const p = byId(k.split(':')[0]); if (!p) return;
+    const shelf = SHELF[p.kind] || 15, today = sod(Date.now()), q = sk[k], parts = q > 30 ? 3 : q > 8 ? 2 : 1, out = [];
+    let left = q; for (let i = 0; i < parts; i++) { const take = i === parts - 1 ? left : Math.max(1, Math.round(q * (i ? .45 : .2))); left -= take;
+      const age = i === 0 ? shelf * 30 - 45 - Math.round(rnd() * 140) : Math.round((parts - 1 - i) * 40 + rnd() * 30), at = addDays(today, -age);
+      out.push({ id: lotNo(at, i + 1), exp: addDays(at, shelf * 30), q: take, at }); }
+    m[k] = out.filter(l => l.q > 0); });
+  if (changed) { /* a couple of realistic problems for the demo: one lot just expired, one about to */
+    if (!localStorage.getItem(LK)) { const t = sod(Date.now()); if (m['bonito:0']?.[0]) m['bonito:0'][0].exp = addDays(t, -3); if (m['mousse:0']?.[0]) m['mousse:0'][0].exp = addDays(t, 9); if (m['crisps:1']?.[0]) m['crisps:1'][0].exp = addDays(t, 21); }
+    saveLots(m, false); }
+  return m;
+}
+function saveLots(m, sync = true) {
+  Object.keys(m).forEach(k => { m[k] = m[k].filter(l => l.q > 0).sort((a, b) => a.exp - b.exp); });
+  try { localStorage.setItem(LK, JSON.stringify(m)); } catch {}
+  if (sync) { const sk = stock(); Object.keys(m).forEach(k => { sk[k] = m[k].reduce((a, l) => a + l.q, 0); }); try { localStorage.setItem(SK, JSON.stringify(sk)); } catch {} }
+}
+export const moves = () => { try { return JSON.parse(localStorage.getItem(MK)) || []; } catch { return []; } };
+function logMove(k, d, why, lot = '', ref = '', by = '') { if (!d) return; const l = moves(); l.unshift({ at: Date.now(), k, d, why, lot, ref, by }); try { localStorage.setItem(MK, JSON.stringify(l.slice(0, 800))); } catch {} }
+/* take q from a SKU: soonest-expiring good lot first, expired lots last */
+function take(m, k, q, why, ref, by) {
+  const today = sod(Date.now()), list = (m[k] || []).slice().sort((a, b) => ((a.exp < today) - (b.exp < today)) || a.exp - b.exp);
+  for (const l of list) { if (q <= 0) break; const n = Math.min(l.q, q); l.q -= n; q -= n; logMove(k, -n, why, l.id, ref, by); }
+}
+function give(m, k, q, why, ref, by, lot) {
+  m[k] = m[k] || []; const today = sod(Date.now());
+  let l = lot && m[k].find(x => x.id === lot) || m[k].filter(x => x.exp >= today).sort((a, b) => a.exp - b.exp)[0];
+  if (!l) { const p = byId(k.split(':')[0]); l = { id: lotNo(Date.now(), m[k].length + 1), exp: addDays(today, (SHELF[p?.kind] || 12) * 30), q: 0, at: Date.now() }; m[k].push(l); }
+  l.q += q; logMove(k, q, why, l.id, ref, by);
+}
+export function setStock(key, n, by = '') { const m = lots(), cur = (m[key] || []).reduce((a, l) => a + l.q, 0); n = Math.max(0, Math.min(9999, Math.round(n) || 0));
+  if (n < cur) take(m, key, cur - n, 'ปรับยอด', '', by); else if (n > cur) give(m, key, n - cur, 'ปรับยอด', '', by); else if (!m[key]) m[key] = [];
+  saveLots(m); return n; }
+export function moveStock(items, sign, ref = '', by = '') { const m = lots();
+  items.forEach(i => { const k = i.id + ':' + i.s; if (sign < 0) take(m, k, i.q, 'ขาย', ref, by || 'ลูกค้า'); else give(m, k, i.q, 'คืน (ยกเลิก)', ref, by); });
+  saveLots(m); }
+export function receive(k, q, exp, note = '', by = '') { const m = lots(); m[k] = m[k] || []; const at = Date.now(), n = m[k].filter(l => sod(l.at) === sod(at)).length + 1;
+  const l = { id: lotNo(at, n), exp: sod(exp), q, at, note }; m[k].push(l); logMove(k, q, 'รับเข้า', l.id, note, by); saveLots(m); return l; }
+export function writeOff(k, lotId, q, why, by = '') { const m = lots(), l = (m[k] || []).find(x => x.id === lotId); if (!l) return 0; q = Math.min(q, l.q); l.q -= q; logMove(k, -q, why, lotId, '', by); saveLots(m); return q; }
+export const daysLeft = exp => Math.round((sod(exp) - sod(Date.now())) / DAY);
+export const expState = exp => { const d = daysLeft(exp); return d < 0 ? 'out' : d <= EXP_SOON ? 'soon' : d <= 90 ? 'mid' : 'ok'; };
 
 /* sample data so the dashboard has a shape before real orders exist. Deterministic, never written to storage,
    and always labelled "ข้อมูลตัวอย่าง" wherever it shows. */
