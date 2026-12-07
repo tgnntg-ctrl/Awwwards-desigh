@@ -1401,7 +1401,7 @@ fieldset.co__card{display:grid;gap:12px}
 .adr.on{background:rgba(20,16,12,.5)}
 .adr__p{position:absolute;right:0;top:0;bottom:0;width:min(480px,100%);display:grid;grid-template-rows:auto 1fr auto;background:#fff;border-left:3px solid #000;transform:translateX(102%);transition:transform .3s cubic-bezier(.3,0,.2,1)}
 .adr.on .adr__p{transform:none}
-.adr__hd{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--flav);border-bottom:var(--line)}
+.adr__hd{display:flex;align-items:center;gap:10px;padding:18px 16px 14px;background:#fff;border-bottom:var(--line);box-shadow:inset 0 6px 0 var(--flav)}
 .adr__hd div{margin-right:auto}.adr__hd p{margin:0;font-size:13px;letter-spacing:.06em}.adr__hd h2{margin:0;font:400 34px/1 var(--disp)}
 .adr__x{width:44px;height:44px;border:var(--line);background:#fff;font-size:20px;font-weight:800;cursor:pointer}
 .adr__bd{overflow:auto;padding:16px;display:grid;align-content:start;gap:10px}
@@ -1500,8 +1500,8 @@ fieldset.co__card{display:grid;gap:12px}
 .rng__seg button[aria-pressed=true]{background:#000;color:var(--flav)}
 .rng__cal{display:inline-flex;align-items:center;gap:8px}
 .rng__cal svg{width:19px;height:19px}
-.rng__cal[aria-pressed=false]{background:var(--flav)!important;color:#000!important}
-.rng__cal[aria-pressed=false]:hover{filter:brightness(1.05)}
+.rng__cal[aria-pressed=false]{background:#fff!important;color:#000!important}
+.rng__cal[aria-pressed=false]:hover{background:#F4ECDD!important}
 .rng__now{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;font-size:14px}
 .rng__now svg{width:17px;height:17px;flex:none}
 .rng__now b{font:800 16px/1.2 var(--th)}
@@ -1876,3 +1876,8 @@ body.ro-promos #cdAdd,body.ro-promos [data-cedit],body.ro-promos .pcl__ft .sw,bo
 @media (max-width:900px){.adm__nav a{min-width:52px}}
 
 .ft__crest{width:clamp(110px,12vw,150px);height:auto;border-radius:50%;box-shadow:0 0 0 3px #000,0 0 0 5px var(--flav)}
+
+/* back office, calmer: warm grey desk, white cards, yellow only for the main action and what is selected */
+.adm{background:#F1ECE3}
+.adm .kpi,.adm .acard{box-shadow:3px 3px 0 #000}
+@media (max-width:560px){.adm__main{padding:16px 14px 90px}.adm__bar{margin-bottom:14px}.kpis{gap:10px}}
