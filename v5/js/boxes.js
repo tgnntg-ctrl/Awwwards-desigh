@@ -8,7 +8,7 @@ import { RM, clamp, easeIO, esc, toast, cartItems, lineP, subtotal, cartCount, s
 import { me, fmtPhone, normPhone } from './auth.js';
 import { STORES } from './stores.js';
 import { PROMOS } from './promos.js';
-import { statusKey, statusTh, moveStock } from './ops.js';
+import { statusKey, statusTh, moveStock, trackOf, CARRIERS } from './ops.js';
 
 /* ---------- orders ---------- */
 const okey = () => 'aap-orders-' + (me()?.phone || 'guest');
@@ -17,6 +17,8 @@ const saveOrders = l => { try { localStorage.setItem(okey(), JSON.stringify(l.sl
 const units = items => items.reduce((a, i) => a + i.q, 0);
 const thDate = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
 const statusOf = statusTh;
+/* tracking number the shop entered in the back office, with a copy button */
+const trackHTML = o => { const t = o.how === 'home' && trackOf(o); return t ? `<p class="bxp__trk"><span>${CARRIERS[t.c].th}</span><b>${t.no}</b><button type="button" data-copytrk="${t.no}">คัดลอกเลขพัสดุ</button></p>` : ''; };
 
 /* ---------- 3D box ---------- */
 const PAW = '<svg class="bx__paw" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="8" ry="7"/><circle cx="9" cy="17" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="24" cy="9" r="4"/><circle cx="31" cy="17" r="4"/></svg>';
@@ -328,7 +330,7 @@ export function mountCart(app) {
         : `<p class="bxp__k disp">กล่องว่าง</p><h2 class="bxp__h">ยังไม่มีอะไรในกล่อง</h2><p>เลือกสูตรที่น้องชอบ แล้วกด "ใส่ตะกร้า" ของจะมาอยู่ในกล่องนี้</p><a class="auth__go" href="#shop">ไปร้านค้า →</a>`;
     } else {
       const o = b.o, s = STORES.find(x => x.id === o.store);
-      panel.innerHTML = `<p class="bxp__k disp">ออเดอร์ #${esc(o.no)}</p><h2 class="bxp__h">${statusOf(o)}</h2><p class="bxp__meta">สั่งเมื่อ ${thDate(o.at)} · ${o.pay === 'cod' ? (o.how === 'pick' ? 'จ่ายที่ร้าน' : 'เก็บเงินปลายทาง') : 'พร้อมเพย์'}</p>
+      panel.innerHTML = `<p class="bxp__k disp">ออเดอร์ #${esc(o.no)}</p><h2 class="bxp__h">${statusOf(o)}</h2>${trackHTML(o)}<p class="bxp__meta">สั่งเมื่อ ${thDate(o.at)} · ${o.pay === 'cod' ? (o.how === 'pick' ? 'จ่ายที่ร้าน' : 'เก็บเงินปลายทาง') : 'พร้อมเพย์'}</p>
         <ul class="bxp__ul">${o.items.map((i, k) => line(i, k, true)).join('')}</ul>
         <dl class="bxp__tot">${o.disc ? `<dt>ส่วนลด</dt><dd>−${baht(o.disc)}</dd>` : ''}<dt>ค่าส่ง</dt><dd>${o.ship ? baht(o.ship) : 'ฟรี'}</dd><dt class="big">รวม</dt><dd class="big">${baht(o.total)}</dd></dl>
         <p class="bxp__addr"><b>${o.how === 'pick' ? 'รับที่' : 'ส่งถึง'}</b> ${esc(o.name)} · ${esc(fmtPhone(o.phone))}<br>${esc(o.how === 'pick' ? (s ? s.th + ' · ' + s.addr : '') : o.addr + ' ' + o.zip)}</p>
@@ -338,6 +340,7 @@ export function mountCart(app) {
     }
   }
   panel.addEventListener('click', e => {
+    const ct = e.target.closest('[data-copytrk]'); if (ct) { const v = ct.dataset.copytrk; (navigator.clipboard?.writeText(v) || Promise.reject()).catch(() => { const i = document.createElement('textarea'); i.value = v; i.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); } catch { } i.remove(); }).finally(() => toast('คัดลอกเลขพัสดุแล้ว')); return; }
     const q = e.target.closest('[data-q]'), rm = e.target.closest('[data-rm]');
     if (q) setQty(+q.dataset.q, +q.dataset.d); if (rm) removeLine(+rm.dataset.rm);
     const cx = e.target.closest('[data-cx]');
@@ -499,7 +502,7 @@ export function mountDone(app, no) {
   app.innerHTML = `<section class="dn"><div class="grid-bg" aria-hidden="true"></div>
     <div class="dn__txt"><p class="co__k disp">ORDER #${esc(o.no)}</p><h1 class="dn__h disp">THANK YOU!</h1><p class="dn__s">สั่งซื้อเรียบร้อย ${o.pay === 'pp' ? 'ชำระเงินแล้ว' : o.how === 'pick' ? `จ่าย ${baht(o.total)} ตอนมารับ` : `เตรียมเงิน ${baht(o.total)} ตอนรับของ`}</p>
       <ol class="dn__tl"><li class="on">สั่งซื้อแล้ว</li><li class="on">แพ็กลงกล่อง</li><li>${o.how === 'pick' ? 'พร้อมรับที่ร้าน' : 'กำลังส่ง'}</li><li>${o.how === 'pick' ? 'รับของแล้ว' : 'ถึงบ้าน'}</li></ol>
-      <div class="co__card dn__card"><p><b>${o.how === 'pick' ? 'รับที่' : 'ส่งถึง'}</b> ${esc(o.name)} · ${esc(fmtPhone(o.phone))}</p><p>${esc(o.how === 'pick' ? s.th + ' · พร้อมรับภายใน 2 ชม.' : o.addr + ' ' + o.zip)}</p>${o.how === 'home' ? `<p><b>ถึงประมาณ</b> ${eta}</p>` : ''}
+      <div class="co__card dn__card"><p><b>${o.how === 'pick' ? 'รับที่' : 'ส่งถึง'}</b> ${esc(o.name)} · ${esc(fmtPhone(o.phone))}</p><p>${esc(o.how === 'pick' ? s.th + ' · พร้อมรับภายใน 2 ชม.' : o.addr + ' ' + o.zip)}</p>${o.how === 'home' ? (trackOf(o) ? `<p><b>${CARRIERS[trackOf(o).c].th}</b> เลขพัสดุ ${trackOf(o).no}</p>` : `<p><b>ถึงประมาณ</b> ${eta}</p>`) : ''}
         <p><b>${units(o.items)} ชิ้น</b> · รวม ${baht(o.total)}${o.disc ? ` (ประหยัด ${baht(o.disc)})` : ''}</p></div>
       <div class="dn__cta"><a class="auth__go" href="#cart">ดูกล่องของฉัน</a><a class="auth__ghost" href="#shop">ช้อปต่อ</a></div>
       <p class="bxp__note">ร้านตัวอย่าง: ไม่มีการตัดเงินหรือส่งของจริง</p></div>

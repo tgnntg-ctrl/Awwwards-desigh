@@ -136,3 +136,19 @@ export function demoOrders(stores) {
   demoCache = out.sort((a, b) => b.at - a.at);
   return demoOrders(stores);
 }
+
+/* ---------- delivery tracking ---------- */
+export const CARRIERS = { kerry: { th: 'Kerry Express', ph: 'เช่น KEX1234567890' }, flash: { th: 'Flash Express', ph: 'เช่น TH0123456789A' }, thp: { th: 'ไปรษณีย์ไทย EMS', ph: 'เช่น EF123456789TH' }, jt: { th: 'J&T Express', ph: 'เช่น 820012345678' } };
+export const cleanTrack = s => (s || '').toUpperCase().replace(/[\s-]/g, '');
+export const validTrack = s => /^[A-Z0-9]{8,20}$/.test(cleanTrack(s));
+/* real orders carry what staff typed; sample orders already out for delivery get a stable made-up number so the screens look complete */
+export function trackOf(o) {
+  if (o.track) return { c: o.carrier || 'kerry', no: o.track, at: o.shippedAt };
+  if (o._demo && o.how === 'home' && ['shipping', 'done'].includes(statusKey(o))) {
+    const n = String(o.no).replace(/\D/g, ''), c = ['kerry', 'flash', 'thp', 'jt'][+n % 4];
+    return { c, no: { kerry: 'KEX' + n + String(+n * 7 % 10000).padStart(4, '0'), flash: 'TH' + n.padStart(10, '0') + 'A', thp: 'EF' + n.padStart(9, '0').slice(-9) + 'TH', jt: '82' + n.padStart(10, '0') }[c], at: o.at + 26 * 36e5 };
+  }
+  return null;
+}
+/* the lot a packer should pick for one line: the soonest-expiring lot that is still good */
+export function pickLot(id, s) { const t = new Date(); t.setHours(0, 0, 0, 0); const l = (lots()[id + ':' + s] || []).filter(x => x.exp >= t.getTime() && x.q > 0).sort((a, b) => a.exp - b.exp)[0]; return l || null; }

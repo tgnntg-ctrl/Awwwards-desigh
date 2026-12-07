@@ -1715,3 +1715,52 @@ fieldset.co__card{display:grid;gap:12px}
 .cal--one .cal__p{width:min(720px,100%)}
 @media (max-width:560px){.kpis.k6{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpis.k6 .kpi{padding:9px 10px;box-shadow:3px 3px 0 #000;gap:4px}.kpis.k6 .kpi span{font-size:11.5px;line-height:1.25}.kpis.k6 .kpi b{font-size:22px}
   .kpis.k6 .kpi:last-child b{font-size:17px}}
+/* tracking in the order drawer */
+.trk{display:grid;gap:4px;padding:12px 14px;background:#fff;border:var(--line);box-shadow:4px 4px 0 #000}
+.trk__c{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}.trk__c svg{width:22px;height:22px}
+.trk__no{font:400 clamp(22px,6vw,28px)/1.1 var(--disp);letter-spacing:.04em;overflow-wrap:anywhere}
+.trk small{color:#555;font-weight:600;font-size:12.5px}
+.trk__b{display:flex;gap:8px;margin-top:6px}
+.trkf{display:grid;gap:10px;padding:12px;border:1.5px dashed #000;background:#FFFBEF}
+.trkf input{text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.adr__ft .abtn svg{width:18px;height:18px}
+/* customer side */
+.bxp__trk{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:6px 0 2px;padding:8px 10px;background:#fff;border:var(--line-in);font-size:13px;font-weight:700}
+.bxp__trk b{font:400 18px/1 var(--disp);letter-spacing:.04em}
+.bxp__trk button{margin-left:auto;min-height:32px;padding:0 10px;border:1.5px solid #000;background:var(--flav);font:700 12.5px 'Anuphan',sans-serif;cursor:pointer}
+/* packing slip preview */
+.slp{position:fixed;inset:0;z-index:480;display:grid;grid-template-rows:auto 1fr;background:#3A342C}
+.slp__bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px clamp(12px,3vw,24px);background:#000;color:#fff;border-bottom:3px solid var(--flav)}
+.slp__bar p{display:grid;margin:0 auto 0 0;font-size:13px}.slp__bar p b{font:800 17px/1.2 var(--th)}.slp__bar p span{color:#ccc}
+.slp__pages{overflow:auto;padding:24px 12px 60px;display:grid;justify-content:center;gap:24px;align-content:start}
+.slip{width:min(100mm,calc(100vw - 24px));min-height:150mm;box-sizing:border-box;display:grid;grid-template-rows:auto auto auto 1fr auto auto;gap:3mm;padding:5mm;background:#fff;color:#000;font-family:'Anuphan',sans-serif;box-shadow:6px 6px 0 rgba(0,0,0,.4)}
+.slip__hd{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:2.5mm;border-bottom:2px solid #000}
+.slip__logo{display:flex;align-items:center;gap:5px;font:400 19px/1 var(--disp)}.slip__logo svg{width:22px;height:22px}
+.slip__no{display:grid;justify-items:end;text-align:right}.slip__no small{font-size:9.5px;font-weight:700}.slip__no b{font:400 21px/1 var(--disp);letter-spacing:.02em}
+.slip__to{padding:2.5mm 3mm;border:2px solid #000}
+.slip__to small{font-size:9.5px;font-weight:800;letter-spacing:.06em}
+.slip__to b{display:block;font:800 19px/1.25 var(--th)}
+.slip__to p{margin:1px 0 0;font-size:12.5px;line-height:1.4;font-weight:600}
+.slip__meta{display:grid;grid-template-columns:1fr auto;gap:2mm}
+.slip__meta span{display:grid;padding:1.5mm 2.5mm;border:1.5px solid #000;font-size:9.5px;font-weight:800}
+.slip__meta b{font:400 14px/1.2 var(--disp);letter-spacing:.03em}
+.slip__meta .cod{background:#000;color:#fff}.slip__meta .cod b{color:#FFC23D;font-size:17px}
+.slip__it{width:100%;border-collapse:collapse;font-size:11px;align-self:start}
+.slip__it th{text-align:left;padding:1.2mm 1mm;border-bottom:2px solid #000;font-size:9.5px}
+.slip__it td{padding:1.6mm 1mm;border-bottom:1px solid #000;vertical-align:top}
+.slip__it td b{display:block;font-weight:800;font-size:11.5px}.slip__it td small{display:block;font-size:9px;color:#333}
+.slip__it td.q,.slip__it th:last-child{text-align:right;font:400 16px/1 var(--disp)}
+.slip__it th:last-child{font:800 9.5px 'Anuphan',sans-serif}
+.slip__ck{display:block;width:4mm;height:4mm;border:1.5px solid #000}
+.slip__ft{display:flex;justify-content:space-between;gap:2mm;padding-top:2mm;border-top:2px solid #000;font-size:10px;font-weight:700}
+.slip__from{margin:0;font-size:8.5px;color:#333}
+@media print{
+  @page{size:100mm 150mm;margin:0}
+  body.printing>*:not(.slp){display:none!important}
+  body.printing{background:#fff!important}
+  .slp{position:static;display:block;background:#fff}
+  .slp__bar{display:none}
+  .slp__pages{display:block;padding:0;overflow:visible}
+  .slip{width:100mm;height:150mm;min-height:0;box-shadow:none;break-after:page;page-break-after:always}
+  .slip:last-child{break-after:auto;page-break-after:auto}
+}

@@ -7,7 +7,7 @@ import { thumb } from './gl.js';
 import { RM, esc, toast } from './main.js';
 import { STORES } from './stores.js';
 import { PROMOS } from './promos.js';
-import { ST, flowOf, statusKey, allOrders, patchOrder, stock, setStock, moveStock, LOW, demoOrders, lots, moves, receive, writeOff, daysLeft, expState, EXP_SOON } from './ops.js';
+import { ST, flowOf, statusKey, allOrders, patchOrder, stock, setStock, moveStock, LOW, demoOrders, lots, moves, receive, writeOff, daysLeft, expState, EXP_SOON, CARRIERS, cleanTrack, validTrack, trackOf, pickLot } from './ops.js';
 import { xlsx, download } from './xlsx.js';
 import { MAIN, resolve, openCal, iso, addD } from './cal.js';
 
@@ -257,7 +257,8 @@ export function mountAdmin(app, tab = 'dash') {
     const cnt = k => k === 'all' ? all.length : all.filter(o => statusKey(o) === k).length;
     let l = st.f === 'all' ? all : all.filter(o => statusKey(o) === st.f);
     if (q) l = l.filter(o => o.no.toLowerCase().includes(q) || (o.name || '').toLowerCase().includes(q) || (o.phone || o._who || '').includes(q.replace(/\D/g, '') || '¤'));
-    M().innerHTML = bar('ออเดอร์') + rangeBar() + demoNote() + `
+    const toPack = l.filter(o => ['new', 'packing'].includes(statusKey(o)));
+    M().innerHTML = bar('ออเดอร์', `<div class="adm__tools"><button type="button" class="abtn" id="oPrint" ${toPack.length ? '' : 'disabled'} title="ใบแพ็กของออเดอร์ใหม่และกำลังแพ็กในรายการนี้">${ic('M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z')}พิมพ์ใบแพ็กที่รอแพ็ก (${toPack.length})</button></div>`) + rangeBar() + demoNote() + `
       <div class="ofil"><label class="sr" for="oq">ค้นหาออเดอร์</label><input id="oq" type="search" placeholder="ค้นหาเลขออเดอร์ ชื่อ หรือเบอร์" value="${esc(st.q)}" autocomplete="off">
         <div class="chipsx" role="group" aria-label="กรองตามสถานะ">${groups.map(([k, lb]) => `<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${lb}<b>${num(cnt(k))}</b></button>`).join('')}</div></div>
       <p class="adm__cnt" aria-live="polite">${num(l.length)} ออเดอร์ · ยอดรวม ${baht(live(l).reduce((a, o) => a + o.total, 0))}</p>
@@ -267,8 +268,24 @@ export function mountAdmin(app, tab = 'dash') {
     const qi = M().querySelector('#oq'); qi.oninput = () => { st.q = qi.value; st.more = 40; clearTimeout(qi._t); qi._t = setTimeout(() => { orders(); const n = M().querySelector('#oq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
     M().querySelectorAll('[data-f]').forEach(b => b.onclick = () => { st.f = b.dataset.f; st.more = 40; orders(); });
     M().querySelector('#oMore')?.addEventListener('click', () => { st.more += 60; orders(); });
+    M().querySelector('#oPrint').onclick = () => printSlips(toPack);
   }
-  function openDrawer(no) {
+  /* delivery block in the order drawer: the tracking card once shipped, otherwise the carrier + number form */
+  function shipSec(o, k, edit) {
+    if (o.how !== 'home') return `<h3>การรับสินค้า</h3><p class="adr__c">ลูกค้ามารับเองที่${esc(STORES.find(x => x.id === o.store)?.th || 'ร้าน')} ไม่ต้องใช้เลขพัสดุ</p>`;
+    const t = trackOf(o);
+    if (t && !edit) return `<h3>การจัดส่ง</h3><div class="trk"><span class="trk__c">${ic('M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z')}${CARRIERS[t.c].th}</span><b class="trk__no">${t.no}</b>${t.at ? `<small>ส่งของเมื่อ ${thDT(t.at)}</small>` : ''}<div class="trk__b"><button type="button" class="abtn sm" data-copy="${t.no}">${ic('M8 8h12v12H8zM4 16V4h12')}คัดลอก</button>${k !== 'cancelled' ? '<button type="button" class="abtn sm" data-tedit>แก้ไข</button>' : ''}</div></div>`;
+    if (k === 'cancelled') return '';
+    const c0 = o.carrier || 'kerry';
+    return `<h3>การจัดส่ง</h3><div class="trkf" id="trkF"><div class="chipsx chipsx--sm" role="radiogroup" aria-label="บริษัทขนส่ง">${Object.entries(CARRIERS).map(([id, c]) => `<button type="button" role="radio" data-car="${id}" aria-checked="${id === c0}" aria-pressed="${id === c0}">${c.th}</button>`).join('')}</div>
+      <label class="fl"><span>เลขพัสดุ</span><input id="trkN" value="${esc(t?.no || '')}" placeholder="${CARRIERS[c0].ph}" autocapitalize="characters" spellcheck="false" maxlength="24" autocomplete="off"><em class="fl__e" id="trkE"></em></label>
+      <button type="button" class="abtn y" data-tsave>${['new', 'packing'].includes(k) ? 'บันทึก + เปลี่ยนเป็น "กำลังจัดส่ง"' : 'บันทึกเลขพัสดุ'}</button>${edit ? '<button type="button" class="ped__lnk" data-tcancel>ไม่แก้ไข</button>' : ''}</div>`;
+  }
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); } catch { const i = document.createElement('textarea'); i.value = t; i.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); } catch { } i.remove(); }
+    toast(`คัดลอก ${t} แล้ว`);
+  }
+  function openDrawer(no, editTrack = false) {
     const o = data().find(x => x.no === no); if (!o) return; closeDrawer(true);
     const k = statusKey(o), flow = flowOf(o), i = flow.indexOf(k), next = k !== 'cancelled' && i < flow.length - 1 ? flow[i + 1] : null, s = STORES.find(x => x.id === o.store);
     drawer = document.createElement('div'); drawer.className = 'adr'; drawer.setAttribute('role', 'dialog'); drawer.setAttribute('aria-modal', 'true'); drawer.setAttribute('aria-labelledby', 'adrH');
@@ -279,20 +296,58 @@ export function mountAdmin(app, tab = 'dash') {
         <h3>สินค้า</h3><ul class="adr__it">${o.items.map(it => { const p = byId(it.id); return `<li><img src="${thumb(it.id)}" alt=""><span>${esc(p.th)}<small>${esc(p.sizes[it.s][0])} · ${baht(p.sizes[it.s][1])} × ${it.q}</small></span><b>${baht(p.sizes[it.s][1] * it.q)}</b></li>`; }).join('')}</ul>
         <dl class="adr__tot"><dt>ยอดสินค้า</dt><dd>${baht(o.sub)}</dd>${o.disc ? `<dt>ส่วนลด${o.code ? ' (' + esc(o.code) + ')' : ''}</dt><dd>−${baht(o.disc)}</dd>` : ''}<dt>ค่าส่ง</dt><dd>${o.ship ? baht(o.ship) : 'ฟรี'}</dd><dt class="big">รวม</dt><dd class="big">${baht(o.total)}</dd></dl>
         <h3>ลูกค้า</h3><p class="adr__c"><b>${esc(o.name || '-')}</b> · ${esc(o.phone || o._who || '-')}<br>${o.how === 'pick' ? 'รับที่ ' + esc(s ? s.th : 'ร้าน') : esc((o.addr || '') + ' ' + (o.zip || ''))}<br>${o.pay === 'cod' ? (o.how === 'pick' ? 'จ่ายที่ร้าน' : 'เก็บเงินปลายทาง') : 'พร้อมเพย์'}</p>
+        ${shipSec(o, k, editTrack)}
       </div>
-      <footer class="adr__ft" id="adrFt">${next ? `<button type="button" class="abtn y" data-next="${next}">ย้ายไป: ${ST[next].th} →</button>` : ''}${k !== 'cancelled' && k !== 'done' ? `<button type="button" class="abtn red" data-cx>ยกเลิกออเดอร์</button>` : ''}${!next && (k === 'done' || k === 'cancelled') ? `<p class="adr__fin">${k === 'done' ? 'ออเดอร์นี้เสร็จสมบูรณ์แล้ว' : 'ออเดอร์นี้ถูกยกเลิกแล้ว'}</p>` : ''}</footer></div>`;
+      <footer class="adr__ft" id="adrFt">${next ? `<button type="button" class="abtn y" data-next="${next}">ย้ายไป: ${ST[next].th} →</button>` : ''}${k !== 'cancelled' && k !== 'done' ? `<button type="button" class="abtn red" data-cx>ยกเลิกออเดอร์</button>` : ''}${!next && (k === 'done' || k === 'cancelled') ? `<p class="adr__fin">${k === 'done' ? 'ออเดอร์นี้เสร็จสมบูรณ์แล้ว' : 'ออเดอร์นี้ถูกยกเลิกแล้ว'}</p>` : ''}${k !== 'cancelled' ? `<button type="button" class="abtn" data-print>${ic('M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z')}พิมพ์ใบแพ็ก</button>` : ''}</footer></div>`;
     app.querySelector('#adm').appendChild(drawer); requestAnimationFrame(() => drawer.classList.add('on'));
     const prev = document.activeElement; drawer._prev = prev; drawer.querySelector('.adr__x').focus({ preventScroll: true });
     drawer.addEventListener('click', e => {
       if (e.target === drawer || e.target.closest('.adr__x')) return closeDrawer();
-      const n = e.target.closest('[data-next]'); if (n) { patchOrder(o, { st: n.dataset.next }); toast(`#${o.no} → ${ST[n.dataset.next].th}`); closeDrawer(true); view(); openDrawer(o.no); return; }
+      const n = e.target.closest('[data-next]');
+      if (n && n.dataset.next === 'shipping' && o.how === 'home' && !trackOf(o)) { const inp = drawer.querySelector('#trkN'); drawer.querySelector('#trkE').textContent = 'ใส่เลขพัสดุก่อนเปลี่ยนเป็น "กำลังจัดส่ง" ลูกค้าจะได้ติดตามของได้'; inp.setAttribute('aria-invalid', 'true'); inp.focus(); inp.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); return; }
+      if (n) { patchOrder(o, { st: n.dataset.next }); toast(`#${o.no} → ${ST[n.dataset.next].th}`); closeDrawer(true); view(); openDrawer(o.no); return; }
+      const car = e.target.closest('[data-car]'); if (car) { drawer.querySelectorAll('[data-car]').forEach(x => { x.setAttribute('aria-pressed', x === car); x.setAttribute('aria-checked', x === car); }); drawer.querySelector('#trkN').placeholder = CARRIERS[car.dataset.car].ph; return; }
+      if (e.target.closest('[data-tsave]')) { const inp = drawer.querySelector('#trkN'), v = cleanTrack(inp.value), c = drawer.querySelector('[data-car][aria-pressed=true]').dataset.car;
+        if (!validTrack(v)) { drawer.querySelector('#trkE').textContent = v ? 'เลขพัสดุควรเป็นตัวอักษรอังกฤษหรือตัวเลข 8–20 ตัว' : 'ใส่เลขพัสดุจากใบเสร็จขนส่ง'; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
+        const toShip = ['new', 'packing'].includes(k); patchOrder(o, { carrier: c, track: v, shippedAt: o.shippedAt || Date.now(), ...(toShip ? { st: 'shipping' } : {}) });
+        toast(toShip ? `#${o.no} กำลังจัดส่ง · ${CARRIERS[c].th} ${v}` : `บันทึกเลขพัสดุ #${o.no} แล้ว`); closeDrawer(true); view(); openDrawer(o.no); return; }
+      if (e.target.closest('[data-tedit]')) { closeDrawer(true); openDrawer(o.no, true); setTimeout(() => drawer?.querySelector('#trkN')?.focus(), 80); return; }
+      if (e.target.closest('[data-tcancel]')) { closeDrawer(true); openDrawer(o.no); return; }
+      const cp = e.target.closest('[data-copy]'); if (cp) { copyText(cp.dataset.copy); return; }
+      if (e.target.closest('[data-print]')) { printSlips([data().find(x => x.no === o.no)]); return; }
       if (e.target.closest('[data-cx]')) { drawer.querySelector('#adrFt').innerHTML = `<p class="adr__q"><b>ยกเลิก #${o.no}?</b> ${o._demo ? '' : 'สินค้าจะคืนเข้าสต็อก '}แจ้งลูกค้าก่อนยกเลิกทุกครั้ง</p><button type="button" class="abtn red" data-cxy>ยืนยันยกเลิก</button><button type="button" class="abtn" data-cxn>ไม่ยกเลิก</button>`; drawer.querySelector('[data-cxn]').focus(); return; }
       if (e.target.closest('[data-cxn]')) { closeDrawer(true); openDrawer(o.no); return; }
       if (e.target.closest('[data-cxy]')) { patchOrder(o, { st: 'cancelled', cancelledAt: Date.now(), cancelBy: 'staff' }); if (!o._demo) moveStock(o.items, 1, o.no, who()); toast(`ยกเลิก #${o.no} แล้ว`); closeDrawer(true); view(); openDrawer(o.no); }
     });
-    onKey = e => { if (e.key === 'Escape') closeDrawer(); }; addEventListener('keydown', onKey);
+    drawer.querySelector('#trkN')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); drawer.querySelector('[data-tsave]').click(); } });
+    drawer.querySelector('#trkN')?.addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); drawer.querySelector('#trkE').textContent = ''; });
+    onKey = e => { if (e.key === 'Escape' && !document.querySelector('.slp')) closeDrawer(); }; addEventListener('keydown', onKey);
   }
   function closeDrawer(now) { if (!drawer) return; const d = drawer; drawer = null; removeEventListener('keydown', onKey); d.classList.remove('on'); setTimeout(() => d.remove(), now || RM ? 0 : 260); if (!now) d._prev?.focus?.({ preventScroll: true }); }
+
+  /* ---------- packing slips: preview on screen, then the browser's print (100 × 150 mm label pages) ---------- */
+  function slip(o) {
+    const s = STORES.find(x => x.id === o.store), t = trackOf(o), units = o.items.reduce((a, i) => a + i.q, 0);
+    return `<article class="slip"><header class="slip__hd"><span class="slip__logo"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="currentColor"><ellipse cx="20" cy="26" rx="7" ry="6"/><circle cx="10" cy="17" r="3.6"/><circle cx="16" cy="10" r="3.6"/><circle cx="24" cy="10" r="3.6"/><circle cx="30" cy="17" r="3.6"/></g></svg>ALLABOUTPET</span><span class="slip__no"><small>ออเดอร์</small><b>#${o.no}</b><small>${thDT(o.at)}</small></span></header>
+      <section class="slip__to"><small>${o.how === 'home' ? 'ผู้รับ' : 'ลูกค้ารับที่ร้าน'}</small><b>${esc(o.name || '-')}</b><p>โทร ${esc(o.phone || o._who || '-')}</p><p>${o.how === 'home' ? esc(`${o.addr || ''} ${o.zip || ''}`) : esc(s ? s.th : '')}</p></section>
+      <div class="slip__meta"><span>${o.how === 'home' ? (t ? `${CARRIERS[t.c].th}<b>${t.no}</b>` : 'เลขพัสดุ<b>__________________</b>') : `รับที่<b>${esc(s ? s.th : 'ร้าน')}</b>`}</span><span class="${o.pay === 'cod' ? 'cod' : ''}">${o.pay === 'cod' ? (o.how === 'pick' ? 'เก็บเงินที่ร้าน' : 'เก็บเงินปลายทาง') + `<b>${baht(o.total)}</b>` : 'ชำระแล้ว<b>พร้อมเพย์</b>'}</span></div>
+      <table class="slip__it"><thead><tr><th aria-label="หยิบแล้ว"></th><th>สินค้า</th><th>หยิบล็อต</th><th>จำนวน</th></tr></thead><tbody>${o.items.map(i => { const p = byId(i.id), l = pickLot(i.id, i.s); return `<tr><td><i class="slip__ck"></i></td><td><b>${esc(p.th)}</b><small>${esc(brandOf(p).name)} · ${esc(p.sizes[i.s][0])}</small></td><td>${l ? `${l.id}<small>หมดอายุ ${expD(l.exp)}</small>` : '-'}</td><td class="q">${i.q}</td></tr>`; }).join('')}</tbody></table>
+      <footer class="slip__ft"><span>รวม <b>${units}</b> ชิ้น</span><span>แพ็กโดย ________</span><span>ตรวจโดย ________</span></footer>
+      <p class="slip__from">จาก ALLABOUTPET ${esc(s ? s.th : '')}${s?.addr ? ' · ' + esc(s.addr) : ''}</p></article>`;
+  }
+  function printSlips(list) {
+    list = list.filter(Boolean); if (!list.length) return;
+    document.querySelector('.slp')?.remove();
+    const el = document.createElement('div'); el.className = 'slp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'ตัวอย่างใบแพ็ก'); el._prev = document.activeElement;
+    el.innerHTML = `<div class="slp__bar"><p><b>ใบแพ็ก ${list.length} ใบ</b><span>กระดาษ 100 × 150 มม. (สติกเกอร์ขนส่ง) หรือ A6</span></p><button type="button" class="abtn" data-sx>ปิด</button><button type="button" class="abtn y" data-sp>${ic('M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z')}พิมพ์</button></div><div class="slp__pages">${list.map(slip).join('')}</div>`;
+    document.body.appendChild(el); document.body.classList.add('printing');
+    const close = () => { el.remove(); document.body.classList.remove('printing'); removeEventListener('keydown', k, true); el._prev?.focus?.({ preventScroll: true }); };
+    const k = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    addEventListener('keydown', k, true);
+    el.querySelector('[data-sx]').onclick = close;
+    el.querySelector('[data-sp]').onclick = () => { try { window.print(); } catch { toast('เบราว์เซอร์นี้ไม่อนุญาตให้พิมพ์จากหน้านี้'); } };
+    el.querySelector('[data-sp]').focus();
+  }
 
   /* ---------- products: list + editor ---------- */
   const SWATCH = ['#FFC23D', '#F5DC4A', '#F7A24A', '#FF7E6B', '#E8664A', '#FF9EC7', '#B89BF5', '#86A9FF', '#5DB7F2', '#8FDCEB', '#6FD3CB', '#8FD16F', '#D9B48C', '#F4EFE4'];
