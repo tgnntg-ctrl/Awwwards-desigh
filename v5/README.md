@@ -52,4 +52,4 @@ Products, prices and labels are sample data (`js/data.js`). The pouch geometry a
 - Pay plays a 1.8 s packing scene: short flaps, long flaps, tape along the seam, address label, PAID. Then `#order-<no>` shows the taped box and the delivery details. Demo store: no money is taken.
 
 - Sign out (account page and profile) opens a confirm sheet in the site style, then a short "SEE YOU!" card before signing out. The shop's sort control is a custom button + listbox (arrow keys, Enter, Esc) instead of the phone's native picker; a hidden `<select id="sort">` still holds the value.
-- Menu account card: when signed in, the customer's profile photo (or their initial) flies in as a white-bordered print each time the menu opens and gets taped down onto the card.
+- Menu account card: when signed in, the customer's profile photo (or their initial) flies in each time the menu opens as a small square (white edge, hard shadow in the page colour) and a flat tape strip pins it to the card.
