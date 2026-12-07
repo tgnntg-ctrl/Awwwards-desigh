@@ -175,6 +175,7 @@ export function mountCart(app) {
     <div class="bxt__bar" id="bxBar"></div>
     <button type="button" class="bxt__back" id="bxBack" hidden>← กลับไปที่โต๊ะ</button>
     <aside class="bxp" id="bxPanel" aria-live="polite"></aside>
+    <div class="bxok" id="bxOk" role="alertdialog" aria-modal="true" aria-labelledby="bxOkH" hidden></div>
   </section>`;
   const $ = s => app.querySelector(s), view = $('#bxView'), world = $('#bxWorld'), panel = $('#bxPanel'), st = stage(view, [$('#bxWhW'), world]);
   const GAP = 420; let boxes = [], focus = -1, scroll = 0, sTarget = 0, raf = 0, last = performance.now();
@@ -248,7 +249,22 @@ export function mountCart(app) {
   let busy = false;
   const wait = ms => new Promise(res => setTimeout(res, RM ? 0 : ms));
   const glideP = (kind, g, dur) => new Promise(res => glide(kind, g, dur, res));
-  const canCancel = o => !['กำลังจัดส่ง', 'ส่งถึงแล้ว'].includes(statusOf(o));
+  // cancel window: one hour after ordering, shown as a live countdown in the order panel
+  const CANCEL_MS = 36e5, leftMs = o => CANCEL_MS - (Date.now() - o.at), canCancel = o => leftMs(o) > 0;
+  const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  const tick = setInterval(() => { const b = boxes[focus]; if (!b || b.kind !== 'order' || busy) return; const el = panel.querySelector('[data-left]'); if (!el) return;
+    const l = leftMs(b.o); if (l <= 0) { drawPanel(); return; } el.textContent = mmss(l); panel.querySelector('.bxp__win i').style.width = (l / CANCEL_MS * 100) + '%'; }, 1000);
+  const okEl = $('#bxOk');
+  function showOk(o) {
+    okEl.innerHTML = `<div class="bxok__card"><span class="bxok__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <p class="bxok__k disp">CANCELLED</p><h2 class="bxok__h" id="bxOkH">ยกเลิกสำเร็จแล้ว</h2>
+      <p>ออเดอร์ <b>#${esc(o.no)}</b> ถูกยกเลิกแล้ว ของทั้งหมดกลับขึ้นชั้นเรียบร้อย</p>
+      <p class="bxok__pay">${o.pay === 'cod' ? 'ออเดอร์นี้ยังไม่ได้เก็บเงิน ไม่มีค่าใช้จ่ายใดๆ' : `คืนเงิน <b>${baht(o.total)}</b> เข้าพร้อมเพย์ภายใน 3–5 วันทำการ`}</p>
+      <div class="bxok__row"><button type="button" class="auth__go" data-ok>ตกลง</button><a class="bxp__cxb" href="#shop" data-ok>ไปร้านค้า</a></div></div>`;
+    okEl.hidden = false; requestAnimationFrame(() => okEl.classList.add('on')); okEl.querySelector('button').focus({ preventScroll: true });
+  }
+  const hideOk = () => { okEl.classList.remove('on'); setTimeout(() => okEl.hidden = true, RM ? 0 : 220); };
+  okEl.addEventListener('click', e => { if (e.target === okEl || e.target.closest('[data-ok]')) hideOk(); });
   async function cancelOrder() {
     const i = focus, b = boxes[i], g = b.g, el = g.el, o = b.o; if (!b || b.kind !== 'order' || busy || tw) return;
     busy = true; panel.classList.remove('on'); $('#bxBack').hidden = true; if (scrollY) scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' });
@@ -290,7 +306,7 @@ export function mountCart(app) {
     if (!RM) await el.animate([{ transform: el.style.transform, opacity: 1 }, { transform: el.style.transform + ' translateZ(-30px) scale(.4) rotateZ(25deg)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' }).finished;
     saveOrders(orders().filter(x => x.no !== o.no));
     busy = false; build(); sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); pose(); kick();
-    toast(`ยกเลิกออเดอร์ #${o.no} แล้ว ของกลับขึ้นชั้นเรียบร้อย${o.pay === 'pp' ? ' · คืนเงินพร้อมเพย์ภายใน 3–5 วันทำการ' : ''}`);
+    showOk(o);
   }
   function close() {
     if (focus < 0 || tw || busy) return; const b = boxes[focus];
@@ -316,7 +332,8 @@ export function mountCart(app) {
         <dl class="bxp__tot">${o.disc ? `<dt>ส่วนลด</dt><dd>−${baht(o.disc)}</dd>` : ''}<dt>ค่าส่ง</dt><dd>${o.ship ? baht(o.ship) : 'ฟรี'}</dd><dt class="big">รวม</dt><dd class="big">${baht(o.total)}</dd></dl>
         <p class="bxp__addr"><b>${o.how === 'pick' ? 'รับที่' : 'ส่งถึง'}</b> ${esc(o.name)} · ${esc(fmtPhone(o.phone))}<br>${esc(o.how === 'pick' ? (s ? s.th + ' · ' + s.addr : '') : o.addr + ' ' + o.zip)}</p>
         <button type="button" class="auth__go" id="bxAgain">สั่งซ้ำ ใส่ตะกร้าทั้งหมด</button>
-        ${canCancel(o) ? `<div class="bxp__cx" id="bxCx"><button type="button" class="bxp__cxb" data-cx="ask">ยกเลิกออเดอร์นี้</button></div>` : `<p class="bxp__note">ออเดอร์ที่ออกจากร้านแล้วยกเลิกไม่ได้ ติดต่อสาขาได้เลย</p>`}`;
+        ${canCancel(o) ? `<div class="bxp__cx"><p class="bxp__win"><span>ยกเลิกได้อีก <b data-left>${mmss(leftMs(o))}</b> นาที</span><span class="meter"><i style="width:${leftMs(o) / CANCEL_MS * 100}%"></i></span><small>ยกเลิกได้ภายใน 1 ชั่วโมงหลังสั่ง ก่อนร้านเริ่มแพ็กของ</small></p><div id="bxCx"><button type="button" class="bxp__cxb" data-cx="ask">ยกเลิกออเดอร์นี้</button></div></div>`
+          : `<p class="bxp__note">เลยเวลายกเลิกแล้ว (ยกเลิกได้ภายใน 1 ชั่วโมงหลังสั่ง) ร้านเริ่มแพ็กของแล้ว ถ้าต้องการเปลี่ยนแปลง ติดต่อสาขาได้เลย</p>`}`;
     }
   }
   panel.addEventListener('click', e => {
@@ -324,7 +341,7 @@ export function mountCart(app) {
     if (q) setQty(+q.dataset.q, +q.dataset.d); if (rm) removeLine(+rm.dataset.rm);
     const cx = e.target.closest('[data-cx]');
     if (cx) { const box = $('#bxCx'), v = cx.dataset.cx;
-      if (v === 'ask') { box.innerHTML = `<p><b>ยกเลิกออเดอร์ #${esc(boxes[focus].o.no)}?</b> ของจะถูกคืนขึ้นชั้น และย้อนกลับไม่ได้</p><div><button type="button" class="bxp__cxb red" data-cx="yes">ยืนยัน ยกเลิกเลย</button><button type="button" class="bxp__cxb" data-cx="no">ไม่ยกเลิก</button></div>`; box.querySelector('[data-cx="no"]').focus({ preventScroll: true }); }
+      if (v === 'ask') { box.innerHTML = `<p><b>ยกเลิกออเดอร์ #${esc(boxes[focus].o.no)}?</b> ของจะถูกคืนขึ้นชั้น และย้อนกลับไม่ได้</p><div class="bxp__cxrow"><button type="button" class="bxp__cxb red" data-cx="yes">ยืนยัน ยกเลิกเลย</button><button type="button" class="bxp__cxb" data-cx="no">ไม่ยกเลิก</button></div>`; box.querySelector('[data-cx="no"]').focus({ preventScroll: true }); }
       else if (v === 'no') { box.innerHTML = `<button type="button" class="bxp__cxb" data-cx="ask">ยกเลิกออเดอร์นี้</button>`; box.firstChild.focus({ preventScroll: true }); }
       else cancelOrder(); return; }
     if (e.target.id === 'bxAgain') { const o = boxes[focus].o; o.items.forEach(i => byId(i.id) && addToCart(i.id, i.s, i.q)); toast('ใส่ของจากออเดอร์นี้ลงตะกร้าแล้ว'); close(); }
@@ -344,7 +361,7 @@ export function mountCart(app) {
   view.addEventListener('wheel', e => { if (focus >= 0 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); kick(); sTarget = clamp(sTarget + e.deltaX * 1.2, 0, maxS()); clearTimeout(view._w); view._w = setTimeout(() => { sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); kick(); }, 160); }, { passive: false });
   $('#bxNav').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { sTarget = clamp(Math.round(sTarget / GAP + +b.dataset.mv) * GAP, 0, maxS()); kick(); } });
   $('#bxBack').onclick = close;
-  const onKey = e => { if (e.key === 'Escape') close(); if (focus < 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) sTarget = clamp(Math.round(sTarget / GAP + (e.key === 'ArrowRight' ? 1 : -1)) * GAP, 0, maxS()), kick(); };
+  const onKey = e => { if (e.key === 'Escape') { if (!okEl.hidden) { hideOk(); return; } close(); } if (focus < 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) sTarget = clamp(Math.round(sTarget / GAP + (e.key === 'ArrowRight' ? 1 : -1)) * GAP, 0, maxS()), kick(); };
   addEventListener('keydown', onKey);
   const onRs = () => { pose(); kick(); }; addEventListener('resize', onRs);
 
@@ -353,7 +370,7 @@ export function mountCart(app) {
     v: 'cart',
     // leaving for anything but checkout: just close the box (no tape)
     leave(r) { if (r.v === 'checkout' || RM || boxes[0].g.state === 'closed') return; const g = boxes[0].g; g.flaps('closed', 'short'); setTimeout(() => g.flaps('closed', 'long'), 140); return new Promise(res => setTimeout(res, 520)); },
-    destroy() { cancelAnimationFrame(raf); off(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('keydown', onKey); removeEventListener('resize', onRs); }
+    destroy() { cancelAnimationFrame(raf); clearInterval(tick); off(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('keydown', onKey); removeEventListener('resize', onRs); }
   };
 }
 

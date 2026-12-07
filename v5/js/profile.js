@@ -2,7 +2,7 @@
 import { PRODUCTS, byId, brandOf } from './data.js';
 import { thumb } from './gl.js';
 import { RM, esc, toast } from './main.js';
-import { me, logout, firstName, fmtPhone } from './auth.js';
+import { me, signOut, OUT_BTN, firstName, fmtPhone } from './auth.js';
 
 const GIF_MAX = 1.5 * 1024 * 1024, IMG_MAX = 12 * 1024 * 1024, SIDE = 900;
 const profKey = ph => 'aap-prof-' + ph, avaKey = ph => 'aap-ava-' + ph;
@@ -51,7 +51,7 @@ export function mountProfile(app) {
             <div class="pf__seg" role="group" aria-label="ประเภทน้อง"><button type="button" data-ty="dog" aria-pressed="${prof.type !== 'cat'}">น้องหมา</button><button type="button" data-ty="cat" aria-pressed="${prof.type === 'cat'}">น้องแมว</button></div>
             <button class="pf__save" type="submit">บันทึก</button></form>
           <div class="pf__card pf__acc"><h2 class="disp">บัญชี</h2><dl><dt>ชื่อ</dt><dd>${esc(u.name)}</dd><dt>เบอร์มือถือ</dt><dd>${esc(fmtPhone(u.phone))}</dd><dt>อีเมล</dt><dd>${u.email ? esc(u.email) : 'ยังไม่ได้ใส่'}</dd></dl>
-            <button type="button" class="pf__out" id="pfOut">ออกจากระบบ</button></div>
+            <button type="button" class="outbtn" id="pfOut">${OUT_BTN}</button></div>
         </div>
         <p class="pf__note">สถิติเป็นตัวอย่าง (ยังไม่มีระบบสั่งซื้อจริง) · รูปโปรไฟล์เก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>
       </div>
@@ -82,6 +82,6 @@ export function mountProfile(app) {
   let type = prof.type || 'dog';
   app.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { type = b.dataset.ty; app.querySelectorAll('[data-ty]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $('#pfPet').onsubmit = e => { e.preventDefault(); prof.pet = $('#pfPetN').value.trim(); prof.type = type; localStorage.setItem(profKey(u.phone), JSON.stringify(prof)); $('#pfSub').textContent = petLine(); toast('บันทึกข้อมูลน้องแล้ว'); };
-  $('#pfOut').onclick = () => { logout(); toast('ออกจากระบบแล้ว'); location.hash = 'home'; };
+  $('#pfOut').onclick = () => signOut(() => { location.hash = 'home'; });
   return { destroy() {} };
 }

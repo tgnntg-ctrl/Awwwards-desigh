@@ -11,6 +11,25 @@ const users = () => { try { return JSON.parse(localStorage.getItem(USERS)) || {}
 export function me() { const ph = localStorage.getItem(ME), u = ph && users()[ph]; return u ? { ...u, phone: ph } : null; }
 const tell = () => dispatchEvent(new Event('aap-auth'));
 export function logout() { localStorage.removeItem(ME); tell(); }
+/* styled sign-out: confirm sheet, then a quick "bye" card with a waving paw, then sign out */
+export const OUT_BTN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ออกจากระบบ';
+export function signOut(done) {
+  const u = me(), el = document.createElement('div'); el.className = 'bye'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'byeH');
+  el.innerHTML = `<div class="bye__card"><p class="bye__k disp">SIGN OUT</p><h2 class="bye__h" id="byeH">ออกจากระบบใช่ไหม?</h2>
+    <p>ตะกร้าและออเดอร์ของคุณ${u ? esc(firstName(u.name)) : ''} ยังเก็บไว้ เข้าสู่ระบบใหม่เมื่อไหร่ก็เจอเหมือนเดิม</p>
+    <div class="bye__row"><button type="button" class="bye__yes" data-b="yes">${OUT_BTN}</button><button type="button" class="bye__no" data-b="no">อยู่ต่อ</button></div></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+  const prev = document.activeElement; el.querySelector('[data-b="no"]').focus({ preventScroll: true });
+  const shut = () => { el.classList.remove('on'); removeEventListener('keydown', onK); setTimeout(() => el.remove(), RM ? 0 : 250); };
+  const onK = e => { if (e.key === 'Escape') { shut(); prev?.focus?.({ preventScroll: true }); } }; addEventListener('keydown', onK);
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]');
+    if (e.target === el || b?.dataset.b === 'no') { shut(); prev?.focus?.({ preventScroll: true }); return; }
+    if (b?.dataset.b !== 'yes') return;
+    el.querySelector('.bye__card').innerHTML = `<div class="bye__paw" aria-hidden="true"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="8" ry="7"/><circle cx="9" cy="17" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="24" cy="9" r="4"/><circle cx="31" cy="17" r="4"/></svg></div>
+      <p class="bye__big disp">SEE YOU!</p><h2 class="bye__h" id="byeH">ออกจากระบบแล้ว</h2><p>แล้วแวะมาเติมอาหารให้น้องใหม่นะ</p>`;
+    el.classList.add('done'); logout();
+    setTimeout(() => { shut(); done?.(); }, RM ? 600 : 1300); });
+}
 
 export const normPhone = v => { let d = String(v).replace(/\D/g, ''); if (d.startsWith('66') && d.length === 11) d = '0' + d.slice(2); return d; };
 export const fmtPhone = d => d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : d;
@@ -67,8 +86,8 @@ export function mountAuth(app, mode0) {
       <dl class="acct__dl"><dt>ชื่อ</dt><dd>${esc(u.name)}</dd><dt>เบอร์มือถือ</dt><dd>${esc(fmtPhone(u.phone))}</dd><dt>อีเมล</dt><dd>${u.email ? esc(u.email) : '<span class="muted">ยังไม่ได้ใส่</span>'}</dd></dl>
       <a class="auth__go" href="#shop">ไปช้อปเลย <span aria-hidden="true">→</span></a>
       <a class="auth__ghost" href="#profile">ดูโปรไฟล์</a>
-      <button class="auth__ghost" type="button" id="aOut">ออกจากระบบ</button></div>`;
-    $('#aOut').onclick = () => { logout(); toast('ออกจากระบบแล้ว'); mode = 'login'; history.replaceState(null, '', '#login'); drawForm(); };
+      <button class="outbtn" type="button" id="aOut">${OUT_BTN}</button></div>`;
+    $('#aOut').onclick = () => signOut(() => { mode = 'login'; history.replaceState(null, '', '#login'); drawForm(); });
   }
 
   /* ---------- the form (one form, signup-only fields fold away on login) ---------- */

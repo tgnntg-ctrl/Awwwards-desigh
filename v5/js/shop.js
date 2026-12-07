@@ -25,7 +25,9 @@ export function mountShop(app, f0, b0) {
       <div class="chips" role="group" aria-label="กรองตามสัตว์">${F.map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${k === f}">${l}</button>`).join('')}</div>
       <label class="sr" for="q">ค้นหาสินค้า</label><input id="q" type="search" placeholder="ค้นหา เช่น แซลมอน, ไก่" autocomplete="off">
       <button type="button" class="fbtn" id="fbtn" aria-expanded="false" aria-controls="fpanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>ตัวกรอง<b id="fN" hidden></b></button>
-      <label class="sr" for="sort">เรียงตาม</label><select id="sort"><option value="pop">แนะนำ</option><option value="lo">ราคาต่ำไปสูง</option><option value="hi">ราคาสูงไปต่ำ</option><option value="pro">โปรตีนสูงสุด</option></select>
+      <select id="sort" class="sr" tabindex="-1" aria-hidden="true"><option value="pop">แนะนำ</option><option value="lo">ราคาต่ำไปสูง</option><option value="hi">ราคาสูงไปต่ำ</option><option value="pro">โปรตีนสูงสุด</option></select>
+      <div class="dd" id="dd"><button type="button" class="dd__btn" id="ddBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="ddList"><span class="dd__k">เรียงตาม</span><b id="ddVal">แนะนำ</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
+        <ul class="dd__list" id="ddList" role="listbox" aria-label="เรียงตาม" tabindex="-1">${[['pop', 'แนะนำ', 'ขายดีและสูตรใหม่ก่อน'], ['lo', 'ราคาต่ำไปสูง', 'เริ่มจากถุงที่ถูกที่สุด'], ['hi', 'ราคาสูงไปต่ำ', 'สูตรพรีเมียมก่อน'], ['pro', 'โปรตีนสูงสุด', 'เนื้อแน่นที่สุดก่อน']].map(([v, l, d], i) => `<li role="option" id="dd-${v}" data-v="${v}" aria-selected="${i === 0}"><b>${l}</b><small>${d}</small></li>`).join('')}</ul></div>
       <span class="cnt" id="cnt" aria-live="polite"></span>
       <div class="fpanel" id="fpanel" inert><div class="fpanel__in">
         <fieldset><legend>ประเภท</legend><div class="fchips">${Object.entries(KIND).map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="false">${l}</button>`).join('')}</div></fieldset>
@@ -86,6 +88,17 @@ export function mountShop(app, f0, b0) {
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { openPanel(false); fbtn.focus(); } });
   $('#q').oninput = e => { q = e.target.value.trim(); draw(); };
   $('#sort').onchange = draw;
+  // sort dropdown in the site style (button + listbox), keyboard: arrows, Enter, Esc
+  const dd = $('#dd'), ddB = $('#ddBtn'), ddL = $('#ddList'), opts = [...ddL.children];
+  let ai = 0;
+  const hl = i => { ai = (i + opts.length) % opts.length; opts.forEach((o, k) => o.classList.toggle('hl', k === ai)); ddL.setAttribute('aria-activedescendant', opts[ai].id); };
+  const ddOpen = on => { dd.classList.toggle('on', on); ddB.setAttribute('aria-expanded', on); if (on) { hl(opts.findIndex(o => o.getAttribute('aria-selected') === 'true')); ddL.focus({ preventScroll: true }); } };
+  const pick = i => { const o = opts[i]; opts.forEach(x => x.setAttribute('aria-selected', x === o)); $('#ddVal').textContent = o.querySelector('b').textContent; $('#sort').value = o.dataset.v; ddOpen(false); ddB.focus({ preventScroll: true }); draw(); };
+  ddB.onclick = () => ddOpen(!dd.classList.contains('on'));
+  ddL.onclick = e => { const o = e.target.closest('[role=option]'); if (o) pick(opts.indexOf(o)); };
+  ddL.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); hl(ai + 1); } else if (e.key === 'ArrowUp') { e.preventDefault(); hl(ai - 1); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(ai); } else if (e.key === 'Escape' || e.key === 'Tab') { ddOpen(false); if (e.key === 'Escape') ddB.focus({ preventScroll: true }); } };
+  ddB.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); ddOpen(true); } };
+  document.addEventListener('pointerdown', e => { if (dd.isConnected && !dd.contains(e.target)) ddOpen(false); });
   bindAdd(grid); draw();
 
   function setFilter(nf, nb) {
