@@ -112,19 +112,42 @@ function cub(x, y, z, w, d, h, col, o = {}) { // (x,y) = back-left corner, z = b
     s += f('', d, h, `translate3d(${x}px,${y}px,${z + h}px) rotateZ(90deg) rotateX(-90deg)`, sd) + f('', d, h, `translate3d(${x + w}px,${y}px,${z + h}px) rotateZ(90deg) rotateX(-90deg)`, sd); }
   return s;
 }
+/* big flat surfaces are canvases at a fixed low resolution: the browser keeps their pixels as-is instead of
+   rasterising huge 3D layers at screen density, which ran phones out of graphics memory (faces vanished mid-slide) */
+const cv = (kind, W, H, R, tr, cls = '') => `<canvas class="wh cv ${cls}" data-cv="${kind}" data-r="${R}" width="${Math.max(2, Math.round(W * R))}" height="${Math.max(2, Math.round(H * R))}" style="width:${W}px;height:${H}px;transform:${tr}"></canvas>`;
+const PAINT = {
+  wall(c, W, H, x0) { c.fillStyle = '#D99E33'; c.fillRect(0, 0, W, H); c.fillStyle = '#E9AE3E'; for (let x = 14; x < W; x += 28) c.fillRect(x, 0, 14, H);
+    for (let x = 635; x < W; x += 630) glow(c, x, H * .3, 260, 300, 'rgba(255,246,210,.5)');
+    const g = c.createLinearGradient(0, H * .55, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); c.fillStyle = g; c.fillRect(0, 0, W, H); },
+  floor(c, W, H) { c.fillStyle = '#8F8473'; c.fillRect(0, 0, W, H); for (let x = 315; x < W; x += 630) glow(c, x, H * .45, 330, 380, 'rgba(255,240,200,.3)');
+    c.fillStyle = 'rgba(0,0,0,.18)'; for (let x = 238; x < W; x += 240) c.fillRect(x, 0, 2, H);
+    const g = c.createLinearGradient(0, 0, 0, H * .6); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); },
+  sh(c, W, H) { glow(c, W / 2, H / 2, W / 2, H / 2, 'rgba(0,0,0,.55)', 'rgba(0,0,0,.25)'); },
+  back(c, W, H) { c.fillStyle = '#5A4A3A'; c.fillRect(0, 0, W, H);
+    for (let y = 0; y < H; y += 230) { const g = c.createLinearGradient(0, y, 0, y + 230); g.addColorStop(0, 'rgba(0,0,0,.65)'); g.addColorStop(6 / 230, 'rgba(0,0,0,.65)'); g.addColorStop(40 / 230, 'rgba(0,0,0,.25)'); g.addColorStop(120 / 230, 'rgba(0,0,0,.05)'); g.addColorStop(1, 'rgba(0,0,0,.05)'); c.fillStyle = g; c.fillRect(0, y, W, 230); }
+    edge(c, W, H, 2); },
+  deck(c, W, H) { c.fillStyle = '#6C727A'; c.fillRect(0, 0, W, H); c.fillStyle = '#9AA0A8'; for (let x = 0; x < W; x += 14) c.fillRect(x, 0, 3, H); edge(c, W, H, 2); },
+  mat(c, W, H) { c.fillStyle = '#2F6B57'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(255,255,255,.07)';
+    for (let x = 0; x < W; x += 24) c.fillRect(x, 0, 1, H); for (let y = 0; y < H; y += 24) c.fillRect(0, y, W, 1);
+    c.fillStyle = 'rgba(255,255,255,.16)'; for (let x = 0; x < W; x += 120) c.fillRect(x, 0, 2, H); for (let y = 0; y < H; y += 120) c.fillRect(0, y, W, 2); edge(c, W, H, 3); }
+};
+function glow(c, x, y, rx, ry, col, mid) { c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, col); if (mid) g.addColorStop(.6, mid); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-rx, -rx, rx * 2, rx * 2); c.restore(); }
+function edge(c, W, H, b) { c.strokeStyle = '#000'; c.lineWidth = b; c.strokeRect(b / 2, b / 2, W - b, H - b); }
+function paintCv(root) { root.querySelectorAll('canvas[data-cv]:not([data-done])').forEach(el => { const R = +el.dataset.r, W = parseFloat(el.style.width), H = parseFloat(el.style.height), c = el.getContext('2d'); if (!c) return;
+  c.scale(el.width / W, el.height / H); PAINT[el.dataset.cv](c, W, H, 0); el.dataset.done = 1; }); }
 function warehouse(x0, x1) {
   const FZ = -90, RY = -1330, RD = 150, RW = 520, LV = [0, 230, 460], TOP = 690, C = ['#FFC23D', '#E8664A', '#5DB7F2', '#FF9EC7', '#B89BF5', '#8BD17C'];
   let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   const WY = -1520, W = x1 - x0;
   // back wall + floor (concrete, slab joints, light pools, safety line)
-  let s = `<i class="wh whwall" style="width:${W}px;height:1250px;transform:translate3d(${x0}px,${WY}px,${FZ + 1250}px) rotateX(-90deg)"></i>
-    <i class="wh whfloor" style="width:${W}px;height:${-420 - WY}px;transform:translate3d(${x0}px,${WY}px,${FZ}px)"></i>
+  let s = cv('wall', W, 1250, .32, `translate3d(${x0}px,${WY}px,${FZ + 1250}px) rotateX(-90deg)`)
+    + cv('floor', W, -420 - WY, .32, `translate3d(${x0}px,${WY}px,${FZ}px)`) + `
     <i class="wh whline" style="width:${W}px;height:22px;transform:translate3d(${x0}px,-470px,${FZ + .5}px)"></i>`;
   for (let x = x0 + 60; x + RW < x1 - 40; x += RW + 110) {
-    s += `<i class="wh q0 whsh" style="width:${RW + 140}px;height:${RD + 260}px;transform:translate3d(${x - 70}px,${RY - 60}px,${FZ + .6}px)"></i>`;
-    s += `<i class="wh whback" style="width:${RW}px;height:${TOP + 20}px;transform:translate3d(${x}px,${RY + 4}px,${FZ + TOP + 20}px) rotateX(-90deg)"></i>`;
+    s += cv('sh', RW + 140, RD + 260, .12, `translate3d(${x - 70}px,${RY - 60}px,${FZ + .6}px)`, 'q0');
+    s += cv('back', RW, TOP + 20, .4, `translate3d(${x}px,${RY + 4}px,${FZ + TOP + 20}px) rotateX(-90deg)`);
     // decks + orange beams
-    for (const z of [...LV, TOP]) { s += `<i class="wh whdeck" style="width:${RW}px;height:${RD}px;transform:translate3d(${x}px,${RY}px,${FZ + z + 1}px)"></i>`;
+    for (const z of [...LV, TOP]) { s += cv('deck', RW, RD, .4, `translate3d(${x}px,${RY}px,${FZ + z + 1}px)`);
       if (z) s += cub(x, RY + RD - 12, FZ + z - 18, RW, 12, 18, '#E8664A', { sides: false }); }
     // items on each level
     for (const z of LV) { let ix = x + 16;
@@ -148,7 +171,7 @@ function warehouse(x0, x1) {
 /* ================= CART PAGE ================= */
 export function mountCart(app) {
   app.innerHTML = `<section class="bxt" id="bxt" aria-label="ตะกร้าและออเดอร์ของฉัน">
-    <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWhW" aria-hidden="true"><div class="bxt__wh" id="bxWh"></div></div><div class="bxt__world" id="bxWorld"><div class="bxt__mat" id="bxMat"></div></div></div>
+    <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWhW" aria-hidden="true"><div class="bxt__wh" id="bxWh"></div></div><div class="bxt__world" id="bxWorld"><div id="bxMatW"></div></div></div>
     <div class="bxt__head"><p class="bxt__k disp">MY CART · กล่องของฉัน</p><h1 class="bxt__h disp">YOUR BOXES</h1>
       <p class="bxt__s"><span><i class="dot o"></i>กล่องไม่มีเทป = ตะกร้าที่ยังไม่ชำระ</span><span><i class="dot c"></i>กล่องติดเทป = ออเดอร์ที่สั่งแล้ว</span></p></div>
     <p class="bxt__hint" id="bxHint">แตะกล่องเพื่อเปิดดูของข้างใน</p>
@@ -178,8 +201,9 @@ export function mountCart(app) {
     const cb = makeBox({ items: it, state: focus === 0 ? 'open' : 'closed', tag: 'ยังไม่ชำระ', card: [it.length ? 'ตะกร้า · ยังไม่ชำระ' : 'ตะกร้า · ยังว่าง', it.length ? `${cartCount()} ชิ้น · ${baht(subtotal())}` : 'แตะเพื่อดู'] });
     boxes = [{ kind: 'cart', g: cb }].concat(list.map(o => ({ kind: 'order', o, g: makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th || 'สาขา') : `${o.addr} ${o.zip}`, no: o.no }, card: ['#' + o.no + ' · ' + statusOf(o), `${thDate(o.at)} · ${baht(o.total)}`] }) })));
     boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
-    const mat = $('#bxMat'), x0 = -900, x1 = (boxes.length - 1) * GAP + 900; mat.style.cssText = `width:${x1 - x0}px;height:1500px;transform:translate3d(${x0}px,-420px,0)`;
-    const wk = x0 + '|' + x1; if ($('#bxWh').dataset.k !== wk) { $('#bxWh').dataset.k = wk; $('#bxWh').innerHTML = warehouse(x0, x1); }
+    const x0 = -900, x1 = (boxes.length - 1) * GAP + 900, wk = x0 + '|' + x1;
+    if ($('#bxWh').dataset.k !== wk) { $('#bxWh').dataset.k = wk; $('#bxWh').innerHTML = warehouse(x0, x1); paintCv($('#bxWh'));
+      const mw = $('#bxMatW'); mw.innerHTML = cv('mat', x1 - x0, 1500, .5, `translate3d(${x0}px,-420px,0)`, 'bxt__mat'); paintCv(mw); world.querySelector(':scope>.bxt__mat')?.remove(); world.prepend(mw.firstChild); }
     drop(cb); $('#bxNav').hidden = boxes.length < 2;
     const n = cartCount();
     $('#bxBar').innerHTML = n ? `<span class="bxt__sum"><b>ตะกร้า ${n} ชิ้น</b> ${baht(subtotal())}</span><a class="bxt__go" href="#checkout">ชำระเงิน →</a>` : `<span class="bxt__sum"><b>ตะกร้ายังว่าง</b></span><a class="bxt__go" href="#shop">ไปร้านค้า →</a>`;
