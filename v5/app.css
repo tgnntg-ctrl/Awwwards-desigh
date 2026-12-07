@@ -46,7 +46,7 @@ h1,h2,h3,p{margin:0}
 .rl{display:block;overflow:hidden;line-height:1.3;height:1.3em;color:transparent;text-shadow:0 0 0 var(--rc,#000),0 1.3em 0 var(--rc,#000);transition:text-shadow .45s var(--ease)}
 a:hover>.rl,a:focus-visible>.rl,button:hover>.rl,button:focus-visible>.rl{text-shadow:0 -1.3em 0 var(--rc,#000),0 0 0 var(--rc,#000)}
 .hd__r{display:flex;gap:10px;align-items:center}
-.menubtn{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px 0 12px;border:var(--line);background:var(--flav);color:#000;font:400 20px/1 var(--disp);letter-spacing:.04em;box-shadow:var(--sh);transition:background-color .4s,transform .15s var(--ease)}
+.menubtn{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px 0 12px;border:var(--line);background:#fff;color:#000;font:400 20px/1 var(--disp);letter-spacing:.04em;box-shadow:var(--sh);transition:background-color .4s,transform .15s var(--ease)}
 .menubtn:active{transform:translate(2px,2px)}
 .menubtn__ic{position:relative;width:22px;height:14px}
 .menubtn__ic i{position:absolute;left:0;right:0;height:2.5px;background:#000;transition:transform .45s var(--spring),top .3s var(--ease)}
@@ -59,7 +59,7 @@ a:hover>.rl,a:focus-visible>.rl,button:hover>.rl,button:focus-visible>.rl{text-s
 .menu-open .hd .logo{transform:none}
 
 /* ---------- full-screen menu ---------- */
-.mnu{position:fixed;inset:0;z-index:48;background:var(--flav);clip-path:circle(0 at var(--mx,95%) var(--my,5%));visibility:hidden;transition:clip-path .7s cubic-bezier(.7,0,.2,1),visibility 0s .7s;overflow:hidden}
+.mnu{position:fixed;inset:0;z-index:48;background:#fff;color:#000;clip-path:circle(0 at var(--mx,95%) var(--my,5%));visibility:hidden;transition:clip-path .7s cubic-bezier(.7,0,.2,1),visibility 0s .7s;overflow:hidden}
 .menu-open .mnu{clip-path:circle(150% at var(--mx,95%) var(--my,5%));visibility:visible;transition:clip-path .8s cubic-bezier(.7,0,.2,1),visibility 0s}
 .mnu__in{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:40px;padding:100px clamp(14px,2.4vw,36px) 80px;overflow:auto}
 .mnu__list{list-style:none;margin:0;padding:0;align-self:center;border-top:var(--line)}
