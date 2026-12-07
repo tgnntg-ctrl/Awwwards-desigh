@@ -1214,3 +1214,15 @@ fieldset.co__card{display:grid;gap:12px}
 .dd__list li[aria-selected=true]::after{content:'';position:absolute;right:16px;top:50%;width:8px;height:14px;border:solid #000;border-width:0 3px 3px 0;transform:translateY(-65%) rotate(45deg)}
 @media (max-width:640px){.dd{flex:1 1 auto}.dd__btn{width:100%}.dd__btn svg{margin-left:auto}.dd__list{left:0;right:0;min-width:0}}
 @media (prefers-reduced-motion:reduce){.bye,.bye__card,.dd__list{transition:none}.bye__paw{animation:none}}
+/* menu account card: the customer's photo flies in and gets taped down */
+.mnu__acct.has-ph{position:relative;padding-right:132px;min-height:96px;align-content:center;margin-bottom:16px}
+.mnu__ph{position:absolute;right:18px;top:-16px;width:100px;padding:7px 7px 20px;background:#fff;border:2px solid #000;box-shadow:5px 5px 0 rgba(0,0,0,.35);transform:rotate(5deg);color:#000!important;font-size:0!important}
+.mnu__ph img,.mnu__ph em{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:1.5px solid #000}
+.mnu__ph em{display:grid;place-items:center;background:var(--flav);font:400 46px/1 var(--disp);font-style:normal;color:#000}
+.mnu__pht{position:absolute;left:50%;top:-11px;width:70px;height:22px;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 60%),rgba(255,214,102,.82);border-left:1px dashed rgba(0,0,0,.25);border-right:1px dashed rgba(0,0,0,.25);box-shadow:0 1px 2px rgba(0,0,0,.25);transform:translateX(-50%) rotate(-7deg);transform-origin:0 50%;clip-path:polygon(0 8%,4% 0,8% 10%,12% 0,88% 0,92% 9%,96% 0,100% 10%,100% 90%,96% 100%,92% 91%,88% 100%,12% 100%,8% 90%,4% 100%,0 92%)}
+.menu-open .mnu__ph{animation:phIn .75s .38s cubic-bezier(.2,.8,.3,1) both}
+.menu-open .mnu__pht{animation:tapeOn .28s 1.05s cubic-bezier(.3,0,.2,1) both}
+@keyframes phIn{0%{opacity:0;transform:translate(160px,-140px) rotate(34deg) scale(1.5)}55%{opacity:1}75%{transform:translate(0,4px) rotate(-1deg) scale(.97)}100%{transform:rotate(5deg)}}
+@keyframes tapeOn{0%{opacity:0;transform:translateX(-50%) translateY(-6px) rotate(-7deg) scaleX(.2)}40%{opacity:1}100%{transform:translateX(-50%) rotate(-7deg) scaleX(1)}}
+.mnu__acct.has-ph:hover .mnu__ph{transform:rotate(1deg) scale(1.04);transition:transform .25s var(--spring)}
+@media (prefers-reduced-motion:reduce){.menu-open .mnu__ph,.menu-open .mnu__pht{animation:none}}

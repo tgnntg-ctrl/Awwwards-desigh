@@ -142,7 +142,7 @@ function buildMenu() {
 }
 let menuOpen = false;
 function openMenu(o) {
-  if (o === menuOpen) return; menuOpen = o;
+  if (o === menuOpen) return; menuOpen = o; if (o) drawAcct();
   const b = $('#menuBtn'), r = b.getBoundingClientRect(), m = $('#mnu');
   m.style.setProperty('--mx', r.left + r.width / 2 + 'px'); m.style.setProperty('--my', r.top + r.height / 2 + 'px');
   document.body.classList.toggle('menu-open', o); b.setAttribute('aria-expanded', o); m.setAttribute('aria-hidden', !o);
@@ -201,7 +201,10 @@ function drawAcct() {
   const u = me(), b = $('#acctBtn'), i = $('#acctI'), m = $('#mnuAcct'); b.href = m.href = u ? '#profile' : '#login';
   b.classList.toggle('in', !!u); i.textContent = u ? initial(u.name) : '';
   b.setAttribute('aria-label', u ? `บัญชีของ คุณ${firstName(u.name)}` : 'เข้าสู่ระบบ หรือ สมัครสมาชิก');
-  m.innerHTML = u ? `<b>บัญชีของฉัน</b><span>คุณ${esc(firstName(u.name))}</span>` : '<b>เข้าสู่ระบบ</b><span>หรือสมัครสมาชิก กรอกแค่ 4 ช่อง</span>';
+  // signed in: the customer's photo (from the profile page) is taped onto the card; it flies in each time the menu opens
+  let ph = ''; if (u) { try { ph = localStorage.getItem('aap-ava-' + u.phone) || ''; } catch {} }
+  m.classList.toggle('has-ph', !!u);
+  m.innerHTML = u ? `<b>บัญชีของฉัน</b><span>คุณ${esc(firstName(u.name))}</span><span class="mnu__ph" aria-hidden="true">${ph ? `<img src="${ph}" alt="">` : `<em>${esc(initial(u.name))}</em>`}<i class="mnu__pht"></i></span>` : '<b>เข้าสู่ระบบ</b><span>หรือสมัครสมาชิก กรอกแค่ 4 ช่อง</span>';
 }
 addEventListener('aap-auth', drawAcct);
 
