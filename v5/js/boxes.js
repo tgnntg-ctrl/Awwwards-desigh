@@ -32,14 +32,17 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   const hs = str => { let x = 2166136261; for (const ch of str) x = Math.imul(x ^ ch.charCodeAt(0), 16777619); return (x >>> 0) % 2147483646 + 1; };
   const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const pcs = items.flatMap(i => Array.from({ length: Math.min(i.q, 14) }, (_, j) => ({ id: i.id, key: i.id + '#' + i.s + '#' + j }))).slice(0, 14), n = pcs.length;
-  const IW = w * .84, ID = d * .8, iw = Math.min(w * .26, d * .3), ih = iw * 1.28;
+  const IW = w * .8, ID = d * .74, iw = Math.min(w * .26, d * .3), ih = iw * 1.28;
   let inner = '';
   pcs.forEach((p, k) => { const r = rng(hs(p.key)), cx = (r() - .5) * (IW - iw * .9), cy = (r() - .5) * (ID - ih * .8), rot = (r() - .5) * 70;
     inner += `<img class="bx__it" data-k="${p.key}" data-t="${cx - iw / 2},${cy - ih / 2},${4 + k * 1.6},${rot.toFixed(1)}" src="${thumb(p.id)}" alt="" style="width:${iw}px;height:${ih}px;${T(cx - iw / 2, cy - ih / 2, 4 + k * 1.6, `rotate(${rot.toFixed(1)}deg)`)}">`; });
   if (!taped) { const r = rng(7 + w), top = 6 + n * 1.6;
-    // bubble wrap: one sheet lining a corner under the packs, one tucked along a wall on top
-    inner += `<div class="bx__bw" style="width:${w * .5}px;height:${d * .46}px;${T(-w * .44, -d * .42, 2.5, 'rotate(-7deg)')}"></div>`;
-    if (n) inner += `<div class="bx__bw" style="width:${w * .3}px;height:${d * .26}px;${T(w * .16, d * .12, top + 1, 'rotate(11deg)')}"></div>`;
+    // bubble wrap lines the four inner walls, tucked over the rim and slumping a little inward
+    const bh = h - 2, ix = w / 2 - 3, iy = d / 2 - 3;
+    inner += `<div class="bx__bw" style="width:${w - 6}px;height:${bh}px;${T(-ix, -iy, h - 1, 'rotateX(-81deg)')}"></div>`
+      + `<div class="bx__bw" style="width:${w - 6}px;height:${bh}px;${T(-ix, iy, h - 1, 'rotateX(-99deg)')}"></div>`
+      + `<div class="bx__bw" style="width:${d - 6}px;height:${bh}px;${T(ix, -iy, h - 1, 'rotateZ(90deg) rotateX(-81deg)')}"></div>`
+      + `<div class="bx__bw" style="width:${d - 6}px;height:${bh}px;${T(-ix, -iy, h - 1, 'rotateZ(90deg) rotateX(-99deg)')}"></div>`;
     const pn = 10 + Math.min(n, 8);
     for (let k = 0; k < pn; k++) { const pw = w * (.045 + r() * .02), side = k % 3 === 0;
       const x = side ? (r() < .5 ? -1 : 1) * (IW / 2 - pw) * (.8 + r() * .2) : (r() - .5) * IW, y = (r() - .5) * ID;
@@ -92,7 +95,7 @@ const totals = (items, code, how) => { const sub = items.reduce((a, i) => a + li
 /* ---------- camera helper for a CSS 3D stage ---------- */
 function stage(view, world) {
   const cam = { tilt: 56, k: 1, fx: 0, fy: 0, fz: 0, X: 0, Y: 0 }, tgt = { ...cam };
-  const put = () => world.style.transform = `translate(${cam.X}px,${cam.Y}px) scale(${cam.k}) rotateX(${cam.tilt}deg) translate3d(${-cam.fx}px,${-cam.fy}px,${-cam.fz}px)`;
+  const ws = [].concat(world), put = () => { const t = `translate(${cam.X}px,${cam.Y}px) scale(${cam.k}) rotateX(${cam.tilt}deg) translate3d(${-cam.fx}px,${-cam.fy}px,${-cam.fz}px)`; for (const w of ws) w.style.transform = t; };
   return { cam, tgt, put, snap() { Object.assign(cam, tgt); put(); },
     step(dt, rate = .12) { const f = 1 - Math.pow(1 - rate, dt); let moving = false; for (const k in tgt) { const d = tgt[k] - cam[k]; if (Math.abs(d) > .001) { cam[k] += d * f; moving = true; } else cam[k] = tgt[k]; } if (moving) put(); return moving; } };
 }
@@ -102,7 +105,7 @@ function stage(view, world) {
    only the camera moves, so phones just re-composite. Faces are lit: top light, front base, sides dark. */
 const mixc = (h, t, k) => { const a = parseInt(h.slice(1), 16), b = parseInt(t.slice(1), 16), c = s => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k); return `rgb(${c(16)},${c(8)},${c(0)})`; };
 function cub(x, y, z, w, d, h, col, o = {}) { // (x,y) = back-left corner, z = base; camera looks from +y
-  const f = (cls, W, H, tr, bg) => `<i class="wh ${cls}" style="width:${W}px;height:${H}px;transform:${tr};background:${bg}"></i>`;
+  const f = (cls, W, H, tr, bg) => `<i class="wh ${o.cls || ''} ${cls}" style="width:${W}px;height:${H}px;transform:${tr};background:${bg}"></i>`;
   let s = o.noTop ? '' : f('t', w, d, `translate3d(${x}px,${y}px,${z + h}px)`, (o.top || '') + mixc(col, '#ffffff', .22));
   s += f('', w, h, `translate3d(${x}px,${y + d}px,${z + h}px) rotateX(-90deg)`, (o.front || '') + col);
   if (o.sides !== false) { const sd = mixc(col, '#000000', .3);
@@ -118,7 +121,7 @@ function warehouse(x0, x1) {
     <i class="wh whfloor" style="width:${W}px;height:${-420 - WY}px;transform:translate3d(${x0}px,${WY}px,${FZ}px)"></i>
     <i class="wh whline" style="width:${W}px;height:22px;transform:translate3d(${x0}px,-470px,${FZ + .5}px)"></i>`;
   for (let x = x0 + 60; x + RW < x1 - 40; x += RW + 110) {
-    s += `<i class="wh whsh" style="width:${RW + 140}px;height:${RD + 260}px;transform:translate3d(${x - 70}px,${RY - 60}px,${FZ + .6}px)"></i>`;
+    s += `<i class="wh q0 whsh" style="width:${RW + 140}px;height:${RD + 260}px;transform:translate3d(${x - 70}px,${RY - 60}px,${FZ + .6}px)"></i>`;
     s += `<i class="wh whback" style="width:${RW}px;height:${TOP + 20}px;transform:translate3d(${x}px,${RY + 4}px,${FZ + TOP + 20}px) rotateX(-90deg)"></i>`;
     // decks + orange beams
     for (const z of [...LV, TOP]) { s += `<i class="wh whdeck" style="width:${RW}px;height:${RD}px;transform:translate3d(${x}px,${RY}px,${FZ + z + 1}px)"></i>`;
@@ -128,14 +131,14 @@ function warehouse(x0, x1) {
       while (ix < x + RW - 70) { const sack = rnd() < .55, c = C[Math.floor(rnd() * C.length)];
         if (sack) { const w = 74 + rnd() * 16, h = 150 + rnd() * 40, d = 64;
           if (ix + w > x + RW - 12) break;
-          s += cub(ix, RY + RD - d - 18, FZ + z + 1, w, d, h, c, { sides: false, noTop: z < 460, front: 'radial-gradient(circle at 50% 64%,#000 0 7%,#fff 7% 19%,transparent 20%),linear-gradient(transparent 14%,#000 14% 27%,transparent 27%),' }); ix += w + 10; }
+          s += cub(ix, RY + RD - d - 18, FZ + z + 1, w, d, h, c, { cls: 'q1', sides: false, noTop: z < 460, front: 'radial-gradient(circle at 50% 64%,#000 0 7%,#fff 7% 19%,transparent 20%),linear-gradient(transparent 14%,#000 14% 27%,transparent 27%),' }); ix += w + 10; }
         else { const w = 110 + rnd() * 40, h = 70 + rnd() * 40, d = 104;
           if (ix + w > x + RW - 12) break;
-          s += cub(ix, RY + RD - d - 16, FZ + z + 1, w, d, h, '#D7A263', { sides: false, top: 'linear-gradient(90deg,transparent 42%,#FFC23D 42% 58%,transparent 58%),', front: 'linear-gradient(#fff,#fff) 78% 70%/26% 26% no-repeat,' });
-          if (rnd() < .5) s += cub(ix + 10, RY + RD - d - 6, FZ + z + 1 + h, w - 20, d - 20, 56, '#D7A263', { sides: false, top: 'linear-gradient(90deg,transparent 42%,#FFC23D 42% 58%,transparent 58%),' });
+          s += cub(ix, RY + RD - d - 16, FZ + z + 1, w, d, h, '#D7A263', { cls: 'q1', sides: false, top: 'linear-gradient(90deg,transparent 42%,#FFC23D 42% 58%,transparent 58%),', front: 'linear-gradient(#fff,#fff) 78% 70%/26% 26% no-repeat,' });
+          if (rnd() < .5) s += cub(ix + 10, RY + RD - d - 6, FZ + z + 1 + h, w - 20, d - 20, 56, '#D7A263', { cls: 'q0', sides: false, top: 'linear-gradient(90deg,transparent 42%,#FFC23D 42% 58%,transparent 58%),' });
           ix += w + 10; } } }
     // two big cartons on top
-    s += cub(x + 30, RY + 20, FZ + TOP + 1, 200, 120, 110, '#D7A263', { top: 'linear-gradient(transparent 42%,#FFC23D 42% 58%,transparent 58%),' }) + cub(x + 280, RY + 26, FZ + TOP + 1, 180, 110, 90, '#C99757');
+    s += cub(x + 30, RY + 20, FZ + TOP + 1, 200, 120, 110, '#D7A263', { cls: 'q0', top: 'linear-gradient(transparent 42%,#FFC23D 42% 58%,transparent 58%),' }) + cub(x + 280, RY + 26, FZ + TOP + 1, 180, 110, 90, '#C99757', { cls: 'q0' });
     // blue uprights (front pair full, back pair front face only)
     for (const ux of [x - 14, x + RW]) { s += cub(ux, RY + RD - 14, FZ, 14, 14, TOP + 30, '#2F5DA8', { noTop: true }); s += cub(ux, RY, FZ, 14, 14, TOP + 30, '#2F5DA8', { sides: false, noTop: true }); }
   }
@@ -145,7 +148,7 @@ function warehouse(x0, x1) {
 /* ================= CART PAGE ================= */
 export function mountCart(app) {
   app.innerHTML = `<section class="bxt" id="bxt" aria-label="ตะกร้าและออเดอร์ของฉัน">
-    <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWorld"><div class="bxt__wh" id="bxWh" aria-hidden="true"></div><div class="bxt__mat" id="bxMat"></div></div></div>
+    <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWhW" aria-hidden="true"><div class="bxt__wh" id="bxWh"></div></div><div class="bxt__world" id="bxWorld"><div class="bxt__mat" id="bxMat"></div></div></div>
     <div class="bxt__head"><p class="bxt__k disp">MY CART · กล่องของฉัน</p><h1 class="bxt__h disp">YOUR BOXES</h1>
       <p class="bxt__s"><span><i class="dot o"></i>กล่องไม่มีเทป = ตะกร้าที่ยังไม่ชำระ</span><span><i class="dot c"></i>กล่องติดเทป = ออเดอร์ที่สั่งแล้ว</span></p></div>
     <p class="bxt__hint" id="bxHint">แตะกล่องเพื่อเปิดดูของข้างใน</p>
@@ -154,7 +157,7 @@ export function mountCart(app) {
     <button type="button" class="bxt__back" id="bxBack" hidden>← กลับไปที่โต๊ะ</button>
     <aside class="bxp" id="bxPanel" aria-live="polite"></aside>
   </section>`;
-  const $ = s => app.querySelector(s), view = $('#bxView'), world = $('#bxWorld'), panel = $('#bxPanel'), st = stage(view, world);
+  const $ = s => app.querySelector(s), view = $('#bxView'), world = $('#bxWorld'), panel = $('#bxPanel'), st = stage(view, [$('#bxWhW'), world]);
   const GAP = 420; let boxes = [], focus = -1, scroll = 0, sTarget = 0, raf = 0, last = performance.now();
 
   let seen = null; // packs already in the cart box; new ones drop in when the box is open
@@ -175,7 +178,7 @@ export function mountCart(app) {
     const cb = makeBox({ items: it, state: focus === 0 ? 'open' : 'closed', tag: 'ยังไม่ชำระ', card: [it.length ? 'ตะกร้า · ยังไม่ชำระ' : 'ตะกร้า · ยังว่าง', it.length ? `${cartCount()} ชิ้น · ${baht(subtotal())}` : 'แตะเพื่อดู'] });
     boxes = [{ kind: 'cart', g: cb }].concat(list.map(o => ({ kind: 'order', o, g: makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th || 'สาขา') : `${o.addr} ${o.zip}`, no: o.no }, card: ['#' + o.no + ' · ' + statusOf(o), `${thDate(o.at)} · ${baht(o.total)}`] }) })));
     boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
-    const mat = $('#bxMat'), x0 = -900, x1 = (boxes.length - 1) * GAP + 900; mat.style.cssText = `width:${x1 - x0}px;height:2200px;transform:translate3d(${x0}px,-420px,0)`;
+    const mat = $('#bxMat'), x0 = -900, x1 = (boxes.length - 1) * GAP + 900; mat.style.cssText = `width:${x1 - x0}px;height:1500px;transform:translate3d(${x0}px,-420px,0)`;
     const wk = x0 + '|' + x1; if ($('#bxWh').dataset.k !== wk) { $('#bxWh').dataset.k = wk; $('#bxWh').innerHTML = warehouse(x0, x1); }
     drop(cb); $('#bxNav').hidden = boxes.length < 2;
     const n = cartCount();
@@ -207,7 +210,11 @@ export function mountCart(app) {
   }
   // the loop sleeps once the camera settles (no frames drawn while idle) and any input wakes it
   function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
-  function loop(now) { raf = requestAnimationFrame(loop); const dt = Math.min(3, (now - last) / 16.667); last = now;
+  // adaptive quality: if frames run slow while the camera moves, drop the small warehouse props (level 1, then 2)
+  let qN = 0, qT = 0, qLv = +(sessionStorage.getItem('aap-q') || 0);
+  const setQ = l => { qLv = l; $('#bxWh').classList.toggle('lq1', l >= 1); $('#bxWh').classList.toggle('lq2', l >= 2); try { sessionStorage.setItem('aap-q', l); } catch {} };
+  const sample = ms => { if (qLv >= 2 || ms > 200) return; qN++; qT += ms; if (qN >= 36) { if (qT / qN > 21) setQ(qLv + 1); qN = qT = 0; } };
+  function loop(now) { raf = requestAnimationFrame(loop); const ms = now - last, dt = Math.min(3, ms / 16.667); last = now; if (focus < 0 && Math.abs(sTarget - scroll) > 1) sample(ms);
     if (tw) { runTw(now); return; }
     if (focus < 0) { const d = sTarget - scroll; scroll = Math.abs(d) < .05 ? sTarget : scroll + d * (1 - Math.pow(1 - .1, dt)); pose(); }
     if (!st.step(dt, focus < 0 ? .16 : .1) && scroll === sTarget && !drag) { cancelAnimationFrame(raf); raf = 0; } }
@@ -323,7 +330,7 @@ export function mountCart(app) {
   addEventListener('keydown', onKey);
   const onRs = () => { pose(); kick(); }; addEventListener('resize', onRs);
 
-  build(); pose(); st.snap(); raf = requestAnimationFrame(loop);
+  build(); setQ(qLv); pose(); st.snap(); raf = requestAnimationFrame(loop);
   return {
     v: 'cart',
     // leaving for anything but checkout: just close the box (no tape)
