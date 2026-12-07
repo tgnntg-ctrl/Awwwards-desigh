@@ -163,13 +163,14 @@ function till() {
     + cub(184, -372, 56, 30, 30, 26, '#F4ECDD')
     + cub(-210, -330, 0, 52, 72, 22, '#3A3530', { front: 'linear-gradient(#FFC23D,#FFC23D) 50% 50%/70% 40% no-repeat,' });
 }
+const ZS = 250; // zone seam: left = cashier (wood counter, cream shop wall), right = back room with the shelf of paid boxes (packing mat, warehouse wall)
 function warehouse(x0, x1) {
   const FZ = -90, RY = -860, RD = 150, RW = 520, LV = [0, 230, 460], TOP = 690, C = ['#FFC23D', '#E8664A', '#5DB7F2', '#FF9EC7', '#B89BF5', '#8BD17C'];
   let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   const WY = -1520, W = x1 - x0;
   // back wall + floor (concrete, slab joints, light pools, safety line)
-  const XS = 300; // left of XS: the cashier; right of it: the shelf of paid boxes
-  let s = cv('shop', W, 1250, .32, `translate3d(${x0}px,${WY}px,${FZ + 1250}px) rotateX(-90deg)`)
+  const XS = ZS; // left of XS: the cashier; right of it: the shelf of paid boxes
+  let s = cv('shop', XS - x0, 1250, .32, `translate3d(${x0}px,${WY}px,${FZ + 1250}px) rotateX(-90deg)`) + cv('wall', x1 - XS, 1250, .32, `translate3d(${XS}px,${WY}px,${FZ + 1250}px) rotateX(-90deg)`)
     + cv('floor', W, -420 - WY, .32, `translate3d(${x0}px,${WY}px,${FZ}px)`) + `
     <i class="wh whline" style="width:${x1 - XS}px;height:22px;transform:translate3d(${XS}px,-470px,${FZ + .5}px)"></i>`;
   s += cashier(x0, FZ, XS);
@@ -224,7 +225,7 @@ export function mountCart(app) {
       const [x, y, z, rot] = img.dataset.t.split(',').map(Number), at = (zz, rr, sc = 1) => `translate3d(${x}px,${y}px,${zz}px) rotate(${rr}deg) scale(${sc})`;
       img.animate([{ transform: at(z + g.h + 340, rot - 50, 1.15), opacity: 0, easing: 'cubic-bezier(.55,0,1,.45)' }, { opacity: 1, offset: .12 },
         { transform: at(z, rot + 6, 1), offset: .62, easing: 'cubic-bezier(0,.5,.5,1)' }, { transform: at(z + 22, rot - 3, 1), offset: .8, easing: 'cubic-bezier(.5,0,1,.5)' }, { transform: at(z, rot) }],
-        { duration: 720, delay: d, fill: 'backwards' }); d += 90; });
+        { duration: 720, delay: d, fill: 'backwards' }); sfx('bkdrop', { t: (d + 450) / 1000 }); d += 90; });
   }
   function build() {
     world.querySelectorAll('.bx').forEach(b => b.remove());
@@ -234,8 +235,8 @@ export function mountCart(app) {
     boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
     const x0 = -900, x1 = (boxes.length - 1) * GAP + 900, wk = x0 + '|' + x1;
     if ($('#bxWh').dataset.k !== wk) { $('#bxWh').dataset.k = wk; $('#bxWh').innerHTML = warehouse(x0, x1); paintCv($('#bxWh'));
-      const mw = $('#bxMatW'); mw.innerHTML = cv('counter', x1 - x0, 1500, .5, `translate3d(${x0}px,-420px,0)`, 'bxt__mat'); paintCv(mw); world.querySelector(':scope>.bxt__mat')?.remove(); world.querySelector(':scope>.bxt__till')?.remove();
-      const td = document.createElement('div'); td.className = 'bxt__till'; td.innerHTML = till(); world.prepend(td); world.prepend(mw.firstChild); }
+      const mw = $('#bxMatW'); mw.innerHTML = cv('counter', ZS - x0, 1500, .5, `translate3d(${x0}px,-420px,0)`, 'bxt__mat') + cv('mat', x1 - ZS, 1500, .5, `translate3d(${ZS}px,-420px,0)`, 'bxt__mat'); paintCv(mw); world.querySelectorAll(':scope>.bxt__mat').forEach(m => m.remove()); world.querySelector(':scope>.bxt__till')?.remove();
+      const td = document.createElement('div'); td.className = 'bxt__till'; td.innerHTML = till(); world.prepend(td); world.prepend(...mw.children); }
     drop(cb); zone = '';
     const n = cartCount();
     $('#bxBar').innerHTML = n ? `<span class="bxt__sum"><b>ตะกร้า ${n} ชิ้น</b> ${baht(subtotal())}</span><a class="bxt__go" href="#checkout">ชำระเงิน →</a>` : `<span class="bxt__sum"><b>ตะกร้ายังว่าง</b></span><a class="bxt__go" href="#shop">ไปร้านค้า →</a>`;
@@ -265,7 +266,8 @@ export function mountCart(app) {
   // one timeline drives the camera glide and the flaps, so the box finishes opening as the top view arrives
   let tw = null;
   const sm = (a, b, p) => easeIO(clamp((p - a) / (b - a)));
-  function glide(kind, g, dur, done) { kick();
+  let lastIdx = 0; const stepIf = () => { const i = Math.round(sTarget / GAP); if (i !== lastIdx) { lastIdx = i; sfx('step', { i }); } };
+  function glide(kind, g, dur, done) { kick(); if (!RM && dur > 300) { sfx(kind === 'open' ? 'open' : 'close'); if (g && !g.el.classList.contains('bx--bk')) { const D = dur / 1000; if (kind === 'open') { sfx('flapOpen', { t: D * .25 }); sfx('flapOpen', { t: D * .55 }); } else { sfx('flap', { t: D * .42 }); sfx('flap', { t: D * .78 }); } } }
     const from = { ...st.cam }; pose(); const to = { ...st.tgt };
     if (RM) { Object.assign(st.cam, to); st.put(); if (g) g.flaps(kind === 'open' ? 'open' : 'closed'); done?.(); return; }
     tw = { t0: performance.now(), dur, from, to, kind, g, done };
@@ -322,7 +324,7 @@ export function mountCart(app) {
     await wait(250);
     // 1. label peels off and flutters away
     const lbl = el.querySelector('.bx__lbl');
-    if (lbl && !RM) { const t0 = lbl.style.transform; await lbl.animate([{ transform: t0, opacity: 1 }, { transform: t0 + ' translateZ(30px) rotateX(-25deg) rotateZ(-6deg)', opacity: 1, offset: .35 }, { transform: t0 + ' translate3d(-60px,-120px,220px) rotateX(-70deg) rotateZ(-30deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).finished; }
+    if (lbl && !RM) { sfx('peel'); const t0 = lbl.style.transform; await lbl.animate([{ transform: t0, opacity: 1 }, { transform: t0 + ' translateZ(30px) rotateX(-25deg) rotateZ(-6deg)', opacity: 1, offset: .35 }, { transform: t0 + ' translate3d(-60px,-120px,220px) rotateX(-70deg) rotateZ(-30deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).finished; }
     if (lbl) lbl.style.visibility = 'hidden';
     // 2. box cutter drops in at the left end of the seam and slides along the tape, the slit grows behind it
     const z = g.h + 4, slit = document.createElement('i'), cut = document.createElement('div');
@@ -330,14 +332,15 @@ export function mountCart(app) {
     cut.className = 'bx__cut'; cut.innerHTML = CUTTER; el.append(slit, cut);
     const ct = (x, zz, rz = 0) => `translate3d(${x - 96}px,-15px,${zz}px) rotateZ(${rz}deg)`;
     if (!RM) {
+      sfx('cutterIn');
       await cut.animate([{ transform: ct(-g.w / 2 - 60, z + 160, -25), opacity: 0 }, { opacity: 1, offset: .4 }, { transform: ct(-g.w / 2 - 6, z + 6, 0) }], { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished;
-      const D = 260 + g.w * 2.4, e = 'cubic-bezier(.45,0,.4,1)';
+      const D = 260 + g.w * 2.4, e = 'cubic-bezier(.45,0,.4,1)'; sfx('slice', { d: D / 1000 });
       slit.animate([{ transform: slit.style.transform }, { transform: `translate3d(${-g.w / 2 - 1}px,-1.5px,${z}px) scaleX(1)` }], { duration: D, easing: e, fill: 'forwards' });
       await cut.animate([{ transform: ct(-g.w / 2 - 6, z + 6) }, { transform: ct(-g.w / 6, z + 4, 2), offset: .35 }, { transform: ct(g.w / 6, z + 6, -2), offset: .7 }, { transform: ct(g.w / 2 + 8, z + 4) }], { duration: D, easing: e, fill: 'forwards' }).finished;
-      cut.animate([{ transform: ct(g.w / 2 + 8, z + 4) }, { transform: ct(g.w / 2 + 90, z + 200, 30), opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+      sfx('cutterOut'); cut.animate([{ transform: ct(g.w / 2 + 8, z + 4) }, { transform: ct(g.w / 2 + 90, z + 200, 30), opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
     }
     // 3. tape splits onto the two long flaps, flaps open (long first, then short)
-    el.classList.add('cut'); slit.remove(); b.cut = true;
+    el.classList.add('cut'); slit.remove(); b.cut = true; sfx('snap');
     await glideP('open', g, 1100); cut.remove();
     await wait(150);
     // 4. packs fly back up to the shelves while the camera pulls back to the table
@@ -345,6 +348,7 @@ export function mountCart(app) {
     boxes.forEach(x => x.g.el.classList.remove('away'));
     const flyCam = glideP('close', null, 1500);
     const its = [...el.querySelectorAll('.bx__it')];
+    if (!RM) its.forEach((_, k) => { sfx('fly', { t: (650 + k * 80) / 1000 }); sfx('shelf', { t: (650 + k * 80 + 1410) / 1000 }); });
     const flights = its.map((img, k) => { const [x, y, zz, rot] = img.dataset.t.split(',').map(Number), at = (X, Y, Z, R, S = 1) => `translate3d(${X}px,${Y}px,${Z}px) rotate(${R}deg) scale(${S})`;
       const tx = x + (((k * 53) % 9) - 4) * 40, lv = [0, 230, 460][k % 3], ty = -1330 + 150 - 70, tz = -90 + lv + 30;
       return RM ? null : img.animate([{ transform: at(x, y, zz, rot) }, { transform: at(x, y, zz + g.h + 60, rot + 20, 1.1), offset: .2, easing: 'cubic-bezier(.3,0,.5,1)' },
@@ -354,10 +358,11 @@ export function mountCart(app) {
     await Promise.all([flyCam, ...flights]); $('#bxt').classList.remove('focus');
     // 5. the empty box closes up and folds away
     glide('close', g, 700); await wait(720);
+    if (!RM) sfx('fold');
     if (!RM) await el.animate([{ transform: el.style.transform, opacity: 1 }, { transform: el.style.transform + ' translateZ(-30px) scale(.4) rotateZ(25deg)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' }).finished;
     saveOrders(orders().map(x => x.no === o.no ? { ...x, st: 'cancelled', cancelledAt: Date.now(), cancelBy: 'customer' } : x)); moveStock(o.items, 1, o.no, 'ลูกค้ายกเลิก');
     busy = false; build(); sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); pose(); kick();
-    showOk(o);
+    showOk(o); sfx('cancelled');
   }
   function close() {
     if (focus < 0 || tw || busy) return; const b = boxes[focus];
@@ -407,14 +412,14 @@ export function mountCart(app) {
     if (!drag.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) { drag.moved = true; view.classList.add('drag'); }
     if (drag.moved) { sTarget = clamp(drag.s - dx * 1.3 / st.cam.k, -60, maxS() + 60); const now = performance.now(); drag.v = (e.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = e.clientX; drag.lt = now; } };
   const onUp = e => { if (!drag) return; kick(); const d = drag; drag = null; view.classList.remove('drag');
-    if (d.moved) { if (performance.now() - d.lt < 90) sTarget -= d.v * 300 / st.cam.k; sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); return; }
+    if (d.moved) { if (performance.now() - d.lt < 90) sTarget -= d.v * 300 / st.cam.k; sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); stepIf(); return; }
     const bx = e.target.closest?.('.bx'); if (bx && focus < 0) open(+bx.dataset.i); };
   addEventListener('pointermove', onMove, { passive: true }); addEventListener('pointerup', onUp);
   view.addEventListener('wheel', e => { if (focus >= 0 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); kick(); sTarget = clamp(sTarget + e.deltaX * 1.2, 0, maxS()); clearTimeout(view._w); view._w = setTimeout(() => { sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); kick(); }, 160); }, { passive: false });
-  $('#bxNav').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { sTarget = clamp(Math.round(sTarget / GAP + +b.dataset.mv) * GAP, 0, maxS()); kick(); } });
+  $('#bxNav').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { sTarget = clamp(Math.round(sTarget / GAP + +b.dataset.mv) * GAP, 0, maxS()); stepIf(); kick(); } });
   $('#bxBack').onclick = close;
-  $('#bxPeek').onclick = () => { if (boxes.length < 2) return; sfx('spin'); sTarget = scroll >= GAP / 2 ? 0 : GAP; kick(); };
-  const onKey = e => { if (e.key === 'Escape') { if (!okEl.hidden) { hideOk(); return; } close(); } if (focus < 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) sTarget = clamp(Math.round(sTarget / GAP + (e.key === 'ArrowRight' ? 1 : -1)) * GAP, 0, maxS()), kick(); };
+  $('#bxPeek').onclick = () => { if (boxes.length < 2) return; sfx('spin'); sTarget = scroll >= GAP / 2 ? 0 : GAP; lastIdx = sTarget / GAP; kick(); };
+  const onKey = e => { if (e.key === 'Escape') { if (!okEl.hidden) { hideOk(); return; } close(); } if (focus < 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) sTarget = clamp(Math.round(sTarget / GAP + (e.key === 'ArrowRight' ? 1 : -1)) * GAP, 0, maxS()), stepIf(), kick(); };
   addEventListener('keydown', onKey);
   const onRs = () => { pose(); kick(); }; addEventListener('resize', onRs);
 
@@ -492,7 +497,7 @@ export function mountCheckout(app) {
   app.querySelectorAll('input[name=pay]').forEach(r => r.onchange = () => { pay = r.value; draw(); });
   app.querySelectorAll('input[name=store]').forEach(r => r.onchange = () => { store = r.value; });
   $('#cApply').onclick = () => { const v = $('#cCode').value.trim(); if (!v) { code = ''; $('#cMsg').textContent = ''; draw(); return; } const c = applyCode(v, it, curPhone());
-    codeMsg(c); code = c.err ? '' : c.pr.code; draw(); };
+    codeMsg(c); sfx(c.err ? 'error' : 'codeOk'); code = c.err ? '' : c.pr.code; draw(); };
   /* a "once per customer" code is checked again when the phone number is known */
   $('#cPhone').addEventListener('change', () => { if (!code) return; const c = applyCode(code, it, curPhone()); if (c.err) { codeMsg(c); code = ''; draw(); } });
   $('#cCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#cApply').click(); } });
@@ -547,16 +552,16 @@ function pack(o, btn) {
   const fit = () => { const k = Math.min(innerWidth / (g.w + 2 * g.fs), innerHeight * .6 / (g.d * 1.7)) * .9; w.style.transform = `translate(${innerWidth / 2}px,${innerHeight * .44}px) scale(${k}) rotateX(16deg) translate3d(0,0,${-g.h}px)`; };
   fit();
   const b = btn?.getBoundingClientRect(), cx = b ? b.left + b.width / 2 : innerWidth / 2, cy = b ? b.top + b.height / 2 : innerHeight / 2;
-  const T = ov.querySelector('#pkT'), steps = [...ov.querySelectorAll('.pk__steps li')], say = (i, m) => { T.textContent = m; steps.forEach((l, k) => l.classList.toggle('on', k <= i)); };
+  const T = ov.querySelector('#pkT'), steps = [...ov.querySelectorAll('.pk__steps li')], say = (i, m) => { sfx('stepTick', { i }); T.textContent = m; steps.forEach((l, k) => l.classList.toggle('on', k <= i)); };
   if (RM) { g.noAnim(true); g.flaps('closed'); g.tape(true); g.label(true); say(3, 'เรียบร้อย!'); return new Promise(r => setTimeout(() => r(ov), 400)); }
-  ov.animate([{ clipPath: `circle(0px at ${cx}px ${cy}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${cx}px ${cy}px)` }], { duration: 380, easing: 'cubic-bezier(.7,0,.2,1)' });
+  sfx('open'); ov.animate([{ clipPath: `circle(0px at ${cx}px ${cy}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${cx}px ${cy}px)` }], { duration: 380, easing: 'cubic-bezier(.7,0,.2,1)' });
   const at = (ms, f) => setTimeout(f, ms);
   return new Promise(res => {
     at(330, () => { say(0, 'ปิดฝาข้างสั้น'); g.flaps('closed', 'short'); });
     at(600, () => { say(1, 'ปิดฝาข้างยาว'); g.flaps('closed', 'long'); });
     at(900, () => { say(2, 'ติดเทปตรงกลาง'); g.tape(true); });
     at(1220, () => { say(3, 'แปะป้ายที่อยู่'); g.slap(); });
-    at(1520, () => { T.textContent = 'แพ็กเสร็จ!'; ov.classList.add('ok'); sfx('register'); sfx('paid', { t: .25 }); });
+    at(1520, () => { T.textContent = 'แพ็กเสร็จ!'; ov.classList.add('ok'); sfx('stamp'); sfx('register', { t: .08 }); sfx('paid', { t: .3 }); });
     at(1800, () => res(ov));
   });
 }

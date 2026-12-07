@@ -90,7 +90,10 @@ Browsers allow audio only after the first tap or key press, so the intro is sile
 | Add to cart | pouch crinkle on pick-up, wicker thunk when it lands in the basket | `addToCart()` |
 | Qty + / − / remove / empty | pop up / pop down / crinkle / whoosh + thunk | `setQty`, `removeLine`, `clearCart` |
 | Box flaps, tape, label | cardboard thump, tape rip, slap | `makeBox` (`g.flaps`, `g.tape`, `g.slap`) |
-| Payment done | cash register (drawer, bell, coins) + rising marimba | `pack()` in `boxes.js` |
+| Packing scene | scene opens (whoosh), a tick per step, flaps, tape rip, label slap, PAID stamp, cash register, rising marimba | `pack()` in `boxes.js` |
+| Cancel an order | label peels, cutter blade ratchets out and drops in, slices along the tape, tape snaps, flaps open, each pack crinkles up and clinks onto the shelf, empty box folds, soft confirm chord | `cancelOrder()` in `boxes.js` |
+| Cart scene | camera zoom whoosh, flaps open/close in time with the animation, packs thud into the basket, marimba step when swiping between boxes | `glide()`, `drop()`, `stepIf()` |
+| Discount code at checkout | rising three notes / buzz | `#cApply` |
 | Carousel / brand change | marimba note on a C-major pentatonic step | `home.js` `change()`, `promos.js` `onLive()` |
 | Promo story step, swipe to shelf | short swoosh | `setStep()`, `#bxPeek` |
 | Copy code | zip + two notes | `copyCode()` |

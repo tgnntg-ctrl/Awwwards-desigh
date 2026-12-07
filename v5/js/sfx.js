@@ -73,7 +73,7 @@ const S = {
   error: () => { tone(220, .1, { type: 'square', g: .045 }); tone(165, .14, { type: 'square', g: .045, t: .1 }); },
   spin: () => whoosh(.38, { g: .1, lo: 500, hi: 2400 }),
   flap: o => { tone(150, .08, { f1: 85, g: .22, t: o.t || 0 }); noise(.05, { f0: 600, type: 'lowpass', g: .16, t: o.t || 0 }); },
-  flapOpen: () => { noise(.09, { f0: 900, f1: 400, type: 'lowpass', g: .12 }); tone(120, .07, { f1: 160, g: .1 }); },
+  flapOpen: o => { noise(.09, { f0: 900, f1: 400, type: 'lowpass', g: .12, t: o.t || 0 }); tone(120, .07, { f1: 160, g: .1, t: o.t || 0 }); },
   tape: () => { noise(.36, { f0: 1100, f1: 3800, q: 1.4, g: .22, am: 46 }); noise(.04, { f0: 3000, q: 2, g: .08, t: .34 }); },
   slap: o => { noise(.04, { f0: 1600, type: 'lowpass', g: .32, t: o.t || 0 }); tone(210, .06, { f1: 120, g: .18, t: o.t || 0 }); },
   register: o => { const t = o.t || 0; noise(.16, { f0: 500, type: 'lowpass', g: .22, t }); thunk(t + .14, .3); bell(2637, t + .12, .1, .9); bell(3520, t + .28, .09, 1); for (let i = 0; i < 7; i++) tone(2800 + Math.random() * 2400, .07, { type: 'triangle', g: .035, t: t + .32 + i * .045 }); },
@@ -84,10 +84,27 @@ const S = {
   boing: o => { const k = Math.min(1, (o.v ?? 8) / 16); tone(260 + k * 120, .22, { f1: 520 + k * 200, g: .08 + k * .1, curve: 'lin' }); tone(520, .14, { f1: 300, g: .05, t: .1 }); },
   chime: () => [523.25, 783.99, 1046.5, 1318.51].forEach((f, i) => mar(f, i * .07, .14)),
   bye: () => { mar(783.99, 0, .12); mar(523.25, .1, .12); },
+  /* cancel an order */
+  peel: () => { noise(.22, { f0: 2600, f1: 900, q: 1.2, g: .16, am: 70 }); noise(.3, { f0: 1800, f1: 600, q: .8, g: .05, t: .2, a: .1 }); }, // sticker label peels off, then flutters
+  cutterIn: () => { for (let i = 0; i < 4; i++) tick(2600 + i * 180, i * .045, .07); whoosh(.3, { g: .08, t: .12, lo: 900, hi: 2600 }); tone(3200, .05, { type: 'triangle', g: .05, t: .38 }); }, // blade ratchets out, cutter drops in, touches the tape
+  slice: o => { const d = o.d || .7; noise(d, { f0: 3000, f1: 5200, q: 2.4, g: .17, a: .03, am: 90 }); noise(d, { f0: 800, f1: 1100, q: 1, g: .05, a: .03 }); noise(.05, { f0: 2500, q: 2, g: .1, t: d - .02 }); }, // blade scratching along the tape
+  cutterOut: () => whoosh(.32, { g: .08, lo: 700, hi: 2400 }),
+  snap: () => { noise(.03, { f0: 4000, q: 1.5, g: .2 }); tone(260, .09, { f1: 140, g: .12 }); }, // the cut tape lets go
+  fly: o => { crinkle(o.t || 0, 4, .06); whoosh(.4, { g: .05, t: (o.t || 0) + .05, lo: 600, hi: 2000 }); },
+  shelf: o => { tone(240, .08, { f1: 150, g: .14, t: o.t || 0 }); noise(.04, { f0: 1200, type: 'lowpass', g: .08, t: o.t || 0 }); }, // pack set down on a metal shelf
+  fold: () => { for (let i = 0; i < 5; i++) noise(.04, { f0: 500 + Math.random() * 500, type: 'lowpass', g: .14, t: i * .05 }); whoosh(.35, { up: false, g: .08, t: .1 }); },
+  bkdrop: o => { thunk(o.t || 0, .2); crinkle((o.t || 0) - .03, 3, .05); },
+  cancelled: () => { mar(783.99, 0, .12); mar(659.25, .1, .12); mar(1046.5, .24, .13, .6); },
+  /* pack + misc */
+  open: () => whoosh(.5, { g: .07, lo: 300, hi: 1400 }),
+  close: () => whoosh(.45, { up: false, g: .06, lo: 300, hi: 1400 }),
+  stepTick: o => { tick(1300 + (o.i || 0) * 160, 0, .08); },
+  stamp: o => { tone(120, .12, { f1: 60, g: .32, t: o.t || 0 }); noise(.06, { f0: 1800, type: 'lowpass', g: .2, t: o.t || 0 }); },
+  codeOk: () => { mar(659.25, 0, .13); mar(987.77, .08, .13); mar(1318.51, .16, .14); },
   soundOn: () => { mar(783.99, 0, .14); mar(1046.5, .07, .14); },
 };
 /* minimum gap between repeats of the same sound (ms), so fast scrolling or dragging never machine-guns */
-const GAP = { hover: 50, slide: 40, kibble: 30, step: 60, boing: 90, error: 300, toast: 150, tap: 40, spin: 200, flap: 60 };
+const GAP = { bkdrop: 0, shelf: 0, fly: 0, stepTick: 0, flapOpen: 0, hover: 50, slide: 40, kibble: 30, step: 60, boing: 90, error: 300, toast: 150, tap: 40, spin: 200, flap: 0 };
 
 export function sfx(name, o = {}) {
   if (!on || !ctx || ctx.state !== 'running' || !S[name]) return;
