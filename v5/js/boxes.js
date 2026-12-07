@@ -18,6 +18,8 @@ const thDate = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', mo
 const statusOf = o => { const h = (Date.now() - o.at) / 36e5; return o.how === 'pick' ? (h < 2 ? 'กำลังเตรียมของ' : 'พร้อมรับที่ร้าน') : h < 24 ? 'แพ็กแล้ว รอส่ง' : h < 48 ? 'กำลังจัดส่ง' : 'ส่งถึงแล้ว'; };
 
 /* ---------- 3D box ---------- */
+const PAW = '<svg class="bx__paw" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="8" ry="7"/><circle cx="9" cy="17" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="24" cy="9" r="4"/><circle cx="31" cy="17" r="4"/></svg>';
+const ICONS = ['<path d="M8 20V6M4 10l4-4 4 4M18 20V6M14 10l4-4 4 4"/>', '<path d="M4 13a9 9 0 0 1 18 0zM13 13v6a2 2 0 0 1-4 0M13 4v0"/>', '<path d="M8 4h10l-1 7a4 4 0 0 1-8 0zM13 15v6M9 21h8"/>'].map(p => `<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`).join('');
 const dims = n => n <= 3 ? [220, 150, 110] : n <= 8 ? [280, 190, 130] : [340, 228, 150];
 const ANG = { closed: [0, 0], loose: [104, 118], open: [178, 184] }; // [short, long] flap angles
 export function makeBox({ items = [], state = 'loose', taped = false, tag = '', label = null, card = null }) {
@@ -36,15 +38,18 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   }
   el.innerHTML = `<div class="bx__sh" style="width:${w}px;height:${d}px;${T(-w / 2 + 12, -d / 2 + 12, .5)}"></div>
     <div class="bx__f bx__bot" style="width:${w}px;height:${d}px;${T(-w / 2, -d / 2, 1)}">${n ? '' : '<span class="disp">EMPTY</span>'}</div>${inner}
-    <div class="bx__f bx__w" style="width:${w}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateX(-90deg)')}"></div>
-    <div class="bx__f bx__w" style="width:${d}px;height:${h}px;${T(w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}"></div>
-    <div class="bx__f bx__w" style="width:${d}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}"></div>
-    <div class="bx__f bx__w bx__front" style="width:${w}px;height:${h}px;${T(-w / 2, d / 2, h, 'rotateX(-90deg)')}"><b class="disp">ALLABOUTPET</b>${tag ? `<span class="bx__stk">${tag}</span>` : ''}<i class="bx__up" aria-hidden="true">↑↑</i></div>
+    <div class="bx__f bx__w bx__in" style="width:${w}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateX(-90deg)')}"></div>
+    <div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${T(w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}">${PAW}<span>KEEP DRY · เก็บในที่แห้ง</span></div>
+    <div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}">${PAW}<span>KEEP DRY · เก็บในที่แห้ง</span></div>
+    <div class="bx__f bx__w bx__front" style="width:${w}px;height:${h}px;${T(-w / 2, d / 2, h, 'rotateX(-90deg)')}">
+      <div class="bx__brand">${PAW}<b class="disp">ALLABOUTPET</b><small>PET FOOD · BANGKOK</small>${tag && !label ? `<span class="bx__stk">${esc(tag)}</span>` : ''}</div>
+      ${label ? `<div class="bx__ship"><i>SHIP TO · ผู้รับ</i><b>${esc(label.to)}</b><span>${esc(label.addr)}</span><em>${esc(label.no)}</em></div>` : ''}
+      <div class="bx__icons" aria-hidden="true">${ICONS}</div><span class="bx__size">BOX-${units(items) <= 3 ? 'S' : units(items) <= 8 ? 'M' : 'L'} · ${w}×${d}×${h}</span></div>
     <div class="bx__fl s" data-f="e" style="width:${d}px;height:${fs}px"></div><div class="bx__fl s" data-f="w" style="width:${d}px;height:${fs}px"></div>
     <div class="bx__fl l" data-f="n" style="width:${w}px;height:${fl}px"></div><div class="bx__fl l" data-f="s" style="width:${w}px;height:${fl}px"></div>
     <div class="bx__tape" style="width:${w + 2}px;height:${tw}px"><span>ALLABOUTPET ✦ ALLABOUTPET ✦ ALLABOUTPET ✦ ALLABOUTPET</span></div>
     <div class="bx__tend" data-t="e" style="width:${tw}px;height:${h * .42}px"></div><div class="bx__tend" data-t="w" style="width:${tw}px;height:${h * .42}px"></div>
-    ${label ? `<div class="bx__lbl" style="width:${w * .5}px;height:${d * .36}px;font-size:${d * .052}px"><b>${esc(label.to)}</b><span>${esc(label.addr)}</span><i class="bx__bar" aria-hidden="true"></i><em>${esc(label.no)}</em></div>` : ''}
+    ${label ? `<div class="bx__lbl" style="width:${w * .76}px;height:${d / 2 - tw / 2 - 12}px;font-size:${d * .037}px"><div class="bx__lblh"><i>SHIP TO · ผู้รับ</i><em>${esc(label.no)}</em></div><b>${esc(label.to)}</b><span>${esc(label.addr)}</span><i class="bx__bar" aria-hidden="true"></i></div>` : ''}
     ${card ? `<div class="bx__card" style="${T(-95, d / 2 + 26, 1)}"><b>${card[0]}</b><span>${card[1]}</span></div>` : ''}`;
   const g = { w, d, h, fs, fl, tw, el };
   const flapT = (f, a) => f === 'n' ? `translate3d(${-w / 2}px,${-d / 2}px,${h + 1.5}px) rotateX(${a}deg)` : f === 's' ? `translate3d(${w / 2}px,${d / 2}px,${h + 1.5}px) rotateZ(180deg) rotateX(${a}deg)`
@@ -53,7 +58,7 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   g.angles = (as, al) => { el.classList.add('bx--now'); el.querySelectorAll('.bx__fl').forEach(f => { const sh = f.classList.contains('s'); f.style.transform = flapT(f.dataset.f, sh ? as : al); }); };
   g.tape = on => { el.querySelector('.bx__tape').style.transform = `translate3d(${-w / 2 - 1}px,${-tw / 2}px,${h + 3}px) scaleX(${on ? 1 : 0})`;
     el.querySelectorAll('.bx__tend').forEach(t => t.style.transform = `translate3d(${t.dataset.t === 'e' ? w / 2 + 1 : -w / 2 - 1}px,${-tw / 2}px,${h + 1}px) rotateZ(90deg) rotateX(-90deg) scaleY(${on ? 1 : 0})`); };
-  const lblT = (z = 0, r = -3, s = 1) => `translate3d(${-w * .14}px,${d * .11}px,${h + 4 + z}px) rotateZ(${r}deg) scale(${s})`;
+  const lblT = (z = 0, r = -1.5, s = 1) => `translate3d(${-w * .38}px,${tw / 2 + 6}px,${h + 4 + z}px) rotateZ(${r}deg) scale(${s})`;
   g.label = on => { const l = el.querySelector('.bx__lbl'); if (l) { l.style.transform = lblT(); l.style.opacity = on ? 1 : 0; } };
   g.slap = () => { const l = el.querySelector('.bx__lbl'); if (!l) return; l.style.opacity = 1; l.animate([{ transform: lblT(160, -16, 1.5), opacity: 0 }, { transform: lblT(0, 2, .96), opacity: 1, offset: .7 }, { transform: lblT() }], { duration: 300, easing: 'cubic-bezier(.3,0,.3,1)' }); };
   g.noAnim = on => el.classList.toggle('bx--now', on);
@@ -84,10 +89,44 @@ function stage(view, world) {
     step(dt, rate = .12) { const f = 1 - Math.pow(1 - rate, dt); let moving = false; for (const k in tgt) { const d = tgt[k] - cam[k]; if (Math.abs(d) > .001) { cam[k] += d * f; moving = true; } } put(); return moving; } };
 }
 
+
+/* warehouse back wall: one static SVG tile (repeat-x), drawn once, so phones only composite it */
+let WALL = '';
+function wallURL() {
+  if (WALL) return WALL;
+  const C = ['#FFC23D', '#E8664A', '#5DB7F2', '#FF9EC7', '#B89BF5', '#8BD17C'], K = 'stroke="#000" stroke-width="3"';
+  let g = `<rect width="1200" height="820" fill="#EDB23F"/>`;
+  for (let x = 0; x < 1200; x += 24) g += `<rect x="${x}" y="0" width="10" height="820" fill="rgba(0,0,0,.06)"/>`;
+  g += `<rect x="0" y="0" width="1200" height="40" fill="#2a2a2a"/>`;
+  for (const x of [150, 450, 750, 1050]) g += `<path d="M${x} 40v40" stroke="#000" stroke-width="3"/><path d="M${x - 34} 112l14-32h40l14 32z" fill="#111"/><ellipse cx="${x}" cy="116" rx="34" ry="7" fill="#FFF3C4" ${K}/>`;
+  g += `<rect x="700" y="146" width="440" height="70" fill="#000"/><text x="920" y="196" text-anchor="middle" font-family="Impact,'Arial Black',sans-serif" font-size="40" letter-spacing="3" fill="#FFC23D">ALLABOUTPET · STOCK ROOM</text>`;
+  g += `<rect x="60" y="150" width="160" height="56" fill="#fff" ${K}/><text x="140" y="188" text-anchor="middle" font-family="Impact,'Arial Black',sans-serif" font-size="30" fill="#000">AISLE 0${1}</text>`;
+  const sack = (x, y, w, h, c) => `<path d="M${x} ${y + 10}q${w / 2} -16 ${w} 0v${h - 18}q-${w / 2} 12 -${w} 0z" fill="${c}" ${K}/><rect x="${x}" y="${y + 18}" width="${w}" height="${h * .16}" fill="#000"/><circle cx="${x + w / 2}" cy="${y + h * .62}" r="${w * .2}" fill="#fff" ${K}/><circle cx="${x + w / 2}" cy="${y + h * .64}" r="${w * .07}" fill="#000"/>`;
+  const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#D7A263" ${K}/><rect x="${x}" y="${y + h * .42}" width="${w}" height="${h * .16}" fill="#FFC23D" stroke="#000" stroke-width="2"/><rect x="${x + w * .58}" y="${y + h * .68}" width="${w * .3}" height="${h * .2}" fill="#fff" stroke="#000" stroke-width="2"/>`;
+  const pallet = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="14" fill="#A8743F" ${K}/><rect x="${x + 8}" y="${y + 14}" width="24" height="12" fill="#8A5A2E" ${K}/><rect x="${x + w / 2 - 12}" y="${y + 14}" width="24" height="12" fill="#8A5A2E" ${K}/><rect x="${x + w - 32}" y="${y + 14}" width="24" height="12" fill="#8A5A2E" ${K}/>`;
+  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (const bx of [48, 618]) { // two bays per tile
+    for (const [top, base] of [[262, 432], [452, 622], [642, 800]]) {
+      let x = bx + 14;
+      if (base === 800) { g += pallet(bx + 20, base - 26, 250) + pallet(bx + 290, base - 26, 230); }
+      const floor = base === 800 ? base - 26 : base;
+      while (x < bx + 520) {
+        const t = rnd();
+        if (t < .55) { const w = 64 + rnd() * 18, h = Math.min(floor - top - 8, 118 + rnd() * 28); g += sack(x, floor - h, w, h, C[Math.floor(rnd() * C.length)]); x += w + 8; }
+        else { const w = 92 + rnd() * 40, h = 58 + rnd() * 26; g += box(x, floor - h, w, h); if (floor - h - 60 > top && rnd() < .6) g += box(x + 10, floor - h - 54, w - 20, 54); x += w + 8; }
+      }
+    }
+    g += `<rect x="${bx}" y="250" width="16" height="570" fill="#2F5DA8" ${K}/><rect x="${bx + 538}" y="250" width="16" height="570" fill="#2F5DA8" ${K}/>`;
+    for (const y of [432, 622]) g += `<rect x="${bx}" y="${y}" width="554" height="18" fill="#E8664A" ${K}/>`;
+  }
+  g += `<rect x="0" y="800" width="1200" height="20" fill="#000"/>`;
+  return (WALL = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820">${g}</svg>`)}")`);
+}
+
 /* ================= CART PAGE ================= */
 export function mountCart(app) {
   app.innerHTML = `<section class="bxt" id="bxt" aria-label="ตะกร้าและออเดอร์ของฉัน">
-    <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWorld"><div class="bxt__mat" id="bxMat"></div></div></div>
+    <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWorld"><div class="bxt__wall" id="bxWall" aria-hidden="true"></div><div class="bxt__mat" id="bxMat"></div></div></div>
     <div class="bxt__head"><p class="bxt__k disp">MY CART · กล่องของฉัน</p><h1 class="bxt__h disp">YOUR BOXES</h1>
       <p class="bxt__s"><span><i class="dot o"></i>กล่องไม่มีเทป = ตะกร้าที่ยังไม่ชำระ</span><span><i class="dot c"></i>กล่องติดเทป = ออเดอร์ที่สั่งแล้ว</span></p></div>
     <p class="bxt__hint" id="bxHint">แตะกล่องเพื่อเปิดดูของข้างใน</p>
@@ -103,9 +142,10 @@ export function mountCart(app) {
     world.querySelectorAll('.bx').forEach(b => b.remove());
     const it = cartItems(), list = orders();
     const cb = makeBox({ items: it, state: focus === 0 ? 'open' : 'closed', tag: 'ยังไม่ชำระ', card: [it.length ? 'ตะกร้า · ยังไม่ชำระ' : 'ตะกร้า · ยังว่าง', it.length ? `${cartCount()} ชิ้น · ${baht(subtotal())}` : 'แตะเพื่อดู'] });
-    boxes = [{ kind: 'cart', g: cb }].concat(list.map(o => ({ kind: 'order', o, g: makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th || 'สาขา') : o.addr, no: o.no }, card: ['#' + o.no + ' · ' + statusOf(o), `${thDate(o.at)} · ${baht(o.total)}`] }) })));
+    boxes = [{ kind: 'cart', g: cb }].concat(list.map(o => ({ kind: 'order', o, g: makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th || 'สาขา') : `${o.addr} ${o.zip}`, no: o.no }, card: ['#' + o.no + ' · ' + statusOf(o), `${thDate(o.at)} · ${baht(o.total)}`] }) })));
     boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
     const mat = $('#bxMat'), x0 = -900, x1 = (boxes.length - 1) * GAP + 900; mat.style.cssText = `width:${x1 - x0}px;height:2200px;transform:translate3d(${x0}px,-420px,0)`;
+    $('#bxWall').style.cssText = `background-image:${wallURL()};width:${x1 - x0}px;transform:translate3d(${x0}px,-420px,820px) rotateX(-90deg)`;
     $('#bxNav').hidden = boxes.length < 2;
     const n = cartCount();
     $('#bxBar').innerHTML = n ? `<span class="bxt__sum"><b>ตะกร้า ${n} ชิ้น</b> ${baht(subtotal())}</span><a class="bxt__go" href="#checkout">ชำระเงิน →</a>` : `<span class="bxt__sum"><b>ตะกร้ายังว่าง</b></span><a class="bxt__go" href="#shop">ไปร้านค้า →</a>`;
@@ -300,7 +340,7 @@ function pack(o, btn) {
     <div class="pk__cap"><ol class="pk__steps" aria-hidden="true"><li></li><li></li><li></li><li></li></ol><p class="pk__t disp" id="pkT">กำลังแพ็กของ…</p></div><div class="pk__done disp" aria-hidden="true">PAID ✓</div>`;
   document.body.appendChild(ov);
   const s = STORES.find(x => x.id === o.store);
-  const g = makeBox({ items: o.items, state: 'open', label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + s.th : o.addr, no: o.no } }), w = ov.querySelector('.pk__world');
+  const g = makeBox({ items: o.items, state: 'open', label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + s.th : `${o.addr} ${o.zip}`, no: o.no } }), w = ov.querySelector('.pk__world');
   w.appendChild(g.el);
   const fit = () => { const k = Math.min(innerWidth / (g.w + 2 * g.fs), innerHeight * .6 / (g.d * 1.7)) * .9; w.style.transform = `translate(${innerWidth / 2}px,${innerHeight * .44}px) scale(${k}) rotateX(16deg) translate3d(0,0,${-g.h}px)`; };
   fit();
@@ -332,7 +372,7 @@ export function mountDone(app, no) {
       <div class="dn__cta"><a class="auth__go" href="#cart">ดูกล่องของฉัน</a><a class="auth__ghost" href="#shop">ช้อปต่อ</a></div>
       <p class="bxp__note">ร้านตัวอย่าง: ไม่มีการตัดเงินหรือส่งของจริง</p></div>
     <div class="dn__box" id="dnBox" aria-hidden="true"><div class="dn__w" id="dnW"></div></div></section>`;
-  const g = makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + s.th : o.addr, no: o.no } }), v = app.querySelector('#dnBox'), w = app.querySelector('#dnW');
+  const g = makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + s.th : `${o.addr} ${o.zip}`, no: o.no } }), v = app.querySelector('#dnBox'), w = app.querySelector('#dnW');
   w.appendChild(g.el);
   const fit = () => { const k = Math.min(v.clientWidth / (g.w * 1.5), v.clientHeight / (g.d * 2.6), 1.6); w.style.transform = `translate(${v.clientWidth / 2}px,${v.clientHeight * .55}px) scale(${k}) rotateX(52deg) rotateZ(-14deg) translate3d(0,0,${-g.h / 2}px)`; };
   fit(); addEventListener('resize', fit);
