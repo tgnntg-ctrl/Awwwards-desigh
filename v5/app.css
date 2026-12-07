@@ -2018,3 +2018,13 @@ body:has(.bk.on) .toast{bottom:auto;top:84px;transform:translate(-50%,-160px)}bo
 .bxt.focus .bxt__peek{opacity:0;pointer-events:none;visibility:hidden}
 @media (max-width:760px){.bxt__peek{bottom:84px;max-width:58vw;padding:8px 10px;gap:8px}.bxt__peek svg{width:34px}.bxt__peek b{font-size:13.5px}.bxt__peek .pk__t span{font-size:11.5px}.bxt__peek .pk__ar{font-size:28px}.bxt__hint{max-width:36vw;line-height:1.3}}
 @media (prefers-reduced-motion:reduce){.bxt__peek .pk__ar{animation:none}}
+
+/* sound on/off (header) */
+.sndbtn{position:relative;width:44px;height:44px;border:var(--line);background:#fff;color:#000;display:grid;place-items:center;box-shadow:var(--sh);cursor:pointer;transition:transform .15s var(--ease),box-shadow .15s}
+.sndbtn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 #000}
+.sndbtn svg{width:24px;height:24px}
+.sndbtn .x{display:none}.sndbtn.off .w{display:none}.sndbtn.off .x{display:block}.sndbtn.off{background:#F4ECDD;color:#777}
+.sndbtn:not(.off) .w{animation:sndW 1.6s ease-in-out infinite;transform-origin:12px 12px}
+@keyframes sndW{50%{opacity:.45}}
+@media (max-width:480px){.sndbtn{width:40px;height:40px}.sndbtn svg{width:21px;height:21px}.hd__r{gap:8px}}
+@media (prefers-reduced-motion:reduce){.sndbtn .w{animation:none!important}}

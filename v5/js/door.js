@@ -8,6 +8,7 @@
 import { PRODUCTS, baht } from './data.js';
 import { thumb } from './gl.js';
 import { RM, settle, decoded, cartItems, cartCount, subtotal, onCart } from './main.js';
+import { sfx } from './sfx.js';
 
 let tap = [innerWidth / 2, innerHeight * .9];
 addEventListener('pointerdown', e => { tap = [e.clientX, e.clientY]; }, { capture: true, passive: true });
@@ -59,17 +60,18 @@ export async function shopDoors(color, mid) {
   set(0);
   // 1. the shop front fades in over the current page (opacity + a little scale: compositor only, no repaint per frame)
   await decoded(ov, 30, 300);
-  ov.style.transformOrigin = `${tap[0]}px ${tap[1]}px`;
+  ov.style.transformOrigin = `${tap[0]}px ${tap[1]}px`; if (!skip) sfx('doorIn');
   await ov.animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: skip ? 1 : 320, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' }).finished;
   ov.style.opacity = 1; ov.getAnimations().forEach(a => a.cancel());
   // 2. the bell rings (runs on the compositor) while the shop page mounts underneath and paints, so nothing looks frozen
-  if (!skip) { bell.animate([{ rotate: '0deg' }, { rotate: '24deg' }, { rotate: '-20deg' }, { rotate: '14deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], { duration: 900, easing: 'ease-out' }); $('.sd__ding').classList.add('on'); }
+  if (!skip) { sfx('bell'); bell.animate([{ rotate: '0deg' }, { rotate: '24deg' }, { rotate: '-20deg' }, { rotate: '14deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], { duration: 900, easing: 'ease-out' }); $('.sd__ding').classList.add('on'); }
   const t1 = performance.now(); await mid(); await settle();
   await wait(Math.max(0, 420 - (performance.now() - t1)));
   // 3. press, swing inward, bump the stop: one keyframe animation per part, run by the compositor (smooth even on slow phones)
   const D = 1020, run = (el, kf, o = {}) => { const a = el.animate(kf, { duration: D, fill: 'forwards', ...o }); anims.push(a); return a; };
   const swing = sg => [{ transform: 'rotateY(0deg)', easing: 'cubic-bezier(.45,0,.55,1)' }, { transform: `rotateY(${sg * -1.6}deg)`, offset: .18, easing: 'cubic-bezier(.22,.8,.25,1)' },
     { transform: `rotateY(${sg * (MAX + 4)}deg)`, offset: .82, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: `rotateY(${sg * MAX}deg)` }];
+  if (!skip) { sfx('creak', { t: D * .16 / 1000 }); sfx('doorStop', { t: D * .8 / 1000 }); }
   run(L, swing(1)); run(R, swing(-1));
   [shL, shR].forEach(el => run(el, [{ opacity: 0 }, { opacity: 0, offset: .18 }, { opacity: .5, offset: .82 }, { opacity: .48 }]));
   run(sign, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(0deg)', offset: .18 }, { transform: 'rotate(-34deg)', offset: .7 }, { transform: 'rotate(-26deg)' }]);
@@ -78,7 +80,7 @@ export async function shopDoors(color, mid) {
   const r = $('.sd__way').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.25, tx = innerWidth / 2 - cx, ty = innerHeight / 2 - cy;
   scene.style.transformOrigin = `${cx}px ${cy}px`; $('.sd__skip')?.remove();
-  const W = 760;
+  const W = 760; if (!skip) sfx('walkIn');
   run(scene, [{ transform: 'none' }, { transform: `translate(${tx}px,${ty}px) scale(${S})` }], { duration: W, easing: 'cubic-bezier(.55,0,.3,1)' });
   document.querySelector('#app').animate([{ transform: 'scale(.9)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: W, delay: skip ? 0 : 160, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
   await run(ov, [{ opacity: 1 }, { opacity: 1, offset: .25 }, { opacity: 0 }], { duration: W, easing: 'linear' }).finished;

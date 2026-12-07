@@ -4,6 +4,7 @@ import { BRANDS, byId, baht } from './data.js';
 import { Pack, raycast, view, thumb, PHONE } from './gl.js';
 import { RM, TOUCH, clamp, lerp, easeIO, esc, scrollY_, scrollTo, toast, setFlav } from './main.js';
 import { PROMOS, shown, condText } from './codes.js';
+import { sfx } from './sfx.js';
 
 export { PROMOS };
 const HEROP = { aap: 'chicken', kibbo: 'beef', neko: 'tuna', muncho: 'jerky', pawlab: 'senior' };
@@ -16,7 +17,7 @@ const mixS = (a, b, t) => { const o = {}; for (const k of ['x', 'y', 'h', 'rz', 
 const GL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%';
 
 export function copyCode(code) {
-  const ok = () => toast(`คัดลอกโค้ด ${code} แล้ว ใช้ตอนชำระเงินได้เลย`);
+  sfx('copy'); const ok = () => toast(`คัดลอกโค้ด ${code} แล้ว ใช้ตอนชำระเงินได้เลย`);
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(ok, () => toast(`โค้ดคือ ${code}`)); else toast(`โค้ดคือ ${code}`);
 }
 export const ALLB = { id: 'all', name: 'ทุกแบรนด์', th: 'ใช้ได้ทั้งร้าน', color: '#FFC23D' };
@@ -94,7 +95,7 @@ export function mountPromos(app) {
     t.appendChild(nw);
     $('#pSub').textContent = `${maxOff(b.id)} · ${promosOf(b.id).length} โปร`;
     app.querySelectorAll('[data-bi]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.bi === i));
-    setFlav(b.color); buildIcons(); step = -1;
+    setFlav(b.color); buildIcons(); step = -1; sfx('step', { i });
     if (!promosOf(b.id).length) { $('#sTag').textContent = b.name; $('#sTitle').textContent = 'COMING SOON'; $('#sTh').textContent = 'ตอนนี้ยังไม่มีโปรของแบรนด์นี้'; $('#sBody').textContent = 'ดูโปรของแบรนด์อื่น หรือกลับมาเช็กใหม่เร็วๆ นี้'; $('#sUntil').textContent = ''; app.querySelector('.ps2__cp').hidden = true; } else app.querySelector('.ps2__cp').hidden = false;
   }
   $('#pPrev').onclick = () => setBrand(target - 1); $('#pNext').onclick = () => setBrand(target + 1);
@@ -129,6 +130,7 @@ export function mountPromos(app) {
     decode($('#sTitle'), p.title);
     app.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', +b.dataset.st === i));
     // swap the pack mid-spin
+    sfx('spin');
     spin = { t0: performance.now(), id: p.pid, swapped: false };
   }
   let spin = null, spinR = 0;

@@ -9,6 +9,7 @@ import { me, fmtPhone, normPhone } from './auth.js';
 import { STORES } from './stores.js';
 import { applyCode } from './codes.js';
 import { statusKey, statusTh, moveStock, trackOf, CARRIERS } from './ops.js';
+import { sfx } from './sfx.js';
 
 /* ---------- orders ---------- */
 const okey = () => 'aap-orders-' + (me()?.phone || 'guest');
@@ -73,13 +74,13 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   const g = { w, d, h, fs, fl, tw, el };
   const flapT = (f, a) => f === 'n' ? `translate3d(${-w / 2}px,${-d / 2}px,${h + 1.5}px) rotateX(${a}deg)` : f === 's' ? `translate3d(${w / 2}px,${d / 2}px,${h + 1.5}px) rotateZ(180deg) rotateX(${a}deg)`
     : f === 'e' ? `translate3d(${w / 2}px,${-d / 2}px,${h + .5}px) rotateZ(90deg) rotateX(${a}deg)` : `translate3d(${-w / 2}px,${d / 2}px,${h + .5}px) rotateZ(-90deg) rotateX(${a}deg)`;
-  g.flaps = (st, part = 'all') => { const [as, al] = ANG[st]; el.querySelectorAll('.bx__fl').forEach(f => { const s = f.classList.contains('s'); if (part === 'all' || (part === 'short') === s) f.style.transform = flapT(f.dataset.f, s ? as : al); }); g.state = st; };
+  g.flaps = (st, part = 'all') => { if (el.isConnected && !el.classList.contains('bx--now') && (part !== 'all' || st !== g.state)) sfx(st === 'open' ? 'flapOpen' : 'flap'); const [as, al] = ANG[st]; el.querySelectorAll('.bx__fl').forEach(f => { const s = f.classList.contains('s'); if (part === 'all' || (part === 'short') === s) f.style.transform = flapT(f.dataset.f, s ? as : al); }); g.state = st; };
   g.angles = (as, al) => { el.classList.add('bx--now'); el.querySelectorAll('.bx__fl').forEach(f => { const sh = f.classList.contains('s'); f.style.transform = flapT(f.dataset.f, sh ? as : al); }); };
-  g.tape = on => { el.querySelector('.bx__tape').style.transform = `translate3d(${-w / 2 - 1}px,${-tw / 2}px,${h + 3}px) scaleX(${on ? 1 : 0})`;
+  g.tape = on => { if (on && el.isConnected && !el.classList.contains('bx--now')) sfx('tape'); el.querySelector('.bx__tape').style.transform = `translate3d(${-w / 2 - 1}px,${-tw / 2}px,${h + 3}px) scaleX(${on ? 1 : 0})`;
     el.querySelectorAll('.bx__tend').forEach(t => t.style.transform = `translate3d(${t.dataset.t === 'e' ? w / 2 + 1 : -w / 2 - 1}px,${-tw / 2}px,${h + 1}px) rotateZ(90deg) rotateX(-90deg) scaleY(${on ? 1 : 0})`); };
   const lblT = (z = 0, r = -1.5, s = 1) => `translate3d(${-w * .38}px,${tw / 2 + 6}px,${h + 4 + z}px) rotateZ(${r}deg) scale(${s})`;
   g.label = on => { const l = el.querySelector('.bx__lbl'); if (l) { l.style.transform = lblT(); l.style.opacity = on ? 1 : 0; } };
-  g.slap = () => { const l = el.querySelector('.bx__lbl'); if (!l) return; l.style.opacity = 1; l.animate([{ transform: lblT(160, -16, 1.5), opacity: 0 }, { transform: lblT(0, 2, .96), opacity: 1, offset: .7 }, { transform: lblT() }], { duration: 300, easing: 'cubic-bezier(.3,0,.3,1)' }); };
+  g.slap = () => { const l = el.querySelector('.bx__lbl'); if (!l) return; sfx('slap', { t: .2 }); l.style.opacity = 1; l.animate([{ transform: lblT(160, -16, 1.5), opacity: 0 }, { transform: lblT(0, 2, .96), opacity: 1, offset: .7 }, { transform: lblT() }], { duration: 300, easing: 'cubic-bezier(.3,0,.3,1)' }); };
   g.noAnim = on => el.classList.toggle('bx--now', on);
   g.noAnim(true); g.flaps(state); g.tape(taped); g.label(taped); requestAnimationFrame(() => requestAnimationFrame(() => g.noAnim(false)));
   return g;
@@ -411,7 +412,7 @@ export function mountCart(app) {
   view.addEventListener('wheel', e => { if (focus >= 0 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); kick(); sTarget = clamp(sTarget + e.deltaX * 1.2, 0, maxS()); clearTimeout(view._w); view._w = setTimeout(() => { sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); kick(); }, 160); }, { passive: false });
   $('#bxNav').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { sTarget = clamp(Math.round(sTarget / GAP + +b.dataset.mv) * GAP, 0, maxS()); kick(); } });
   $('#bxBack').onclick = close;
-  $('#bxPeek').onclick = () => { if (boxes.length < 2) return; sTarget = scroll >= GAP / 2 ? 0 : GAP; kick(); };
+  $('#bxPeek').onclick = () => { if (boxes.length < 2) return; sfx('spin'); sTarget = scroll >= GAP / 2 ? 0 : GAP; kick(); };
   const onKey = e => { if (e.key === 'Escape') { if (!okEl.hidden) { hideOk(); return; } close(); } if (focus < 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) sTarget = clamp(Math.round(sTarget / GAP + (e.key === 'ArrowRight' ? 1 : -1)) * GAP, 0, maxS()), kick(); };
   addEventListener('keydown', onKey);
   const onRs = () => { pose(); kick(); }; addEventListener('resize', onRs);
@@ -541,7 +542,7 @@ function pack(o, btn) {
     at(600, () => { say(1, 'ปิดฝาข้างยาว'); g.flaps('closed', 'long'); });
     at(900, () => { say(2, 'ติดเทปตรงกลาง'); g.tape(true); });
     at(1220, () => { say(3, 'แปะป้ายที่อยู่'); g.slap(); });
-    at(1520, () => { T.textContent = 'แพ็กเสร็จ!'; ov.classList.add('ok'); });
+    at(1520, () => { T.textContent = 'แพ็กเสร็จ!'; ov.classList.add('ok'); sfx('register'); sfx('paid', { t: .25 }); });
     at(1800, () => res(ov));
   });
 }

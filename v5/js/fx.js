@@ -1,5 +1,6 @@
 // Pearl-Tea-style effects, adapted: foam dissolve, gooey pour, treat-pile physics, stickers
 import { bitImg } from './gl.js';
+import { sfx } from './sfx.js';
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---------- foam dissolve: colour sheet breaks into growing bubbles ---------- */
@@ -65,6 +66,7 @@ export class Pile {
   resize() { const r = this.cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2); this.W = r.width; this.H = r.height; this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.U = this.H / 4.56; this.size = Math.min(this.H * .1, this.W * .19) * (this.W < 600 ? .85 : 1); }
   add(x, y) {
+    sfx('kibble', { t: .25 });
     const k = this.kinds[this.B.length % this.kinds.length], b = this.B.length >= this.max ? this.B.shift() : {};
     Object.assign(b, { x: x + (Math.random() - .5) * 12, y, vx: (Math.random() - .5) * 40, vy: 0, a: (Math.random() - .5) * .5, va: 0, img: bitImg(k), born: performance.now(), r: this.size * .36 });
     this.B.push(b);
@@ -151,7 +153,7 @@ export class Bowl {
     if (col) this.col = col;
     if (pet && pet !== this.pet) { this.pet = pet; this.pieces = []; this.geo(); }
     n = Math.min(n, this.slots.length);
-    const now = performance.now();
+    const now = performance.now(); if (!RM && n > this.pieces.length) sfx('pour', { n: Math.ceil((n - this.pieces.length) / 3) });
     while (this.pieces.length < n) {
       const i = this.pieces.length, s = this.slots[i], k = this.pieces.filter(p => !p.done).length;
       const pc = { tx: s.x, ty: s.y, x: this.g.cx + (Math.random() - .5) * this.g.rx * .35, y: -20, t0: now + k * 22, a: (Math.random() - .5) * 2, done: RM, out: 0,

@@ -74,3 +74,26 @@ Products, prices and labels are sample data (`js/data.js`). The pouch geometry a
 - Excel: `js/xlsx.js` writes a real .xlsx (no library): up to 9 sheets with money/date formats, frozen header and filters.
 - Files: `js/admin.js`, `js/ops.js` (order status, stock, lots, tracking), `js/codes.js` (promo rules), `js/staff.js` (staff + log), `js/cal.js` (date picker), `js/xlsx.js`. Admin CSS sits at the end of `app.css`; admin class names avoid storefront names (`.ast`, `.astk`, `.astep`, `.dl--up`).
 - Line weights: `--line` (2px) for outer frames, `--line-in` (1.5px) for inner dividers (product grid, chips, menu rows, cart rows, steppers).
+
+## Sound (`js/sfx.js`)
+
+Every effect is synthesised with Web Audio: no audio files, and each sound starts in the same frame as its animation.
+Browsers allow audio only after the first tap or key press, so the intro is silent. The speaker button in the header mutes everything (saved in `aap-sound`).
+
+| Moment | Sound | Hook |
+|---|---|---|
+| Any tap on a button or link / mouse hover | woody tick / faint tick | global, `sfx.js` (opt out with `data-sfx="none"`) |
+| Slider, switch, invalid field | pitched tick, double click, low buzz | global (`input`, `change`, `aria-invalid`) |
+| Page change | panels rise (whoosh + low thud), panels leave (airy whoosh + marimba note) | `wipe()` in `main.js` |
+| Menu | swish up + rising marimba / swish down | `openMenu()` |
+| Shop doors | fade-in air, bell "กริ๊ง", hinge creak as the doors swing, thud at the stop, walk-in whoosh + two notes | `shopDoors()` in `door.js` |
+| Add to cart | pouch crinkle on pick-up, wicker thunk when it lands in the basket | `addToCart()` |
+| Qty + / − / remove / empty | pop up / pop down / crinkle / whoosh + thunk | `setQty`, `removeLine`, `clearCart` |
+| Box flaps, tape, label | cardboard thump, tape rip, slap | `makeBox` (`g.flaps`, `g.tape`, `g.slap`) |
+| Payment done | cash register (drawer, bell, coins) + rising marimba | `pack()` in `boxes.js` |
+| Carousel / brand change | marimba note on a C-major pentatonic step | `home.js` `change()`, `promos.js` `onLive()` |
+| Promo story step, swipe to shelf | short swoosh | `setStep()`, `#bxPeek` |
+| Copy code | zip + two notes | `copyCode()` |
+| Hero tear, kibble pour, treat pile, feeding bowl | paper rip, kibble ticks | `home.js`, `fx.js` |
+| Footer stickers hitting the floor | boing, louder for harder throws | footer physics in `main.js` |
+| Sign in / sign out | chime / two falling notes | `aap-auth` listener |

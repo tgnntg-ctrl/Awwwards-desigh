@@ -11,6 +11,7 @@ import { mountAuth, me, firstName, initial } from './auth.js';
 import { mountCart, mountCheckout, mountDone } from './boxes.js';
 import { mountAdmin, staffEgg } from './admin.js';
 import { shopDoors, basket, basketTarget } from './door.js';
+import { sfx, setSound, soundOn } from './sfx.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const TOUCH = matchMedia('(pointer: coarse)').matches;
@@ -40,17 +41,17 @@ try { cart = JSON.parse(localStorage.getItem('aap-cart') || '[]').filter(i => by
 const save = () => { try { localStorage.setItem('aap-cart', JSON.stringify(cart)); } catch {} };
 export const lineP = i => byId(i.id).sizes[i.s][1] * i.q;
 export const cartItems = () => cart;
-export function setQty(k, d) { const i = cart[k]; if (!i) return; i.q = Math.min(99, i.q + d); if (i.q < 1) cart.splice(k, 1); save(); drawCart(); }
-export function removeLine(k) { cart.splice(k, 1); save(); drawCart(); }
-export function clearCart() { cart = []; save(); drawCart(); }
+export function setQty(k, d) { const i = cart[k]; if (!i) return; i.q = Math.min(99, i.q + d); sfx(d > 0 ? 'pop' : i.q < 1 ? 'remove' : 'popDown'); if (i.q < 1) cart.splice(k, 1); save(); drawCart(); }
+export function removeLine(k) { sfx('remove'); cart.splice(k, 1); save(); drawCart(); }
+export function clearCart() { if (cart.length) sfx('empty'); cart = []; save(); drawCart(); }
 export const subtotal = () => cart.reduce((a, i) => a + lineP(i), 0);
 export const cartCount = () => cart.reduce((a, i) => a + i.q, 0);
 const listeners = new Set(); export const onCart = f => (listeners.add(f), () => listeners.delete(f));
 export function addToCart(id, s = 0, q = 1, fromEl) {
   if (!byId(id) || byId(id).hidden) { toast('สินค้านี้ปิดการขายชั่วคราว'); return; }
   const f = cart.find(i => i.id === id && i.s === s); if (f) f.q = Math.min(99, f.q + q); else cart.push({ id, s, q });
-  save(); const p = byId(id);
-  const done = () => { drawCart(); const b = $('#cartBtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); };
+  save(); const p = byId(id), fly = fromEl && !RM; sfx(fly ? 'pick' : 'pop');
+  const done = () => { if (fly) sfx('land'); drawCart(); const b = $('#cartBtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); };
   if (fromEl && !RM) flyTo(fromEl, thumb(id), done); else done();
   toast(`ใส่ตะกร้าแล้ว: ${p.th} ${p.sizes[s][0]} × ${q}`);
 }
@@ -69,7 +70,7 @@ export function drawCart() {
 }
 $('#cartBtn').onclick = () => { location.hash = 'cart'; };
 
-let tt; export function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+let tt; export function toast(m) { sfx('toast'); const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 
 /* ---------- footer: arched paper, rolling links, arc wordmark, throwable stickers ---------- */
 function footer() {
@@ -114,7 +115,7 @@ function balls(box) {
     requestAnimationFrame(step); if (!active) return;
     for (const b of B) {
       if (drag?.b !== b) { b.vy += .5; b.x += b.vx; b.y += b.vy; b.vx *= .995; }
-      if (b.y > H - b.r) { b.y = H - b.r; b.vy *= -.45; b.vx *= .92; }
+      if (b.y > H - b.r) { if (b.vy > 5) sfx('boing', { v: b.vy }); b.y = H - b.r; b.vy *= -.45; b.vx *= .92; }
       if (b.x < b.r) { b.x = b.r; b.vx *= -.6; } if (b.x > W - b.r) { b.x = W - b.r; b.vx *= -.6; }
       b.a += b.vx / b.r;
     }
@@ -150,6 +151,7 @@ function closeMenuNow() { menuLater = false; if (!menuOpen) return; const m = $(
 function openMenu(o) {
   if (o === menuOpen) return; menuOpen = o; if (o) drawAcct();
   const b = $('#menuBtn'), r = b.getBoundingClientRect(), m = $('#mnu');
+  if (!m.classList.contains('now')) sfx(o ? 'menuOpen' : 'menuClose');
   m.style.setProperty('--mx', r.left + r.width / 2 + 'px'); m.style.setProperty('--my', r.top + r.height / 2 + 'px');
   document.body.classList.toggle('menu-open', o); b.setAttribute('aria-expanded', o); m.setAttribute('aria-hidden', !o);
   b.setAttribute('aria-label', o ? 'ปิดเมนู' : 'เปิดเมนู');
@@ -179,10 +181,11 @@ async function wipe(color, mid) {
   if (RM || first) return mid();
   const w = $('#wipe'); w.innerHTML = `<i class="wp wp--k"></i><i class="wp" style="background:${color}"><img src="img/mark.svg" alt=""></i>`;
   const [k, c] = w.children, IN = 'cubic-bezier(.7,0,.25,1)', OUT = 'cubic-bezier(.65,0,.3,1)';
+  sfx('cover');
   k.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, easing: IN, fill: 'forwards' });
   await c.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, delay: 70, easing: IN, fill: 'forwards' }).finished;
   await mid(); await settle(); // the new page lays out, decodes its first images and paints while covered
-  const app = $('#app');
+  const app = $('#app'); sfx('reveal');
   app.animate([{ transform: 'translateY(60px)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' });
   k.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' });
   await c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' }).finished;
@@ -231,7 +234,10 @@ function drawAcct() {
   m.classList.toggle('has-ph', !!u);
   m.innerHTML = u ? `<b>บัญชีของฉัน</b><span>คุณ${esc(firstName(u.name))}</span><span class="mnu__ph" aria-hidden="true">${ph ? `<img src="${ph}" alt="">` : `<em>${esc(initial(u.name))}</em>`}<i class="mnu__pht"></i></span>` : '<b>เข้าสู่ระบบ</b><span>หรือสมัครสมาชิก กรอกแค่ 4 ช่อง</span>';
 }
-addEventListener('aap-auth', drawAcct);
+let wasIn = !!me();
+addEventListener('aap-auth', () => { const u = !!me(); if (u !== wasIn) sfx(u ? 'chime' : 'bye'); wasIn = u; drawAcct(); });
+/* sound on/off */
+{ const b = $('#sndBtn'); b.classList.toggle('off', !soundOn()); b.setAttribute('aria-pressed', soundOn()); b.setAttribute('aria-label', soundOn() ? 'ปิดเสียงเว็บ' : 'เปิดเสียงเว็บ'); b.onclick = () => setSound(!soundOn()); }
 
 /* ---------- header hide on scroll down ---------- */
 let lastY = 0;

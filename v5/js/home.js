@@ -1,6 +1,7 @@
 import { Pack, raycast, view, thumb, PHONE } from './gl.js';
 import { HERO, byId, baht, bitURL, SHIP_FREE, BRANDS, PRODUCTS } from './data.js';
 import { RM, TOUCH, clamp, lerp, easeIO, bezier, setFlav, addToCart, subtotal, onCart, scrollY_, scrollTo, esc } from './main.js';
+import { sfx } from './sfx.js';
 import { Pour, Pile, Bowl, hexRGB, starburst, ringBadge, eyesSVG, smileySVG, icon, jiggle } from './fx.js';
 
 const SLOTS = [[0, 0, 430, 0, 0], [245, 24, 330, 4, 16], [452, 44, 312, 8, 26], [660, 80, 296, 12, 34], [860, 118, 280, 15, 40]];
@@ -151,7 +152,7 @@ export function mountHome(app, withIntro) {
     tw = { tick(now) { const t = D ? clamp((now - t0) / D) : 1; pos = lerp(from, to, glide(t)); if (!fired && t >= .12) { fired = true; if (changed) change(dir); } if (t >= 1) tw = null; } };
     if (!D) tw.tick(t0);
   }
-  function change(dir) { const id = flav(target); live = HERO.indexOf(id); reveal(byId(id).color); setTitle(id, dir); reseal(); }
+  function change(dir) { const id = flav(target); sfx('step', { i: HERO.indexOf(id) }); live = HERO.indexOf(id); reveal(byId(id).color); setTitle(id, dir); reseal(); }
 
   /* ---------- input ---------- */
   const hero = $('#hero'); let drag = null, vel = 0;
@@ -252,8 +253,8 @@ export function mountHome(app, withIntro) {
     if (!opened) { opened = true; $('#tear').textContent = 'เลื่อนลงไปดูข้างใน'; $('#tearA').style.transform = 'rotate(180deg)'; }
     else { scrollTo($('#inside').offsetTop); return; }
     const t0 = performance.now(); tipTw = { tick(now) { const t = clamp((now - t0) / (RM ? 1 : 650)); tip = 1 - Math.pow(1 - t, 3) * Math.cos(t * 9) ; if (t >= 1) { tip = 1; tipTw = null; } } };
-    pour.rip(st.x + st.h * .05, st.y - st.h * .47, st.h * .66, byId(id).color, 0);
-    startT = setTimeout(() => { if (opened) pour.start(); }, RM ? 0 : 320); lastAct = Math.max(lastAct, performance.now() + 2600);
+    sfx('rip'); pour.rip(st.x + st.h * .05, st.y - st.h * .47, st.h * .66, byId(id).color, 0);
+    startT = setTimeout(() => { if (opened) { pour.start(); sfx('pour', { n: 24 }); } }, RM ? 0 : 320); lastAct = Math.max(lastAct, performance.now() + 2600);
   }
   $('#tear').onclick = tear;
   // switching product: close the bag again, then tear the new one once it has settled
