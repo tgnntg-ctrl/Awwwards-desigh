@@ -26,9 +26,10 @@ const ICONS = ['<path d="M8 20V6M4 10l4-4 4 4M18 20V6M14 10l4-4 4 4"/>', '<path 
 const CUTTER = '<svg viewBox="0 0 120 30" aria-hidden="true"><path d="M92 9 L118 15 L92 21 Z" fill="#DDE3EA" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M96 12 L112 15 L96 18" fill="none" stroke="#9AA6B2" stroke-width="1.5"/><rect x="4" y="4" width="90" height="22" rx="6" fill="#FFC23D" stroke="#000" stroke-width="2.5"/><rect x="12" y="9" width="44" height="12" rx="3" fill="#000"/><rect x="62" y="1" width="14" height="8" rx="2" fill="#E8664A" stroke="#000" stroke-width="2"/><path d="M16 15h36" stroke="#FFC23D" stroke-width="2" stroke-dasharray="3 4"/></svg>';
 const dims = n => n <= 3 ? [220, 150, 110] : n <= 8 ? [280, 190, 130] : [340, 228, 150];
 const ANG = { closed: [0, 0], loose: [104, 118], open: [178, 184] }; // [short, long] flap angles
-export function makeBox({ items = [], state = 'loose', taped = false, tag = '', label = null, card = null }) {
-  const [w, d, h] = dims(units(items) || 1), fs = Math.min(w, d) * .45, fl = d / 2, tw = Math.max(26, d * .2);
-  const el = document.createElement('div'); el.className = 'bx'; el.style.setProperty('--h', h + 'px');
+export function makeBox({ items = [], state = 'loose', taped = false, tag = '', label = null, card = null, basket = false }) {
+  // basket: the unpaid cart is a woven shopping basket (open top, handle, no flaps); paying packs it into a taped box
+  const [w, d, h0] = dims(units(items) || 1), h = basket ? Math.round(h0 * .72) : h0, fs = Math.min(w, d) * .45, fl = d / 2, tw = Math.max(26, d * .2);
+  const el = document.createElement('div'); el.className = basket ? 'bx bx--bk' : 'bx'; el.style.setProperty('--h', h + 'px');
   const T = (x, y, z, rest = '') => `transform:translate3d(${x}px,${y}px,${z}px) ${rest}`;
   // contents: one pack per unit (max 14), tossed in loose: each pack's spot comes from its own key (product + unit no.),
   // so adding one more never moves the others. Open boxes get bubble wrap lining the walls.
@@ -39,7 +40,7 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   let inner = '';
   pcs.forEach((p, k) => { const r = rng(hs(p.key)), cx = (r() - .5) * (IW - iw * .9), cy = (r() - .5) * (ID - ih * .8), rot = (r() - .5) * 70;
     inner += `<img class="bx__it" data-k="${p.key}" data-t="${cx - iw / 2},${cy - ih / 2},${4 + k * 1.6},${rot.toFixed(1)}" src="${thumb(p.id)}" alt="" style="width:${iw}px;height:${ih}px;${T(cx - iw / 2, cy - ih / 2, 4 + k * 1.6, `rotate(${rot.toFixed(1)}deg)`)}">`; });
-  if (!taped) {
+  if (!taped && !basket) {
     // bubble wrap lines the four inner walls, tucked over the rim and slumping a little inward
     const bh = h - 2, ix = w / 2 - 3, iy = d / 2 - 3;
     inner += `<div class="bx__bw" style="width:${w - 6}px;height:${bh}px;${T(-ix, -iy, h - 1, 'rotateX(-81deg)')}"></div>`
@@ -49,12 +50,13 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   el.innerHTML = `<div class="bx__sh" style="width:${w}px;height:${d}px;${T(-w / 2 + 12, -d / 2 + 12, .5)}"></div>
     <div class="bx__f bx__bot" style="width:${w}px;height:${d}px;${T(-w / 2, -d / 2, 1)}">${n ? '' : '<span class="disp">EMPTY</span>'}</div>${inner}
     <div class="bx__f bx__w bx__in" style="width:${w}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateX(-90deg)')}"></div>
-    <div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${T(w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}">${PAW}<span>KEEP DRY · เก็บในที่แห้ง</span></div>
-    <div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}">${PAW}<span>KEEP DRY · เก็บในที่แห้ง</span></div>
-    <div class="bx__f bx__w bx__front" style="width:${w}px;height:${h}px;${T(-w / 2, d / 2, h, 'rotateX(-90deg)')}">
+    <div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${T(w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}">${basket ? '' : `${PAW}<span>KEEP DRY · เก็บในที่แห้ง</span>`}</div>
+    <div class="bx__f bx__w bx__side" style="width:${d}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateZ(90deg) rotateX(-90deg)')}">${basket ? '' : `${PAW}<span>KEEP DRY · เก็บในที่แห้ง</span>`}</div>
+    ${basket ? `<div class="bx__f bx__w bx__front" style="width:${w}px;height:${h}px;${T(-w / 2, d / 2, h, 'rotateX(-90deg)')}"><div class="bx__bkt">${PAW}<b class="disp">ALLABOUTPET</b><span>${esc(tag || 'ตะกร้า')}</span></div></div>
+    <div class="bx__hdl" style="width:${w * .62}px;height:${h * 1.15}px;${T(-w * .31, 0, h, 'rotateX(90deg)')}"></div>` : `<div class="bx__f bx__w bx__front" style="width:${w}px;height:${h}px;${T(-w / 2, d / 2, h, 'rotateX(-90deg)')}">
       <div class="bx__brand">${PAW}<b class="disp">ALLABOUTPET</b><small>PET FOOD · BANGKOK</small>${tag && !label ? `<span class="bx__stk">${esc(tag)}</span>` : ''}</div>
       ${label ? `<div class="bx__ship"><i>SHIP TO · ผู้รับ</i><b>${esc(label.to)}</b><span>${esc(label.addr)}</span><em>${esc(label.no)}</em></div>` : ''}
-      <div class="bx__icons" aria-hidden="true">${ICONS}</div><span class="bx__size">BOX-${units(items) <= 3 ? 'S' : units(items) <= 8 ? 'M' : 'L'} · ${w}×${d}×${h}</span></div>
+      <div class="bx__icons" aria-hidden="true">${ICONS}</div><span class="bx__size">BOX-${units(items) <= 3 ? 'S' : units(items) <= 8 ? 'M' : 'L'} · ${w}×${d}×${h}</span></div>`}
     <div class="bx__fl s" data-f="e" style="width:${d}px;height:${fs}px"></div><div class="bx__fl s" data-f="w" style="width:${d}px;height:${fs}px"></div>
     <div class="bx__fl l" data-f="n" style="width:${w}px;height:${fl}px">${taped ? `<i class="bx__ht" style="height:${tw / 2}px"></i>` : ''}</div><div class="bx__fl l" data-f="s" style="width:${w}px;height:${fl}px">${taped ? `<i class="bx__ht" style="height:${tw / 2}px"></i>` : ''}</div>
     <div class="bx__tape" style="width:${w + 2}px;height:${tw}px"><span>ALLABOUTPET ✦ ALLABOUTPET ✦ ALLABOUTPET ✦ ALLABOUTPET</span></div>
@@ -160,8 +162,8 @@ export function mountCart(app) {
   app.innerHTML = `<section class="bxt" id="bxt" aria-label="ตะกร้าและออเดอร์ของฉัน">
     <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWhW" aria-hidden="true"><div class="bxt__wh" id="bxWh"></div></div><div class="bxt__world" id="bxWorld"><div id="bxMatW"></div></div></div>
     <div class="bxt__head"><p class="bxt__k disp">MY CART · กล่องของฉัน</p><h1 class="bxt__h disp">YOUR BOXES</h1>
-      <p class="bxt__s"><span><i class="dot o"></i>กล่องไม่มีเทป = ตะกร้าที่ยังไม่ชำระ</span><span><i class="dot c"></i>กล่องติดเทป = ออเดอร์ที่สั่งแล้ว</span></p></div>
-    <p class="bxt__hint" id="bxHint">แตะกล่องเพื่อเปิดดูของข้างใน</p>
+      <p class="bxt__s"><span><i class="dot o"></i>ตะกร้า = ของที่ยังไม่ชำระ</span><span><i class="dot c"></i>กล่องปิดเทป = ชำระแล้ว กำลังส่ง</span></p></div>
+    <p class="bxt__hint" id="bxHint">แตะตะกร้าหรือกล่องเพื่อดูของข้างใน</p>
     <div class="bxt__nav" id="bxNav"><button type="button" class="bxt__arr" data-mv="-1" aria-label="กล่องก่อนหน้า">←</button><button type="button" class="bxt__arr" data-mv="1" aria-label="กล่องถัดไป">→</button></div>
     <div class="bxt__bar" id="bxBar"></div>
     <button type="button" class="bxt__back" id="bxBack" hidden>← กลับไปที่โต๊ะ</button>
@@ -174,7 +176,7 @@ export function mountCart(app) {
   let seen = null; // packs already in the cart box; new ones drop in when the box is open
   function drop(g) {
     const now = new Set([...g.el.querySelectorAll('.bx__it')].map(i => i.dataset.k)), old = seen; seen = now;
-    if (!old || focus !== 0 || RM) return;
+    if (!old || RM) return;
     let d = 0; g.el.querySelectorAll('.bx__it').forEach(img => { if (old.has(img.dataset.k)) return;
       const [x, y, z, rot] = img.dataset.t.split(',').map(Number), at = (zz, rr, sc = 1) => `translate3d(${x}px,${y}px,${zz}px) rotate(${rr}deg) scale(${sc})`;
       img.animate([{ transform: at(z + g.h + 340, rot - 50, 1.15), opacity: 0, easing: 'cubic-bezier(.55,0,1,.45)' }, { opacity: 1, offset: .12 },
@@ -184,7 +186,7 @@ export function mountCart(app) {
   function build() {
     world.querySelectorAll('.bx').forEach(b => b.remove());
     const it = cartItems(), list = orders().filter(o => statusKey(o) !== 'cancelled');
-    const cb = makeBox({ items: it, state: focus === 0 ? 'open' : 'closed', tag: 'ยังไม่ชำระ', card: [it.length ? 'ตะกร้า · ยังไม่ชำระ' : 'ตะกร้า · ยังว่าง', it.length ? `${cartCount()} ชิ้น · ${baht(subtotal())}` : 'แตะเพื่อดู'] });
+    const cb = makeBox({ basket: true, items: it, state: 'open', tag: 'ยังไม่ชำระ', card: [it.length ? 'ตะกร้า · ยังไม่ชำระ' : 'ตะกร้า · ยังว่าง', it.length ? `${cartCount()} ชิ้น · ${baht(subtotal())}` : 'แตะเพื่อดู'] });
     boxes = [{ kind: 'cart', g: cb }].concat(list.map(o => ({ kind: 'order', o, g: makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th || 'สาขา') : `${o.addr} ${o.zip}`, no: o.no }, card: ['#' + o.no + ' · ' + statusOf(o), `${thDate(o.at)} · ${baht(o.total)}`] }) })));
     boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
     const x0 = -900, x1 = (boxes.length - 1) * GAP + 900, wk = x0 + '|' + x1;
@@ -312,12 +314,12 @@ export function mountCart(app) {
     const b = boxes[focus]; if (!b) return;
     if (b.kind === 'cart') {
       const it = cartItems(), t = totals(it, '', 'home'), left = Math.max(0, SHIP_FREE - t.sub);
-      panel.innerHTML = it.length ? `<p class="bxp__k disp">กล่องที่ยังไม่ชำระ</p><h2 class="bxp__h">ตะกร้าของคุณ <span>${cartCount()} ชิ้น</span></h2>
+      panel.innerHTML = it.length ? `<p class="bxp__k disp">ตะกร้าที่ยังไม่ชำระ</p><h2 class="bxp__h">ตะกร้าของคุณ <span>${cartCount()} ชิ้น</span></h2>
         <ul class="bxp__ul">${it.map((i, k) => line(i, k)).join('')}</ul>
         <div class="bxp__ship">${left ? `อีก <b>${baht(left)}</b> ส่งฟรี` : '<b>ได้ส่งฟรีแล้ว</b>'}<div class="meter"><i style="width:${clamp(t.sub / SHIP_FREE) * 100}%"></i></div></div>
         <dl class="bxp__tot"><dt>ยอดสินค้า</dt><dd>${baht(t.sub)}</dd><dt>ค่าส่ง</dt><dd>${t.ship ? baht(t.ship) : 'ฟรี'}</dd><dt class="big">รวม</dt><dd class="big">${baht(t.total)}</dd></dl>
         <a class="auth__go" href="#checkout">ไปชำระเงิน →</a><p class="bxp__note">ใส่โค้ดส่วนลดได้ในหน้าชำระเงิน</p>`
-        : `<p class="bxp__k disp">กล่องว่าง</p><h2 class="bxp__h">ยังไม่มีอะไรในกล่อง</h2><p>เลือกสูตรที่น้องชอบ แล้วกด "ใส่ตะกร้า" ของจะมาอยู่ในกล่องนี้</p><a class="auth__go" href="#shop">ไปร้านค้า →</a>`;
+        : `<p class="bxp__k disp">กล่องว่าง</p><h2 class="bxp__h">ยังไม่มีอะไรในตะกร้า</h2><p>เลือกสูตรที่น้องชอบ แล้วกด "ใส่ตะกร้า" ของจะมาอยู่ในตะกร้านี้</p><a class="auth__go" href="#shop">ไปร้านค้า →</a>`;
     } else {
       const o = b.o, s = STORES.find(x => x.id === o.store);
       panel.innerHTML = `<p class="bxp__k disp">ออเดอร์ #${esc(o.no)}</p><h2 class="bxp__h">${statusOf(o)}</h2>${trackHTML(o)}<p class="bxp__meta">สั่งเมื่อ ${thDate(o.at)} · ${o.pay === 'cod' ? (o.how === 'pick' ? 'จ่ายที่ร้าน' : 'เก็บเงินปลายทาง') : 'พร้อมเพย์'}</p>
@@ -363,7 +365,7 @@ export function mountCart(app) {
   return {
     v: 'cart',
     // leaving for anything but checkout: just close the box (no tape)
-    leave(r) { if (r.v === 'checkout' || RM || boxes[0].g.state === 'closed') return; const g = boxes[0].g; g.flaps('closed', 'short'); setTimeout(() => g.flaps('closed', 'long'), 140); return new Promise(res => setTimeout(res, 520)); },
+    leave(r) { if (r.v === 'checkout' || RM || boxes[0].g.state === 'closed' || boxes[0].g.el.classList.contains('bx--bk')) return; const g = boxes[0].g; g.flaps('closed', 'short'); setTimeout(() => g.flaps('closed', 'long'), 140); return new Promise(res => setTimeout(res, 520)); },
     destroy() { cancelAnimationFrame(raf); clearInterval(tick); off(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('keydown', onKey); removeEventListener('resize', onRs); }
   };
 }
@@ -399,7 +401,7 @@ export function mountCheckout(app) {
       </form>
       <aside class="co__sum" aria-label="สรุปคำสั่งซื้อ">
         <div class="co__card"><div class="co__boxv" id="coBoxV" aria-hidden="true"><div class="co__boxw" id="coBoxW"></div></div>
-          <h2 class="co__sh">ในกล่อง <span>${cartCount()} ชิ้น</span> <a href="#cart">แก้ไข</a></h2>
+          <h2 class="co__sh">ในตะกร้า <span>${cartCount()} ชิ้น</span> <a href="#cart">แก้ไข</a></h2>
           <ul class="co__lines">${it.map(i => { const p = byId(i.id); return `<li><img src="${thumb(p.id)}" alt=""><span><b>${esc(p.th)}</b>${p.sizes[i.s][0]} × ${i.q}</span><b>${baht(lineP(i))}</b></li>`; }).join('')}</ul>
           <div class="co__code"><label for="cCode">โค้ดส่วนลด</label><div><input id="cCode" placeholder="เช่น AAP2X15" autocomplete="off"><button type="button" id="cApply">ใช้โค้ด</button></div><p class="co__cmsg" id="cMsg" role="status"></p></div>
           <dl class="bxp__tot" id="coTot"></dl>
@@ -413,7 +415,7 @@ export function mountCheckout(app) {
   const curPhone = () => { const v = normPhone($('#cPhone')?.value || ''); return /^0\d{9}$/.test(v) ? v : (u?.phone || ''); };
   const codeMsg = c => { $('#cMsg').textContent = c.err || `ใช้โค้ด ${c.pr.code} แล้ว · ${c.note}`; $('#cMsg').className = 'co__cmsg ' + (c.err ? 'bad' : 'ok'); };
   // mini box: top view, open, items inside
-  const mini = makeBox({ items: it, state: 'open' }), mw = $('#coBoxW'); mw.appendChild(mini.el);
+  const mini = makeBox({ basket: true, items: it, state: 'open', tag: 'รอชำระ' }), mw = $('#coBoxW'); mw.appendChild(mini.el);
   const fitMini = () => { const v = $('#coBoxV'), k = Math.min(v.clientWidth / (mini.w + 2 * mini.fs), v.clientHeight / (mini.d * 2)) * .92; mw.style.transform = `translate(${v.clientWidth / 2}px,${v.clientHeight / 2}px) scale(${k}) rotateX(14deg) translate3d(0,0,${-mini.h}px)`; };
   fitMini(); addEventListener('resize', fitMini);
 
