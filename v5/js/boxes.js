@@ -28,7 +28,7 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   const el = document.createElement('div'); el.className = 'bx'; el.style.setProperty('--h', h + 'px');
   const T = (x, y, z, rest = '') => `transform:translate3d(${x}px,${y}px,${z}px) ${rest}`;
   // contents: one pack per unit (max 14), tossed in loose: each pack's spot comes from its own key (product + unit no.),
-  // so adding one more never moves the others. Open boxes get bubble wrap and packing peanuts around the packs.
+  // so adding one more never moves the others. Open boxes get bubble wrap lining the walls.
   const hs = str => { let x = 2166136261; for (const ch of str) x = Math.imul(x ^ ch.charCodeAt(0), 16777619); return (x >>> 0) % 2147483646 + 1; };
   const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const pcs = items.flatMap(i => Array.from({ length: Math.min(i.q, 14) }, (_, j) => ({ id: i.id, key: i.id + '#' + i.s + '#' + j }))).slice(0, 14), n = pcs.length;
@@ -36,17 +36,13 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   let inner = '';
   pcs.forEach((p, k) => { const r = rng(hs(p.key)), cx = (r() - .5) * (IW - iw * .9), cy = (r() - .5) * (ID - ih * .8), rot = (r() - .5) * 70;
     inner += `<img class="bx__it" data-k="${p.key}" data-t="${cx - iw / 2},${cy - ih / 2},${4 + k * 1.6},${rot.toFixed(1)}" src="${thumb(p.id)}" alt="" style="width:${iw}px;height:${ih}px;${T(cx - iw / 2, cy - ih / 2, 4 + k * 1.6, `rotate(${rot.toFixed(1)}deg)`)}">`; });
-  if (!taped) { const r = rng(7 + w), top = 6 + n * 1.6;
+  if (!taped) {
     // bubble wrap lines the four inner walls, tucked over the rim and slumping a little inward
     const bh = h - 2, ix = w / 2 - 3, iy = d / 2 - 3;
     inner += `<div class="bx__bw" style="width:${w - 6}px;height:${bh}px;${T(-ix, -iy, h - 1, 'rotateX(-81deg)')}"></div>`
       + `<div class="bx__bw" style="width:${w - 6}px;height:${bh}px;${T(-ix, iy, h - 1, 'rotateX(-99deg)')}"></div>`
       + `<div class="bx__bw" style="width:${d - 6}px;height:${bh}px;${T(ix, -iy, h - 1, 'rotateZ(90deg) rotateX(-81deg)')}"></div>`
-      + `<div class="bx__bw" style="width:${d - 6}px;height:${bh}px;${T(-ix, -iy, h - 1, 'rotateZ(90deg) rotateX(-99deg)')}"></div>`;
-    const pn = 10 + Math.min(n, 8);
-    for (let k = 0; k < pn; k++) { const pw = w * (.045 + r() * .02), side = k % 3 === 0;
-      const x = side ? (r() < .5 ? -1 : 1) * (IW / 2 - pw) * (.8 + r() * .2) : (r() - .5) * IW, y = (r() - .5) * ID;
-      inner += `<i class="bx__pn" style="width:${pw}px;height:${pw * .55}px;${T(x, y, 3 + r() * top, `rotate(${(r() * 360).toFixed(0)}deg)`)}"></i>`; } }
+      + `<div class="bx__bw" style="width:${d - 6}px;height:${bh}px;${T(-ix, -iy, h - 1, 'rotateZ(90deg) rotateX(-99deg)')}"></div>`; }
   el.innerHTML = `<div class="bx__sh" style="width:${w}px;height:${d}px;${T(-w / 2 + 12, -d / 2 + 12, .5)}"></div>
     <div class="bx__f bx__bot" style="width:${w}px;height:${d}px;${T(-w / 2, -d / 2, 1)}">${n ? '' : '<span class="disp">EMPTY</span>'}</div>${inner}
     <div class="bx__f bx__w bx__in" style="width:${w}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateX(-90deg)')}"></div>
@@ -192,8 +188,6 @@ export function mountCart(app) {
       img.animate([{ transform: at(z + g.h + 340, rot - 50, 1.15), opacity: 0, easing: 'cubic-bezier(.55,0,1,.45)' }, { opacity: 1, offset: .12 },
         { transform: at(z, rot + 6, 1), offset: .62, easing: 'cubic-bezier(0,.5,.5,1)' }, { transform: at(z + 22, rot - 3, 1), offset: .8, easing: 'cubic-bezier(.5,0,1,.5)' }, { transform: at(z, rot) }],
         { duration: 720, delay: d, fill: 'backwards' }); d += 90; });
-    // packing peanuts hop when something lands
-    if (d) g.el.querySelectorAll('.bx__pn').forEach((p, k) => { const t = p.style.transform; p.animate([{ transform: t }, { transform: t + ` translateY(${(k % 2 ? -1 : 1) * 3}px) translateZ(${10 + (k % 4) * 5}px)` }, { transform: t }], { duration: 360, delay: d - 90 + 430, easing: 'ease-out' }); });
   }
   function build() {
     world.querySelectorAll('.bx').forEach(b => b.remove());

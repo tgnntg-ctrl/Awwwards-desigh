@@ -1136,7 +1136,6 @@ fieldset.co__card{display:grid;gap:12px}
 /* box filler: bubble wrap + packing peanuts */
 .bx>.bx__bw{border:1.5px solid rgba(0,0,0,.4);border-radius:3px 3px 10px 10px;background:radial-gradient(circle at 40% 38%,rgba(255,255,255,.95) 0 10%,rgba(255,255,255,.4) 12% 30%,rgba(110,160,190,.35) 32% 37%,transparent 39%) 0 0/11px 11px,linear-gradient(180deg,rgba(255,255,255,.5),rgba(214,236,250,.38) 18%,rgba(190,220,240,.3))}
 .bxt__wh.lq1 .q0,.bxt__wh.lq2 .q1{display:none}
-.bx>.bx__pn{position:absolute;left:0;top:0;transform-origin:50% 50%;background:#F6EEDA;border:1.5px solid #000;border-radius:999px;box-shadow:inset -2px -1px 0 rgba(0,0,0,.12)}
 /* order cancel: half tapes on the long flaps after the cut, slit, box cutter, confirm */
 .bx__ht{display:none;position:absolute;left:-2px;right:-2px;bottom:-2px;background:linear-gradient(180deg,rgba(255,255,255,.45) 0 30%,transparent 30%),#FFC23D;border-top:2px solid #000;border-bottom:1.5px dashed #000}
 .bx.cut .bx__ht{display:block}
