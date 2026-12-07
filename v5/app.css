@@ -199,8 +199,9 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .lasts__c small{font-size:12px}
 .c-calc label{display:block;font-weight:600;margin:14px 0 6px}
 .c-calc input[type=range]{width:100%;accent-color:var(--flav);height:32px}
-.c-calc .seg{display:flex;border:1.5px solid #fff;width:max-content}
-.c-calc .seg button{min-height:44px;padding:0 16px;border:0;background:transparent;color:#fff;font-weight:700}
+.c-calc .seg{display:flex;border:1.5px solid #fff;width:max-content;background:transparent}
+.c-calc .seg button{min-height:44px;padding:0 16px;border:0;background:transparent;color:#fff;font-weight:700;font-family:var(--th)}
+.c-calc .seg button+button{border-left:1.5px solid #fff}
 .c-calc .seg button[aria-pressed=true]{background:var(--flav);color:#000}
 .c-calc output{display:block;font:400 clamp(64px,7vw,120px)/.85 var(--disp);color:var(--flav)}
 .c-calc .res{grid-area:res;align-self:end;text-align:right}
@@ -823,10 +824,6 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .blur{filter:blur(8px);opacity:.3;transition:filter .5s,opacity .5s}
 .ps2__th,.ps2__body,.ps2__until,.ps2__cp{transition:filter .5s,opacity .5s}
 .ps2__cp{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.pl{display:grid;align-content:start;justify-items:start;gap:14px;padding:max(110px,14vh) 3.4vw;color:#FFF3EC}
-.pl__h{font-size:clamp(60px,8vw,140px);line-height:.86}
-.pl__p{font:800 clamp(18px,1.6vw,24px)/1.3 var(--th)}
-.pl__btn{width:auto;padding:0 22px;box-shadow:4px 4px 0 var(--flav),4px 4px 0 2px #FFF3EC;border-color:#FFF3EC}
 /* coupon */
 .cp__code{display:inline-flex;align-items:stretch;min-height:50px;border:2px dashed #000;background:#fff;padding:0;font-weight:800}
 .cp__code span{display:grid;place-items:center;padding:0 14px;font:400 22px/1 var(--disp);letter-spacing:.08em}

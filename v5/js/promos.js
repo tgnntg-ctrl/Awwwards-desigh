@@ -1,6 +1,6 @@
 /* ---------- promotions: one pinned scroll story (brand carousel -> brand promos -> manifesto -> lineup)
    followed by a plain list of every promo, filterable by brand. Promos and codes are samples. */
-import { PRODUCTS, BRANDS, byId, baht } from './data.js';
+import { BRANDS, byId, baht } from './data.js';
 import { Pack, raycast, view, thumb, PHONE } from './gl.js';
 import { RM, TOUCH, clamp, lerp, easeIO, esc, scrollY_, scrollTo, toast, setFlav } from './main.js';
 import { PROMOS, shown, condText } from './codes.js';
@@ -54,7 +54,6 @@ export function mountPromos(app) {
           <p class="ps2__until" id="sUntil"></p>
         </div>
       </div>
-      <div class="pst__ui pl" id="pLine"><h2 class="pl__h disp">ALL BRANDS<br>ALL DEALS</h2><p class="pl__p">เลื่อนลงต่อเพื่อดูโปรทั้งหมดแบบรายการ</p><button type="button" class="auth__go pl__btn" id="pLineGo">ดูโปรทั้งหมด ↓</button></div>
     </div>
   </section>
   <section class="plist" id="plist" aria-labelledby="plistH">
@@ -78,12 +77,10 @@ export function mountPromos(app) {
     const l = e.target.closest('[data-lb]'); if (l) { lb = l.dataset.lb; drawList(); }
   });
   const toList = () => scrollTo($('#plist').offsetTop - 70);
-  $('#pSkip').onclick = toList; $('#pLineGo').onclick = toList;
+  $('#pSkip').onclick = toList;
 
   /* ---------- 3D packs ---------- */
   const heroPacks = BRANDS.map(b => { const p = new Pack(); p.set(HEROP[b.id]); return p; });
-  const lineIds = PRODUCTS.map(p => p.id).filter(id => !Object.values(HEROP).includes(id)).concat(Object.values(HEROP)).slice(0, 9);
-  const linePacks = lineIds.map(id => { const p = new Pack(); p.set(id); return p; });
   heroPacks.forEach((p, i) => p.bi = i);
 
   /* ---------- carousel (critically damped spring, drag + throw) ---------- */
@@ -137,7 +134,7 @@ export function mountPromos(app) {
   let spin = null, spinR = 0;
 
   /* ---------- timeline (viewport heights inside the pinned stage) ---------- */
-  const S0 = .75, S1 = 3.15, END = 5;
+  const S0 = .75, S1 = 3.15, END = 4.3;
   let Y = 0;
   const size = () => pst.style.height = `calc(100svh + ${END * 100}svh)`; size();
 
@@ -147,13 +144,13 @@ export function mountPromos(app) {
     // carousel spring
     if (!drag) { const k = 46, d = Math.min(.05, dt / 1000); cv += (k * (target - car) - 2 * Math.sqrt(k) * cv) * d; car += cv * d; }
     const ci = clamp(Math.round(car), 0, N - 1); if (ci !== live) { const dir = ci > live ? 1 : -1; live = ci; onLive(ci, dir); }
-    const a = easeIO(clamp((Y - .15) / .6)), s = clamp((Y - S0) / (S1 - S0)), b = easeIO(clamp((Y - S1) / .5)), m = clamp((Y - 3.65) / .8), c = easeIO(clamp((Y - 4.3) / .5)), l = clamp((Y - 4.6) / .4);
+    const a = easeIO(clamp((Y - .15) / .6)), s = clamp((Y - S0) / (S1 - S0)), b = easeIO(clamp((Y - S1) / .5)), m = clamp((Y - 3.5) / .8);
     const br = BRANDS[live], ps = promosOf(br.id);
     // background + overlays
-    pin.style.background = rgb(mixA(mixA(mixA(hex(br.color), hex('#F4ECDD'), .44), hex('#FFF3EC'), b), hex('#1D0D08'), c));
-    const op = { pHero: (1 - smooth(.05, .35, Y)), pStory: smooth(.55, .8, Y) * (1 - smooth(3.1, 3.3, Y)), pLine: smooth(4.55, 4.85, Y) };
+    pin.style.background = rgb(mixA(mixA(hex(br.color), hex('#F4ECDD'), .44), hex('#FFF3EC'), b));
+    const op = { pHero: (1 - smooth(.05, .35, Y)), pStory: smooth(.55, .8, Y) * (1 - smooth(3.1, 3.3, Y)) };
     for (const [id, o] of Object.entries(op)) { const el = $('#' + id); el.style.opacity = o; el.style.visibility = o < .01 ? 'hidden' : 'visible'; el.style.pointerEvents = o < .5 ? 'none' : ''; }
-    const man = $('#pMan'), mo = smooth(3.25, 3.6, Y) * (1 - smooth(4.3, 4.55, Y));
+    const man = $('#pMan'), mo = smooth(3.25, 3.6, Y);
     man.style.opacity = mo; man.style.visibility = mo < .01 ? 'hidden' : 'visible'; if (mo >= .01) { man.style.color = rgb(mixA(hex(br.color), [0, 0, 0], .32)); man.style.filter = `blur(${lerp(22, 2, easeIO(m))}px)`; man.style.transform = `translateX(${(m - .5) * 3}vw) scale(${lerp(1.08, 1, m)})`; }
     // story step
     if (ps.length && Y > S0 - .05 && Y < S1 + .2) { const i = Math.min(ps.length - 1, Math.floor(s * ps.length)); if (i !== step) setStep(i); }
@@ -165,32 +162,22 @@ export function mountPromos(app) {
       let st = { x: hc.x + sg * (Math.min(ad, 1) * (ph ? .42 : .2) + Math.max(0, ad - 1) * (ph ? .3 : .14)) * W, y: hc.y + Math.min(ad, 1) * H * .04 + Math.sin(t * 1.1 + i * 1.7) * 6 * idle,
         h: hc.h * (1 - .32 * Math.min(ad, 1) - .05 * Math.max(0, ad - 1)), rz: sg * 7 * smooth(0, 1, ad) + Math.sin(t * .8 + i * 2.3) * 1.4 * idle, ry: -d * 14 + Math.sin(t * .5 + i) * 4 * idle, z: -Math.min(ad, 6) * 40, op: ad < 2.6 ? 1 : clamp(1 - (ad - 2.6) / .5), shadow: 1 };
       if (i !== live) { st.x += sg * W * .9 * a; st.h *= 1 - .25 * a; st.op *= 1 - a; pk.place(st); return; }
-      // the live brand's pack carries on through story -> manifesto -> lineup
+      // the live brand's pack carries on through story -> manifesto, then scrolls away with the stage
       const story = { x: ph ? W * .5 : W * .29, y: ph ? H * .27 : H * .53, h: ph ? Math.min(H * .3, W * .5 * 1.42) : Math.min(H * .66, W * .3 * 1.42), rz: -5 + Math.sin(t * .7) * 1.5 * idle, ry: (step - 1) * 14, z: 0, shadow: .6 };
       if (spin) { const k = clamp((now - spin.t0) / (RM ? 1 : 700)); spinR = 360 * easeIO(k); if (k > .5 && !spin.swapped) { pk.set(spin.id); spin.swapped = true; } if (k >= 1) { spin = null; spinR = 0; } }
       story.ry += spinR;
       const mani = { x: W / 2, y: H * (ph ? .58 : .56), h: Math.min(H * (ph ? .42 : .56), W * (ph ? .6 : .32) * 1.42), rz: 0, ry: 360 * easeIO(m) * idle, z: 0, shadow: .8 };
-      const line0 = lineSlot(0, l, W, H, ph);
-      let P = mixS(st, story, a); P = mixS(P, mani, b); P = mixS(P, line0, c);
+      let P = mixS(st, story, a); P = mixS(P, mani, b);
       if (Y < S0 && !spin && pk.id !== HEROP[br.id]) pk.set(HEROP[br.id]);
-      pk.place(P);
+      // the GL canvas is fixed: once the stage unpins, move the pack up with it, then stop drawing it
+      const off = Math.max(0, Y - END) * H; if (off > H) return pk.visible(false);
+      P.y -= off; pk.place(P);
     });
-    // lineup packs fly in from alternating sides
-    linePacks.forEach((pk, i) => {
-      const u = i + 1, dl = (u % 5) / 5 * .15, k = easeIO(clamp((c - dl) / (1 - dl)));
-      if (k <= 0) return pk.visible(false);
-      const tgt = lineSlot(u, l, W, H, ph), side = u % 2 ? -1 : 1, from = { ...tgt, x: tgt.x + side * W * 1.25, y: tgt.y - H * .05, ry: side * 70, op: 1 };
-      pk.place(mixS(from, tgt, k));
-    });
-  }
-  function lineSlot(u0, l, W, H, ph) {
-    const u = u0 - easeIO(l) * 2;
-    return { x: (ph ? W * .3 + u * W * .2 : W * .2 + u * W * .1) + Math.min(0, u) * W * .3, y: H * (ph ? .64 : .68) - u * H * .018, h: H * (ph ? .3 : .42) * Math.max(.4, 1 - u * .06), rz: 0, ry: -22 + Math.sin(.8 * u + 2.5 * l) * 8, z: -u * 46, op: clamp(1 + u * .8), shadow: .7 };
   }
 
   return {
     frame,
     enter() {},
-    destroy() { heroPacks.concat(linePacks).forEach(p => p.dispose()); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onCancel); removeEventListener('keydown', onKey); clearInterval(decT); },
+    destroy() { heroPacks.forEach(p => p.dispose()); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onCancel); removeEventListener('keydown', onKey); clearInterval(decT); },
   };
 }
