@@ -142,9 +142,11 @@ function buildMenu() {
   const peek = $('#mnuPeek'); let px = 0, py = 0, lx = 0;
   $('#mnu').addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; const v = Math.max(-25, Math.min(25, (px - lx) * .6)); lx = px; peek.style.left = px + 'px'; peek.style.top = py + 'px'; peek.style.rotate = v + 'deg'; });
   $('#mnuList').querySelectorAll('a').forEach(a => { a.addEventListener('pointerenter', () => { peek.src = thumb(a.dataset.pk); peek.classList.add('on'); peek.style.scale = 1; }); a.addEventListener('pointerleave', () => { peek.classList.remove('on'); peek.style.scale = .6; }); });
-  $('#mnu').addEventListener('click', e => { if (e.target.closest('a')) openMenu(false); });
+  // a menu link that changes the page keeps the menu up; the page cover grows over it and the menu closes underneath
+  $('#mnu').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; if (a.getAttribute('href') !== location.hash && !RM) menuLater = true; else openMenu(false); });
 }
-let menuOpen = false;
+let menuOpen = false, menuLater = false;
+function closeMenuNow() { menuLater = false; if (!menuOpen) return; const m = $('#mnu'); m.classList.add('now'); openMenu(false); requestAnimationFrame(() => requestAnimationFrame(() => m.classList.remove('now'))); }
 function openMenu(o) {
   if (o === menuOpen) return; menuOpen = o; if (o) drawAcct();
   const b = $('#menuBtn'), r = b.getBoundingClientRect(), m = $('#mnu');
@@ -167,7 +169,9 @@ let cur = null, first = true, transit = false; // transit: the old page is froze
 function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'admin' || h.startsWith('admin-')) return { v: 'admin', tab: h.slice(6) || 'dash' }; if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h === 'cart') return { v: 'cart' }; if (h === 'checkout') return { v: 'checkout' }; if (h.startsWith('order-')) return { v: 'done', no: h.slice(6) }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
 function colorOf(r) { return r.v === 'admin' ? '#FFC23D' : r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
 /* wait until the browser has drawn two frames of the newly mounted page (layout, images, first paint happen under the cover) */
-export const settle = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
+export const decoded = (root, n = 14, ms = 400) => { const imgs = [...root.querySelectorAll('img')].slice(0, n).map(i => i.decode ? i.decode().catch(() => {}) : 0);
+  return Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, ms))]); };
+export const settle = () => decoded($('#app')).then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
 async function wipe(color, mid) {
   if (RM || first) return mid();
   const w = $('#wipe'); w.innerHTML = ''; const R = Math.hypot(innerWidth, innerHeight);
@@ -179,10 +183,11 @@ async function wipe(color, mid) {
 }
 async function go() {
   const r = routeOf(location.hash);
-  if (cur && cur.key === JSON.stringify(r)) return;
+  if (cur && cur.key === JSON.stringify(r)) { if (menuLater) { menuLater = false; openMenu(false); } return; }
   if (cur?.v === 'admin' && r.v === 'admin') { cur.setTab(r.tab); cur.key = JSON.stringify(r); return; }
   if (cur?.v === 'auth' && r.v === 'auth') { cur.setMode(r.m); cur.key = JSON.stringify(r); return; }
   if (cur?.v === 'shop' && r.v === 'shop') { // filter change: update in place, no page wipe
+    if (menuLater) { menuLater = false; openMenu(false); }
     const k = r.f === 'all' ? 'shop' : 'shop-' + r.f; markNav(k);
     setFlav(colorOf(r)); cur.setFilter(r.f, r.b); cur.key = JSON.stringify(r); return;
   }
@@ -194,7 +199,7 @@ async function go() {
   if (r.v !== 'shop' && r.v !== 'product') basket(false);
   transit = !first;
   await run(colorOf(r), async () => {
-    cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
+    closeMenuNow(); cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
     const app = $('#app'); app.innerHTML = '';
     setFlav(colorOf(r));
     cur = r.v === 'admin' ? mountAdmin(app, r.tab) : r.v === 'cart' ? mountCart(app) : r.v === 'checkout' ? mountCheckout(app) : r.v === 'done' ? mountDone(app, r.no) : r.v === 'profile' ? mountProfile(app) : r.v === 'promos' ? mountPromos(app) : r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f, r.b) : mountHome(app, first && !RM);

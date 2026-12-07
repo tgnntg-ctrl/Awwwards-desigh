@@ -7,7 +7,7 @@
       Every pack you add flies into it and drops in; the newest packs peek over the rim. Tap it to see your boxes. */
 import { PRODUCTS, baht } from './data.js';
 import { thumb } from './gl.js';
-import { RM, bezier, settle, cartItems, cartCount, subtotal, onCart } from './main.js';
+import { RM, bezier, settle, decoded, cartItems, cartCount, subtotal, onCart } from './main.js';
 
 const E = { press: bezier(.45, 0, .55, 1), open: bezier(.22, .8, .25, 1), back: bezier(.3, 0, .3, 1), walk: bezier(.65, 0, .3, 1), fade: bezier(.2, .7, .2, 1) };
 let tap = [innerWidth / 2, innerHeight * .9];
@@ -60,8 +60,11 @@ export async function shopDoors(color, mid) {
   const set = a => { L.style.transform = `rotateY(${a}deg)`; R.style.transform = `rotateY(${-a}deg)`; const s = Math.max(0, a) / MAX * .5; shL.style.opacity = shR.style.opacity = s; sign.style.transform = `rotate(${-Math.max(0, a) * .35}deg)`; };
   set(0);
   // 1. the shop front grows out of the tap point
-  const R0 = Math.hypot(innerWidth, innerHeight);
-  await ov.animate([{ clipPath: `circle(0px at ${tap[0]}px ${tap[1]}px)` }, { clipPath: `circle(${R0}px at ${tap[0]}px ${tap[1]}px)` }], { duration: skip ? 1 : 420, easing: 'cubic-bezier(.7,0,.2,1)' }).finished;
+  // images decode first (no blank packs on the shelves), then the shop front fades and settles in: opacity + scale only,
+  // which the compositor runs without repainting the whole scene each frame
+  await decoded(ov, 30, 350);
+  ov.style.transformOrigin = `${tap[0]}px ${tap[1]}px`;
+  await ov.animate([{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'none' }], { duration: skip ? 1 : 340, easing: 'cubic-bezier(.2,.7,.2,1)' }).finished;
   // mount the shop underneath now, while the doors are still shut and nothing moves, then let it paint
   await mid(); await settle();
   await wait(60);

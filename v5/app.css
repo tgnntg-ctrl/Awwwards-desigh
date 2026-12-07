@@ -60,6 +60,7 @@ a:hover>.rl,a:focus-visible>.rl,button:hover>.rl,button:focus-visible>.rl{text-s
 
 /* ---------- full-screen menu ---------- */
 .mnu{position:fixed;inset:0;z-index:48;background:#fff;color:#000;clip-path:circle(0 at var(--mx,95%) var(--my,5%));visibility:hidden;transition:clip-path .7s cubic-bezier(.7,0,.2,1),visibility 0s .7s;overflow:hidden}
+.mnu.now{transition:none!important}.mnu.now *{transition:none!important;animation:none!important}
 .menu-open .mnu{clip-path:circle(150% at var(--mx,95%) var(--my,5%));visibility:visible;transition:clip-path .8s cubic-bezier(.7,0,.2,1),visibility 0s}
 .mnu__in{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:40px;padding:100px clamp(14px,2.4vw,36px) 80px;overflow:auto}
 .mnu__list{list-style:none;margin:0;padding:0;align-self:center;border-top:var(--line-in)}

@@ -20,8 +20,8 @@ export async function initGL() {
   resize();
   addEventListener('resize', resize);
   await Promise.all([
-    document.fonts.load('400 100px Anton'), document.fonts.load('800 60px Kanit'),
-    document.fonts.load('600 30px Anuphan'), document.fonts.load('400 30px Anuphan'),
+    // Thai glyphs live in their own font files (unicode-range): ask for Thai text too, or Thai copy blinks in later
+    ...['400 100px Anton', '800 60px Kanit', '400 30px Anuphan', '600 30px Anuphan', '700 30px Anuphan'].flatMap(f => [document.fonts.load(f, 'Aa1'), document.fonts.load(f, 'กขคไทย')]),
     ...Object.keys(BITS).map(k => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = bitURL(k); imgs[k] = i; })),
   ]);
 }
