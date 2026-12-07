@@ -10,6 +10,7 @@ import { STORES } from './stores.js';
 import { applyCode } from './codes.js';
 import { statusKey, statusTh, moveStock, trackOf, CARRIERS } from './ops.js';
 import { sfx } from './sfx.js';
+import { addrs, defAddr, saveAddr, LABELS, short } from './addr.js';
 
 /* ---------- orders ---------- */
 const okey = () => 'aap-orders-' + (me()?.phone || 'guest');
@@ -433,7 +434,7 @@ export function mountCheckout(app) {
     app.innerHTML = `<section class="co co--empty"><div class="grid-bg" aria-hidden="true"></div><div class="co__card co__emptycard"><p class="co__k disp">CHECKOUT</p><h1 class="co__h">ตะกร้ายังว่าง</h1><p>ใส่สินค้าลงตะกร้าก่อน แล้วค่อยกลับมาชำระเงิน</p><a class="auth__go" href="#shop">ไปร้านค้า →</a><a class="auth__ghost" href="#cart">ดูกล่องของฉัน</a></div></section>`;
     return { v: 'checkout', destroy() {} };
   }
-  const u = me(); let how = 'home', pay = 'pp', code = '', store = STORES[0].id, paying = false;
+  const u = me(), book = addrs(), d0 = defAddr(); let how = 'home', pay = 'pp', code = '', store = STORES[0].id, paying = false, lab = d0?.label || LABELS[0];
   app.innerHTML = `<section class="co"><div class="grid-bg" aria-hidden="true"></div>
     <div class="co__top"><p class="co__k disp">CHECKOUT</p><h1 class="co__h">ชำระเงิน</h1>
       <ol class="co__steps" aria-label="ขั้นตอน"><li class="done"><a href="#cart">ตะกร้า</a></li><li class="cur" aria-current="step">ที่อยู่และการชำระเงิน</li><li>เสร็จ</li></ol></div>
@@ -441,6 +442,7 @@ export function mountCheckout(app) {
       <form class="co__form" id="coForm" novalidate>
         <div class="auth__sum" id="coSum" tabindex="-1" role="alert" hidden></div>
         <fieldset class="co__card"><legend><i class="disp">1</i>ผู้รับ</legend>
+          ${book.length ? `<div class="co__book"><p class="co__bookh">ที่อยู่ที่บันทึกไว้ <span>แตะเพื่อใช้ ไม่ต้องพิมพ์ใหม่</span></p><div class="co__opts co__bookl" role="radiogroup" aria-label="ที่อยู่ที่บันทึกไว้">${book.map(a => `<label class="co__opt co__ad"><input type="radio" name="book" value="${a.id}" ${a.id === d0.id ? 'checked' : ''}><b><i class="co__adl">${esc(a.label)}</i>${esc(a.name)}${a.def ? '<em>ค่าเริ่มต้น</em>' : ''}</b><span>${esc(fmtPhone(a.phone))} · ${esc(short(a))} ${esc(a.zip)}</span></label>`).join('')}<label class="co__opt co__ad co__adnew"><input type="radio" name="book" value=""><b>+ ที่อยู่ใหม่</b><span>กรอกเอง แล้วบันทึกไว้ได้</span></label></div><a class="co__bookm" href="#profile">จัดการที่อยู่</a></div>` : ''}
           <div class="fld"><label for="cName">ชื่อ-นามสกุล</label><input id="cName" autocomplete="name" value="${esc(u?.name || '')}"><p class="fld__e" id="eName"></p></div>
           <div class="fld"><label for="cPhone">เบอร์มือถือ</label><input id="cPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="08x-xxx-xxxx" value="${esc(u ? fmtPhone(u.phone) : '')}"><p class="fld__h">ให้คนส่งของโทรหาได้</p><p class="fld__e" id="ePhone"></p></div></fieldset>
         <fieldset class="co__card"><legend><i class="disp">2</i>รับของแบบไหน</legend>
@@ -448,7 +450,10 @@ export function mountCheckout(app) {
             <label class="co__opt"><input type="radio" name="how" value="home" checked><b>ส่งถึงบ้าน</b><span>ถึงใน 1–2 วัน · ${baht(SHIP)} ฟรีเมื่อครบ ${baht(SHIP_FREE)}</span></label>
             <label class="co__opt"><input type="radio" name="how" value="pick"><b>รับที่สาขา</b><span>พร้อมรับใน 2 ชม. · ฟรี</span></label></div>
           <div id="coHome"><div class="fld"><label for="cAddr">ที่อยู่</label><textarea id="cAddr" rows="3" autocomplete="street-address" placeholder="บ้านเลขที่ ซอย ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด"></textarea><p class="fld__e" id="eAddr"></p></div>
-            <div class="fld co__zip"><label for="cZip">รหัสไปรษณีย์</label><input id="cZip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="10400"><p class="fld__e" id="eZip"></p></div></div>
+            <div class="fld co__zip"><label for="cZip">รหัสไปรษณีย์</label><input id="cZip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="10400"><p class="fld__e" id="eZip"></p></div>
+            <div class="co__keep"><label class="co__keepc"><input type="checkbox" id="cKeep" checked><span>บันทึกที่อยู่นี้ไว้ใช้ครั้งหน้า</span></label>
+              <div class="co__labs" role="group" aria-label="ตั้งชื่อที่อยู่">${LABELS.map(l => `<button type="button" data-lab="${l}" aria-pressed="${l === lab}">${l}</button>`).join('')}</div>
+              <p class="co__keeph">${u ? 'เก็บไว้กับบัญชีของคุณในเครื่องนี้' : 'เก็บไว้ในเบราว์เซอร์นี้ · สมัครสมาชิกเพื่อแยกสมุดที่อยู่ของคุณเอง'}</p></div></div>
           <div id="coPick" hidden><div class="co__opts co__stores" role="radiogroup" aria-label="เลือกสาขา">${STORES.map((s, i) => `<label class="co__opt"><input type="radio" name="store" value="${s.id}" ${i ? '' : 'checked'}><b>${s.th}</b><span>${s.area} · เปิด ${s.open[0]}:00–${s.open[1]}:00</span></label>`).join('')}</div></div></fieldset>
         <fieldset class="co__card"><legend><i class="disp">3</i>จ่ายด้วย</legend>
           <div class="co__opts" role="radiogroup" aria-label="วิธีชำระเงิน">
@@ -497,6 +502,14 @@ export function mountCheckout(app) {
     addr: v => how === 'pick' || v.trim().length >= 10 ? '' : v.trim() ? 'ใส่ที่อยู่ให้ละเอียดขึ้นอีกนิด (บ้านเลขที่ ถนน เขต จังหวัด)' : 'กรอกที่อยู่สำหรับส่งของ', zip: v => how === 'pick' || /^\d{5}$/.test(v.trim()) ? '' : 'รหัสไปรษณีย์มี 5 หลัก' };
   const LAB = { name: 'ชื่อ-นามสกุล', phone: 'เบอร์มือถือ', addr: 'ที่อยู่', zip: 'รหัสไปรษณีย์' };
   function show(k, m) { $(E[k]).textContent = m; F[k].setAttribute('aria-invalid', !!m); F[k].setAttribute('aria-describedby', E[k].slice(1)); }
+  /* address book: the default address is filled in, tapping another fills that one; typing switches to "new address" */
+  let filling = false;
+  const fill = a => { filling = true; F.name.value = a.name; F.phone.value = fmtPhone(a.phone); F.addr.value = a.addr; F.zip.value = a.zip; Object.keys(F).forEach(k => show(k, '')); lab = a.label; drawLabs(); filling = false; F.phone.dispatchEvent(new Event('change')); };
+  const drawLabs = () => app.querySelectorAll('[data-lab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lab === lab));
+  app.querySelectorAll('[data-lab]').forEach(b => b.onclick = () => { lab = b.dataset.lab; drawLabs(); $('#cKeep').checked = true; });
+  app.querySelectorAll('input[name=book]').forEach(r => r.onchange = () => { const a = book.find(x => x.id === r.value); if (a) { fill(a); sfx('toggle'); } else { filling = true; ['addr', 'zip'].forEach(k => F[k].value = ''); filling = false; lab = LABELS[0]; drawLabs(); F.addr.focus(); } });
+  ['addr', 'zip', 'name', 'phone'].forEach(k => F[k].addEventListener('input', () => { if (filling) return; const n = app.querySelector('input[name=book][value=""]'); if (n && !n.checked) n.checked = true; }));
+  if (d0) fill(d0);
   Object.keys(F).forEach(k => { F[k].addEventListener('blur', () => F[k].value && show(k, V[k](F[k].value))); F[k].addEventListener('input', () => { if (F[k].getAttribute('aria-invalid') === 'true' && !V[k](F[k].value)) show(k, ''); }); });
 
   $('#coForm').onsubmit = async e => {
@@ -509,6 +522,7 @@ export function mountCheckout(app) {
     sum.hidden = true; paying = true;
     const t = draw(), o = { no: 'AAP-' + String(Date.now()).slice(-6), at: Date.now(), items: it.map(i => ({ ...i })), sub: t.sub, disc: t.disc, ship: t.ship, total: t.total, code, how, store, pay,
       name: F.name.value.trim().replace(/\s+/g, ' '), phone: normPhone(F.phone.value), addr: how === 'home' ? F.addr.value.trim().replace(/\s+/g, ' ') : '', zip: how === 'home' ? F.zip.value.trim() : '' };
+    if (how === 'home' && $('#cKeep').checked) saveAddr({ label: lab, name: o.name, phone: o.phone, addr: o.addr, zip: o.zip });
     const ov = await pack(o, e.submitter || $('#coPay'));
     saveOrders([o, ...orders()]); moveStock(o.items, -1, o.no); clearCart(); noWipe = true;
     location.hash = 'order-' + o.no;

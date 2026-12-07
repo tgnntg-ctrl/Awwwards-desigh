@@ -2,7 +2,8 @@
 import { PRODUCTS, byId, brandOf } from './data.js';
 import { thumb } from './gl.js';
 import { RM, esc, toast } from './main.js';
-import { me, signOut, OUT_BTN, firstName, fmtPhone } from './auth.js';
+import { me, signOut, OUT_BTN, firstName, fmtPhone, normPhone } from './auth.js';
+import { addrs, saveAddr, delAddr, setDef, LABELS } from './addr.js';
 
 const GIF_MAX = 1.5 * 1024 * 1024, IMG_MAX = 12 * 1024 * 1024, SIDE = 900;
 const profKey = ph => 'aap-prof-' + ph, avaKey = ph => 'aap-ava-' + ph;
@@ -53,6 +54,8 @@ export function mountProfile(app) {
           <div class="pf__card pf__acc"><h2 class="disp">บัญชี</h2><dl><dt>ชื่อ</dt><dd>${esc(u.name)}</dd><dt>เบอร์มือถือ</dt><dd>${esc(fmtPhone(u.phone))}</dd><dt>อีเมล</dt><dd>${u.email ? esc(u.email) : 'ยังไม่ได้ใส่'}</dd></dl>
             <button type="button" class="outbtn" id="pfOut">${OUT_BTN}</button></div>
         </div>
+        <section class="pf__card pf__pet pf__adr" aria-labelledby="pfAdrH"><div class="pf__adrh"><h2 class="disp" id="pfAdrH">ที่อยู่ของฉัน</h2><button type="button" class="abtn" id="pfAdAdd">+ เพิ่มที่อยู่</button></div>
+          <div id="pfAdF"></div><ul class="pf__adl" id="pfAdL"></ul></section>
         <p class="pf__note">สถิติเป็นตัวอย่าง (ยังไม่มีระบบสั่งซื้อจริง) · รูปโปรไฟล์เก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>
       </div>
     </div>
@@ -83,5 +86,42 @@ export function mountProfile(app) {
   app.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { type = b.dataset.ty; app.querySelectorAll('[data-ty]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $('#pfPet').onsubmit = e => { e.preventDefault(); prof.pet = $('#pfPetN').value.trim(); prof.type = type; localStorage.setItem(profKey(u.phone), JSON.stringify(prof)); $('#pfSub').textContent = petLine(); toast('บันทึกข้อมูลน้องแล้ว'); };
   $('#pfOut').onclick = () => signOut(() => { location.hash = 'home'; });
-  return { destroy() {} };
+  /* ---------- my addresses: the same book checkout fills from ---------- */
+  let editing = null, sureT = 0;
+  function drawAd() {
+    const l = addrs();
+    $('#pfAdL').innerHTML = l.length ? l.map(a => `<li class="${a.def ? 'def' : ''}"><b><i class="co__adl">${esc(a.label)}</i>${esc(a.name)}${a.def ? '<em>ค่าเริ่มต้น</em>' : ''}</b><p>${esc(fmtPhone(a.phone))}<br>${esc(a.addr)} ${esc(a.zip)}</p>
+      <div class="pf__adb">${a.def ? '' : `<button type="button" data-def="${a.id}">ตั้งเป็นค่าเริ่มต้น</button>`}<button type="button" data-ed="${a.id}">แก้ไข</button><button type="button" class="del" data-del="${a.id}">ลบ</button></div></li>`).join('')
+      : '<li class="pf__adnone" style="display:block">ยังไม่มีที่อยู่ที่บันทึกไว้ กด "+ เพิ่มที่อยู่" หรือติ๊ก "บันทึกที่อยู่นี้" ตอนชำระเงิน แล้วครั้งหน้าไม่ต้องพิมพ์ใหม่</li>';
+  }
+  function form(a) {
+    editing = a || {}; const lab0 = a?.label || LABELS[0];
+    $('#pfAdF').innerHTML = `<form class="pf__adf" id="pfAdForm" novalidate><b>${a ? 'แก้ไขที่อยู่' : 'ที่อยู่ใหม่'}</b>
+      <div class="co__labs" role="group" aria-label="ตั้งชื่อที่อยู่">${LABELS.map(l => `<button type="button" data-lab="${l}" aria-pressed="${l === lab0}">${l}</button>`).join('')}</div>
+      <div class="row"><div class="fld"><label for="adN">ชื่อผู้รับ</label><input id="adN" autocomplete="name" value="${esc(a?.name || u.name)}"><p class="fld__e" id="adNe"></p></div>
+      <div class="fld"><label for="adP">เบอร์มือถือ</label><input id="adP" type="tel" inputmode="numeric" autocomplete="tel" value="${esc(fmtPhone(a?.phone || u.phone))}"><p class="fld__e" id="adPe"></p></div></div>
+      <div class="fld"><label for="adA">ที่อยู่</label><textarea id="adA" rows="3" autocomplete="street-address" placeholder="บ้านเลขที่ ซอย ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด">${esc(a?.addr || '')}</textarea><p class="fld__e" id="adAe"></p></div>
+      <div class="fld co__zip"><label for="adZ">รหัสไปรษณีย์</label><input id="adZ" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="10400" value="${esc(a?.zip || '')}"><p class="fld__e" id="adZe"></p></div>
+      <div class="acts"><button type="submit" class="abtn pf__save">บันทึกที่อยู่</button><button type="button" class="abtn" id="adX">ยกเลิก</button></div></form>`;
+    let lab = lab0; const f = $('#pfAdForm');
+    f.querySelectorAll('[data-lab]').forEach(b => b.onclick = () => { lab = b.dataset.lab; f.querySelectorAll('[data-lab]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    $('#adX').onclick = () => { $('#pfAdF').innerHTML = ''; editing = null; $('#pfAdAdd').focus(); };
+    f.onsubmit = e => { e.preventDefault();
+      const v = { name: $('#adN').value.trim(), phone: normPhone($('#adP').value), addr: $('#adA').value.trim(), zip: $('#adZ').value.trim() };
+      const err = { adN: v.name.length >= 2 ? '' : 'กรอกชื่อผู้รับ', adP: /^0\d{9}$/.test(v.phone) ? '' : 'เบอร์มือถือต้องมี 10 หลัก ขึ้นต้นด้วย 0', adA: v.addr.length >= 10 ? '' : 'ใส่ที่อยู่ให้ละเอียดขึ้น (บ้านเลขที่ ถนน เขต จังหวัด)', adZ: /^\d{5}$/.test(v.zip) ? '' : 'รหัสไปรษณีย์มี 5 หลัก' };
+      Object.entries(err).forEach(([k, m]) => { $('#' + k + 'e').textContent = m; $('#' + k).setAttribute('aria-invalid', !!m); $('#' + k).setAttribute('aria-describedby', k + 'e'); });
+      const first = Object.keys(err).find(k => err[k]); if (first) { $('#' + first).focus(); return; }
+      saveAddr({ ...v, id: editing.id, label: lab }, !editing.id || !!editing.def || !addrs().length); $('#pfAdF').innerHTML = ''; editing = null; drawAd(); toast('บันทึกที่อยู่แล้ว ครั้งหน้าตอนชำระเงินจะกรอกให้อัตโนมัติ'); };
+    $('#adA').focus();
+  }
+  $('#pfAdAdd').onclick = () => form(null);
+  $('#pfAdL').addEventListener('click', e => {
+    const d = e.target.closest('[data-def]'), ed = e.target.closest('[data-ed]'), x = e.target.closest('[data-del]');
+    if (d) { setDef(d.dataset.def); drawAd(); toast('ตั้งเป็นที่อยู่ค่าเริ่มต้นแล้ว'); }
+    if (ed) form(addrs().find(a => a.id === ed.dataset.ed));
+    if (x) { if (!x.classList.contains('sure')) { x.classList.add('sure'); x.textContent = 'แตะอีกครั้งเพื่อลบ'; clearTimeout(sureT); sureT = setTimeout(() => { x.classList.remove('sure'); x.textContent = 'ลบ'; }, 3000); return; }
+      delAddr(x.dataset.del); drawAd(); toast('ลบที่อยู่แล้ว'); }
+  });
+  drawAd();
+  return { destroy() { clearTimeout(sureT); } };
 }
