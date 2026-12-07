@@ -1139,3 +1139,17 @@ fieldset.co__card{display:grid;gap:12px}
 /* box filler: bubble wrap + packing peanuts */
 .bx>.bx__bw{position:absolute;left:0;top:0;transform-origin:0 0;border:1.5px solid rgba(0,0,0,.45);border-radius:5px;background:radial-gradient(circle at 40% 38%,#fff 0 12%,rgba(255,255,255,.55) 13% 30%,rgba(120,170,200,.35) 31% 36%,transparent 38%) 0 0/13px 13px,rgba(214,236,250,.42);box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
 .bx>.bx__pn{position:absolute;left:0;top:0;transform-origin:50% 50%;background:#F6EEDA;border:1.5px solid #000;border-radius:999px;box-shadow:inset -2px -1px 0 rgba(0,0,0,.12)}
+/* order cancel: half tapes on the long flaps after the cut, slit, box cutter, confirm */
+.bx__ht{display:none;position:absolute;left:-2px;right:-2px;bottom:-2px;background:linear-gradient(180deg,rgba(255,255,255,.45) 0 30%,transparent 30%),#FFC23D;border-top:2px solid #000;border-bottom:1.5px dashed #000}
+.bx.cut .bx__ht{display:block}
+.bx.cut>.bx__tape{visibility:hidden}
+.bx>.bx__slit{height:3px;background:#1d1712;transform-origin:0 50%}
+.bx>.bx__cut{width:120px;height:30px;filter:drop-shadow(5px 7px 0 rgba(0,0,0,.3))}
+.bx__cut svg{width:100%;height:100%;display:block}
+.bxp__cx{display:grid;gap:10px;margin-top:4px}
+.bxp__cx p{font-size:14px;line-height:1.5;margin:0}
+.bxp__cx div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bxp__cxb{min-height:44px;padding:8px 12px;border:2px solid #000;background:#fff;font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}
+.bxp__cxb:hover{background:#f3f0ea}
+.bxp__cxb.red{background:#C8322A;color:#fff}
+.bxp__cxb.red:hover{background:#A82820}

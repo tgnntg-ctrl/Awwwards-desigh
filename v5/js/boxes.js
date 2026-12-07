@@ -20,6 +20,7 @@ const statusOf = o => { const h = (Date.now() - o.at) / 36e5; return o.how === '
 /* ---------- 3D box ---------- */
 const PAW = '<svg class="bx__paw" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="8" ry="7"/><circle cx="9" cy="17" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="24" cy="9" r="4"/><circle cx="31" cy="17" r="4"/></svg>';
 const ICONS = ['<path d="M8 20V6M4 10l4-4 4 4M18 20V6M14 10l4-4 4 4"/>', '<path d="M4 13a9 9 0 0 1 18 0zM13 13v6a2 2 0 0 1-4 0M13 4v0"/>', '<path d="M8 4h10l-1 7a4 4 0 0 1-8 0zM13 15v6M9 21h8"/>'].map(p => `<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`).join('');
+const CUTTER = '<svg viewBox="0 0 120 30" aria-hidden="true"><path d="M92 9 L118 15 L92 21 Z" fill="#DDE3EA" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M96 12 L112 15 L96 18" fill="none" stroke="#9AA6B2" stroke-width="1.5"/><rect x="4" y="4" width="90" height="22" rx="6" fill="#FFC23D" stroke="#000" stroke-width="2.5"/><rect x="12" y="9" width="44" height="12" rx="3" fill="#000"/><rect x="62" y="1" width="14" height="8" rx="2" fill="#E8664A" stroke="#000" stroke-width="2"/><path d="M16 15h36" stroke="#FFC23D" stroke-width="2" stroke-dasharray="3 4"/></svg>';
 const dims = n => n <= 3 ? [220, 150, 110] : n <= 8 ? [280, 190, 130] : [340, 228, 150];
 const ANG = { closed: [0, 0], loose: [104, 118], open: [178, 184] }; // [short, long] flap angles
 export function makeBox({ items = [], state = 'loose', taped = false, tag = '', label = null, card = null }) {
@@ -53,7 +54,7 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
       ${label ? `<div class="bx__ship"><i>SHIP TO · ผู้รับ</i><b>${esc(label.to)}</b><span>${esc(label.addr)}</span><em>${esc(label.no)}</em></div>` : ''}
       <div class="bx__icons" aria-hidden="true">${ICONS}</div><span class="bx__size">BOX-${units(items) <= 3 ? 'S' : units(items) <= 8 ? 'M' : 'L'} · ${w}×${d}×${h}</span></div>
     <div class="bx__fl s" data-f="e" style="width:${d}px;height:${fs}px"></div><div class="bx__fl s" data-f="w" style="width:${d}px;height:${fs}px"></div>
-    <div class="bx__fl l" data-f="n" style="width:${w}px;height:${fl}px"></div><div class="bx__fl l" data-f="s" style="width:${w}px;height:${fl}px"></div>
+    <div class="bx__fl l" data-f="n" style="width:${w}px;height:${fl}px">${taped ? `<i class="bx__ht" style="height:${tw / 2}px"></i>` : ''}</div><div class="bx__fl l" data-f="s" style="width:${w}px;height:${fl}px">${taped ? `<i class="bx__ht" style="height:${tw / 2}px"></i>` : ''}</div>
     <div class="bx__tape" style="width:${w + 2}px;height:${tw}px"><span>ALLABOUTPET ✦ ALLABOUTPET ✦ ALLABOUTPET ✦ ALLABOUTPET</span></div>
     <div class="bx__tend" data-t="e" style="width:${tw}px;height:${h * .42}px"></div><div class="bx__tend" data-t="w" style="width:${tw}px;height:${h * .42}px"></div>
     ${label ? `<div class="bx__lbl" style="width:${w * .76}px;height:${d / 2 - tw / 2 - 12}px;font-size:${d * .037}px"><div class="bx__lblh"><i>SHIP TO · ผู้รับ</i><em>${esc(label.no)}</em></div><b>${esc(label.to)}</b><span>${esc(label.addr)}</span><i class="bx__bar" aria-hidden="true"></i></div>` : ''}
@@ -184,7 +185,7 @@ export function mountCart(app) {
   function pose() {
     const W = view.clientWidth, H = view.clientHeight, ph = W < 760, t = st.tgt;
     if (focus < 0) { Object.assign(t, { tilt: ph ? 52 : 56, k: ph ? clamp(W / 560, .5, .8) : clamp(Math.min(W / 1150, H / 760), .6, 1.05), fx: scroll, fy: ph ? 10 : 40, fz: 70, X: W / 2, Y: H * (ph ? .58 : .56) }); return; }
-    const b = boxes[focus], g = b.g, open = b.kind === 'cart', fw = g.w + (open ? 2 * g.fs : 0), fd = open ? g.d * 2 : g.d * 1.2;
+    const b = boxes[focus], g = b.g, open = b.kind === 'cart' || b.cut, fw = g.w + (open ? 2 * g.fs : 0), fd = open ? g.d * 2 : g.d * 1.2;
     const aw = ph ? W - 24 : W - 470, ah = ph ? H * .33 : H - 190, k = Math.min(aw / fw, ah / fd, 2.2) * .9;
     Object.assign(t, { tilt: 7, k, fx: b.x, fy: 0, fz: g.h, X: ph ? W / 2 : aw / 2 + 12, Y: ph ? 96 + ah / 2 : 120 + ah / 2 });
   }
@@ -212,13 +213,62 @@ export function mountCart(app) {
     if (!st.step(dt, focus < 0 ? .16 : .1) && scroll === sTarget && !drag) { cancelAnimationFrame(raf); raf = 0; } }
 
   function open(i) {
-    if (tw) return; focus = i; const b = boxes[i];
+    if (tw || busy) return; focus = i; const b = boxes[i];
     boxes.forEach((x, k) => x.g.el.classList.toggle('away', k !== i));
     $('#bxt').classList.add('focus'); drawPanel();
     glide('open', b.kind === 'cart' ? b.g : null, 1150, () => { $('#bxBack').hidden = false; panel.classList.add('on'); });
   }
+  /* cancel an order: peel the label, a box cutter slits the tape, the flaps open,
+     the packs fly back up to the warehouse shelves and the empty box folds away */
+  let busy = false;
+  const wait = ms => new Promise(res => setTimeout(res, RM ? 0 : ms));
+  const glideP = (kind, g, dur) => new Promise(res => glide(kind, g, dur, res));
+  const canCancel = o => !['กำลังจัดส่ง', 'ส่งถึงแล้ว'].includes(statusOf(o));
+  async function cancelOrder() {
+    const i = focus, b = boxes[i], g = b.g, el = g.el, o = b.o; if (!b || b.kind !== 'order' || busy || tw) return;
+    busy = true; panel.classList.remove('on'); $('#bxBack').hidden = true; if (scrollY) scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' });
+    await wait(250);
+    // 1. label peels off and flutters away
+    const lbl = el.querySelector('.bx__lbl');
+    if (lbl && !RM) { const t0 = lbl.style.transform; await lbl.animate([{ transform: t0, opacity: 1 }, { transform: t0 + ' translateZ(30px) rotateX(-25deg) rotateZ(-6deg)', opacity: 1, offset: .35 }, { transform: t0 + ' translate3d(-60px,-120px,220px) rotateX(-70deg) rotateZ(-30deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).finished; }
+    if (lbl) lbl.style.visibility = 'hidden';
+    // 2. box cutter drops in at the left end of the seam and slides along the tape, the slit grows behind it
+    const z = g.h + 4, slit = document.createElement('i'), cut = document.createElement('div');
+    slit.className = 'bx__slit'; slit.style.cssText = `width:${g.w + 2}px;transform:translate3d(${-g.w / 2 - 1}px,-1.5px,${z}px) scaleX(0)`;
+    cut.className = 'bx__cut'; cut.innerHTML = CUTTER; el.append(slit, cut);
+    const ct = (x, zz, rz = 0) => `translate3d(${x - 96}px,-15px,${zz}px) rotateZ(${rz}deg)`;
+    if (!RM) {
+      await cut.animate([{ transform: ct(-g.w / 2 - 60, z + 160, -25), opacity: 0 }, { opacity: 1, offset: .4 }, { transform: ct(-g.w / 2 - 6, z + 6, 0) }], { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished;
+      const D = 260 + g.w * 2.4, e = 'cubic-bezier(.45,0,.4,1)';
+      slit.animate([{ transform: slit.style.transform }, { transform: `translate3d(${-g.w / 2 - 1}px,-1.5px,${z}px) scaleX(1)` }], { duration: D, easing: e, fill: 'forwards' });
+      await cut.animate([{ transform: ct(-g.w / 2 - 6, z + 6) }, { transform: ct(-g.w / 6, z + 4, 2), offset: .35 }, { transform: ct(g.w / 6, z + 6, -2), offset: .7 }, { transform: ct(g.w / 2 + 8, z + 4) }], { duration: D, easing: e, fill: 'forwards' }).finished;
+      cut.animate([{ transform: ct(g.w / 2 + 8, z + 4) }, { transform: ct(g.w / 2 + 90, z + 200, 30), opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+    }
+    // 3. tape splits onto the two long flaps, flaps open (long first, then short)
+    el.classList.add('cut'); slit.remove(); b.cut = true;
+    await glideP('open', g, 1100); cut.remove();
+    await wait(150);
+    // 4. packs fly back up to the shelves while the camera pulls back to the table
+    focus = -1; sTarget = scroll = b.x;
+    boxes.forEach(x => x.g.el.classList.remove('away'));
+    const flyCam = glideP('close', null, 1500);
+    const its = [...el.querySelectorAll('.bx__it')];
+    const flights = its.map((img, k) => { const [x, y, zz, rot] = img.dataset.t.split(',').map(Number), at = (X, Y, Z, R, S = 1) => `translate3d(${X}px,${Y}px,${Z}px) rotate(${R}deg) scale(${S})`;
+      const tx = x + (((k * 53) % 9) - 4) * 40, lv = [0, 230, 460][k % 3], ty = -1330 + 150 - 70, tz = -90 + lv + 30;
+      return RM ? null : img.animate([{ transform: at(x, y, zz, rot) }, { transform: at(x, y, zz + g.h + 60, rot + 20, 1.1), offset: .2, easing: 'cubic-bezier(.3,0,.5,1)' },
+        { transform: at((x + tx) / 2, (y + ty) / 2, Math.max(zz, tz) + 520, rot + 120, 1.05), offset: .6, easing: 'cubic-bezier(.4,0,.7,1)' },
+        { transform: at(tx, ty, tz, 0, .9), opacity: 1, offset: .94 }, { transform: at(tx, ty - 10, tz, 0, .85), opacity: 0 }],
+        { duration: 1500, delay: 650 + k * 80, fill: 'forwards' }).finished; });
+    await Promise.all([flyCam, ...flights]); $('#bxt').classList.remove('focus');
+    // 5. the empty box closes up and folds away
+    glide('close', g, 700); await wait(720);
+    if (!RM) await el.animate([{ transform: el.style.transform, opacity: 1 }, { transform: el.style.transform + ' translateZ(-30px) scale(.4) rotateZ(25deg)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' }).finished;
+    saveOrders(orders().filter(x => x.no !== o.no));
+    busy = false; build(); sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); pose(); kick();
+    toast(`ยกเลิกออเดอร์ #${o.no} แล้ว ของกลับขึ้นชั้นเรียบร้อย${o.pay === 'pp' ? ' · คืนเงินพร้อมเพย์ภายใน 3–5 วันทำการ' : ''}`);
+  }
   function close() {
-    if (focus < 0 || tw) return; const b = boxes[focus];
+    if (focus < 0 || tw || busy) return; const b = boxes[focus];
     sTarget = scroll = b.x; focus = -1; $('#bxBack').hidden = true; panel.classList.remove('on');
     glide('close', b.kind === 'cart' && b.g.state === 'open' ? b.g : null, 950, () => { boxes.forEach(x => x.g.el.classList.remove('away')); $('#bxt').classList.remove('focus'); });
   }
@@ -240,12 +290,18 @@ export function mountCart(app) {
         <ul class="bxp__ul">${o.items.map((i, k) => line(i, k, true)).join('')}</ul>
         <dl class="bxp__tot">${o.disc ? `<dt>ส่วนลด</dt><dd>−${baht(o.disc)}</dd>` : ''}<dt>ค่าส่ง</dt><dd>${o.ship ? baht(o.ship) : 'ฟรี'}</dd><dt class="big">รวม</dt><dd class="big">${baht(o.total)}</dd></dl>
         <p class="bxp__addr"><b>${o.how === 'pick' ? 'รับที่' : 'ส่งถึง'}</b> ${esc(o.name)} · ${esc(fmtPhone(o.phone))}<br>${esc(o.how === 'pick' ? (s ? s.th + ' · ' + s.addr : '') : o.addr + ' ' + o.zip)}</p>
-        <button type="button" class="auth__go" id="bxAgain">สั่งซ้ำ ใส่ตะกร้าทั้งหมด</button>`;
+        <button type="button" class="auth__go" id="bxAgain">สั่งซ้ำ ใส่ตะกร้าทั้งหมด</button>
+        ${canCancel(o) ? `<div class="bxp__cx" id="bxCx"><button type="button" class="bxp__cxb" data-cx="ask">ยกเลิกออเดอร์นี้</button></div>` : `<p class="bxp__note">ออเดอร์ที่ออกจากร้านแล้วยกเลิกไม่ได้ ติดต่อสาขาได้เลย</p>`}`;
     }
   }
   panel.addEventListener('click', e => {
     const q = e.target.closest('[data-q]'), rm = e.target.closest('[data-rm]');
     if (q) setQty(+q.dataset.q, +q.dataset.d); if (rm) removeLine(+rm.dataset.rm);
+    const cx = e.target.closest('[data-cx]');
+    if (cx) { const box = $('#bxCx'), v = cx.dataset.cx;
+      if (v === 'ask') { box.innerHTML = `<p><b>ยกเลิกออเดอร์ #${esc(boxes[focus].o.no)}?</b> ของจะถูกคืนขึ้นชั้น และย้อนกลับไม่ได้</p><div><button type="button" class="bxp__cxb red" data-cx="yes">ยืนยัน ยกเลิกเลย</button><button type="button" class="bxp__cxb" data-cx="no">ไม่ยกเลิก</button></div>`; box.querySelector('[data-cx="no"]').focus({ preventScroll: true }); }
+      else if (v === 'no') { box.innerHTML = `<button type="button" class="bxp__cxb" data-cx="ask">ยกเลิกออเดอร์นี้</button>`; box.firstChild.focus({ preventScroll: true }); }
+      else cancelOrder(); return; }
     if (e.target.id === 'bxAgain') { const o = boxes[focus].o; o.items.forEach(i => byId(i.id) && addToCart(i.id, i.s, i.q)); toast('ใส่ของจากออเดอร์นี้ลงตะกร้าแล้ว'); close(); }
   });
   const off = onCart(() => { build(); if (focus === 0) { drawPanel(); boxes[0].g.flaps('open'); } pose(); kick(); });
