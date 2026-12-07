@@ -544,6 +544,16 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .fld__h.ok{color:#137a2f;font-weight:700}
 .fld__h .ck{display:inline-grid;place-items:center;width:18px;height:18px;border:1.5px solid currentColor;font-size:12px;margin-right:4px;vertical-align:-3px;color:transparent}
 .fld__h.ok .ck{background:#137a2f;border-color:#137a2f;color:#fff}
+.pwm{--pc:#000;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:#000}
+.pwm[data-l="1"]{--pc:#E8473A}.pwm[data-l="2"]{--pc:#FFC23D}.pwm[data-l="3"]{--pc:#2FB45A}
+.pwm__bars{display:grid;grid-template-columns:repeat(3,26px);gap:4px}
+.pwm__bars i{height:12px;border:1.5px solid #000;background:#fff;transform-origin:bottom;transition:background-color .25s}
+.pwm[data-l="1"] i:nth-child(-n+1),.pwm[data-l="2"] i:nth-child(-n+2),.pwm[data-l="3"] i{background:var(--pc)}
+.pwm__l{font:400 14px/1 var(--disp);letter-spacing:.06em;padding:5px 8px 4px;background:#fff;border:1.5px solid #000;font-family:var(--th);font-weight:800}
+.pwm:not([data-l="0"]) .pwm__l{background:var(--pc);box-shadow:2px 2px 0 #000}
+.pwm[data-l="1"] .pwm__l,.pwm[data-l="3"] .pwm__l{color:#fff}
+.pwm__t{flex-basis:100%;font-size:13px;color:#333}
+.pwm__t:empty{display:none}
 .fld__e{font-size:14px;color:#B3160F;font-weight:600}
 .fld__e:empty{display:none}
 .fld__e .x{display:inline-grid;place-items:center;width:18px;height:18px;background:#B3160F;color:#fff;font-size:12px;margin-right:6px;vertical-align:-3px}

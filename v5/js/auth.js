@@ -30,6 +30,18 @@ const COPY = {
   login: { big: ['HELLO', 'AGAIN'], h: 'เข้าสู่ระบบ', sub: 'ใช้เบอร์มือถือกับรหัสผ่านที่สมัครไว้', btn: 'เข้าสู่ระบบ', busy: 'กำลังเข้าสู่ระบบ…', alt: 'ยังไม่มีบัญชี?', altA: 'สมัครเลย', altH: '#signup' },
 };
 
+/* password strength, 0 empty · 1 weak · 2 medium · 3 strong. Any password is accepted; this only advises. */
+const COMMON = /^(password|passw0rd|qwerty\w*|abc123|iloveyou|admin|letmein|111111|123123|000000|112233|asdf\w*)$/i;
+export function strength(v, phone = '') {
+  if (!v) return 0;
+  const n = [...v].length, kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^\w\s\u0E00-\u0E7F]/, /[\u0E00-\u0E7F]/].filter(r => r.test(v)).length;
+  const seq = '0123456789abcdefghijklmnopqrstuvwxyz', lw = v.toLowerCase();
+  const plain = /^(.)\1*$/.test(v) || COMMON.test(v) || (n >= 4 && (seq.includes(lw) || [...seq].reverse().join('').includes(lw))) || (phone && v.replace(/\D/g, '').length >= 6 && phone.includes(v.replace(/\D/g, '')));
+  if (plain || n < 6 || (n < 8 && kinds < 2)) return 1;
+  if ((n >= 12 && kinds >= 2) || (n >= 10 && kinds >= 3) || n >= 16) return 3;
+  return 2;
+}
+
 export function mountAuth(app, mode0) {
   let mode = mode0 === 'login' ? 'login' : 'signup', busy = false, wel = null;
   app.innerHTML = `<section class="auth" id="auth" data-mode="${mode}">
@@ -75,7 +87,7 @@ export function mountAuth(app, mode0) {
           <div class="fld"><label for="fMail">อีเมล <span class="opt">(ไม่บังคับ)</span></label><input id="fMail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" aria-describedby="hMail eMail" value="${esc(keep.email || '')}"><p class="fld__h" id="hMail">ไว้รับใบเสร็จทางอีเมล</p><p class="fld__e" id="eMail"></p></div>
         </div></div>
         <div class="fld"><label for="fPw">รหัสผ่าน</label><div class="pw"><input id="fPw" name="password" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" aria-describedby="hPw ePw"><button type="button" class="pw__t" id="pwT" aria-pressed="false" aria-controls="fPw">แสดง</button></div>
-          <p class="fld__h" id="hPw">${mode === 'signup' ? '<span class="ck" aria-hidden="true">✓</span> อย่างน้อย 8 ตัว' : '<button type="button" class="lnk" id="aForgot">ลืมรหัสผ่าน?</button>'}</p><p class="fld__e" id="ePw"></p></div>
+          <p class="fld__h" id="hPw">${mode === 'signup' ? '<span class="pwm" id="pwm" data-l="0" role="status"><span class="pwm__bars" aria-hidden="true"><i></i><i></i><i></i></span><b class="pwm__l" id="pwmL">ใส่อะไรก็ได้ กี่ตัวก็ได้</b><span class="pwm__t" id="pwmT"></span></span>' : '<button type="button" class="lnk" id="aForgot">ลืมรหัสผ่าน?</button>'}</p><p class="fld__e" id="ePw"></p></div>
         <button class="auth__go" type="submit" id="aGo"><span class="rl" data-t="${c.btn}">${c.btn}</span> <span aria-hidden="true">→</span></button>
       </form>
       <p class="auth__alt">${c.alt} <a href="${c.altH}" data-m="${c.altH.slice(1)}">${c.altA}</a></p>`;
@@ -87,7 +99,7 @@ export function mountAuth(app, mode0) {
     name: v => v.trim().length >= 2 ? '' : 'กรอกชื่อและนามสกุล เช่น สมใจ ใจดี',
     phone: v => { const d = normPhone(v); return /^0[689]\d{8}$/.test(d) ? '' : d ? 'เบอร์มือถือต้องมี 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09' : 'กรอกเบอร์มือถือ เช่น 081-234-5678'; },
     email: v => !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'อีเมลยังไม่ครบ ตัวอย่าง: name@gmail.com (หรือเว้นว่างไว้ก็ได้)',
-    pw: v => mode === 'signup' ? (v.length >= 8 ? '' : v ? `รหัสผ่านต้องมีอย่างน้อย 8 ตัว (ตอนนี้ ${v.length} ตัว)` : 'ตั้งรหัสผ่านอย่างน้อย 8 ตัว') : (v ? '' : 'กรอกรหัสผ่าน'),
+    pw: v => v ? '' : mode === 'signup' ? 'ตั้งรหัสผ่าน ใส่อะไรก็ได้ กี่ตัวก็ได้' : 'กรอกรหัสผ่าน',
   };
   const active = () => mode === 'signup' ? ['name', 'phone', 'email', 'pw'] : ['phone', 'pw'];
   function show(k, msg, html) {
@@ -109,7 +121,15 @@ export function mountAuth(app, mode0) {
     $('#aForm').onsubmit = submit;
     pwHint();
   }
-  function pwHint() { const h = $('#hPw'); if (mode === 'signup' && h) h.classList.toggle('ok', F().pw.value.length >= 8); }
+  let lastL = -1;
+  function pwHint() {
+    const m = $('#pwm'); if (mode !== 'signup' || !m) return;
+    const v = F().pw.value, l = strength(v, normPhone(F().phone.value));
+    if (l === lastL) return; lastL = l; m.dataset.l = l;
+    $('#pwmL').textContent = ['ใส่อะไรก็ได้ กี่ตัวก็ได้', 'ไม่ปลอดภัย', 'ปานกลาง', 'ปลอดภัย'][l];
+    $('#pwmT').textContent = ['', 'เดาง่ายไป ลองให้ยาวขึ้น หรือผสมตัวเลข/สัญลักษณ์', 'ใช้ได้ เพิ่มอีกนิดจะเดายากขึ้น', 'เยี่ยม เดายากมาก'][l];
+    if (l && !RM) m.querySelectorAll('.pwm__bars i').forEach((b, i) => i < l && b.animate([{ transform: 'scaleY(.3)' }, { transform: 'scaleY(1.25)' }, { transform: 'none' }], { duration: 380, delay: i * 50, easing: 'cubic-bezier(.34,1.56,.64,1)' }));
+  }
 
   function moveTab() {
     const t = card.querySelector('.tabs'); if (!t) return; const a = t.querySelector(`[data-m="${mode}"]`), ind = t.querySelector('.tabs__ind');
@@ -134,9 +154,9 @@ export function mountAuth(app, mode0) {
     card.querySelector('.auth__alt').innerHTML = `${c.alt} <a href="${c.altH}" data-m="${c.altH.slice(1)}">${c.altA}</a>`;
     card.querySelector('.auth__alt a').onclick = e => { e.preventDefault(); setMode(e.currentTarget.dataset.m, true); };
     f.pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
-    $('#hPw').innerHTML = mode === 'signup' ? '<span class="ck" aria-hidden="true">✓</span> อย่างน้อย 8 ตัว' : '<button type="button" class="lnk" id="aForgot">ลืมรหัสผ่าน?</button>';
+    $('#hPw').innerHTML = mode === 'signup' ? '<span class="pwm" id="pwm" data-l="0" role="status"><span class="pwm__bars" aria-hidden="true"><i></i><i></i><i></i></span><b class="pwm__l" id="pwmL">ใส่อะไรก็ได้ กี่ตัวก็ได้</b><span class="pwm__t" id="pwmT"></span></span>' : '<button type="button" class="lnk" id="aForgot">ลืมรหัสผ่าน?</button>';
     $('#aForgot') && ($('#aForgot').onclick = () => toast('ทักเราทาง LINE @allaboutpet เพื่อตั้งรหัสผ่านใหม่'));
-    ['name', 'phone', 'email', 'pw'].forEach(k => show(k, '')); $('#aSum').hidden = true; pwHint(); moveTab();
+    ['name', 'phone', 'email', 'pw'].forEach(k => show(k, '')); $('#aSum').hidden = true; lastL = -1; pwHint(); moveTab();
   }
 
   async function submit(e) {
