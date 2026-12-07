@@ -1,6 +1,6 @@
 /* ---------- cart as boxes on a packing table, checkout, and the pack-and-tape scene.
    Boxes are plain CSS 3D (divs), no WebGL: the open box is the unpaid cart, taped boxes are past orders.
-   Tap a box: the camera swings to a top view and the flaps open. Leave the page: the flaps close.
+   Unpaid box sits closed (no tape). Tap it: the camera swings to a top view and the flaps open. Back or leave: the flaps close.
    Pay: short flaps, long flaps, tape along the seam, address label, done. Orders live in this browser only. */
 import { byId, baht, SHIP_FREE, SHIP, brandOf, brandById } from './data.js';
 import { thumb } from './gl.js';
@@ -88,7 +88,7 @@ export function mountCart(app) {
   app.innerHTML = `<section class="bxt" id="bxt" aria-label="ตะกร้าและออเดอร์ของฉัน">
     <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWorld"><div class="bxt__mat" id="bxMat"></div></div></div>
     <div class="bxt__head"><p class="bxt__k disp">MY CART · กล่องของฉัน</p><h1 class="bxt__h disp">YOUR BOXES</h1>
-      <p class="bxt__s"><span><i class="dot o"></i>กล่องเปิด = ตะกร้าที่ยังไม่ชำระ</span><span><i class="dot c"></i>กล่องติดเทป = ออเดอร์ที่สั่งแล้ว</span></p></div>
+      <p class="bxt__s"><span><i class="dot o"></i>กล่องไม่มีเทป = ตะกร้าที่ยังไม่ชำระ</span><span><i class="dot c"></i>กล่องติดเทป = ออเดอร์ที่สั่งแล้ว</span></p></div>
     <p class="bxt__hint" id="bxHint">แตะกล่องเพื่อเปิดดูของข้างใน</p>
     <div class="bxt__nav" id="bxNav"><button type="button" class="bxt__arr" data-mv="-1" aria-label="กล่องก่อนหน้า">←</button><button type="button" class="bxt__arr" data-mv="1" aria-label="กล่องถัดไป">→</button></div>
     <div class="bxt__bar" id="bxBar"></div>
@@ -101,7 +101,7 @@ export function mountCart(app) {
   function build() {
     world.querySelectorAll('.bx').forEach(b => b.remove());
     const it = cartItems(), list = orders();
-    const cb = makeBox({ items: it, state: focus === 0 ? 'open' : 'loose', tag: 'ยังไม่ชำระ', card: [it.length ? 'ตะกร้า · ยังไม่ชำระ' : 'ตะกร้า · ยังว่าง', it.length ? `${cartCount()} ชิ้น · ${baht(subtotal())}` : 'แตะเพื่อดู'] });
+    const cb = makeBox({ items: it, state: focus === 0 ? 'open' : 'closed', tag: 'ยังไม่ชำระ', card: [it.length ? 'ตะกร้า · ยังไม่ชำระ' : 'ตะกร้า · ยังว่าง', it.length ? `${cartCount()} ชิ้น · ${baht(subtotal())}` : 'แตะเพื่อดู'] });
     boxes = [{ kind: 'cart', g: cb }].concat(list.map(o => ({ kind: 'order', o, g: makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th || 'สาขา') : o.addr, no: o.no }, card: ['#' + o.no + ' · ' + statusOf(o), `${thDate(o.at)} · ${baht(o.total)}`] }) })));
     boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
     const mat = $('#bxMat'), x0 = -900, x1 = (boxes.length - 1) * GAP + 900; mat.style.cssText = `width:${x1 - x0}px;height:900px;transform:translate3d(${x0}px,-420px,0)`;
@@ -123,12 +123,12 @@ export function mountCart(app) {
   function open(i) {
     focus = i; const b = boxes[i]; pose();
     boxes.forEach((x, k) => x.g.el.classList.toggle('away', k !== i));
-    if (b.kind === 'cart') b.g.flaps('open');
+    if (b.kind === 'cart') { b.g.flaps('open', 'long'); setTimeout(() => b.g.flaps('open', 'short'), 140); }
     $('#bxt').classList.add('focus'); $('#bxBack').hidden = false; drawPanel(); setTimeout(() => panel.classList.add('on'), RM ? 0 : 260);
     panel.focus?.();
   }
   function close() {
-    if (focus < 0) return; const b = boxes[focus]; if (b.kind === 'cart') b.g.flaps('loose');
+    if (focus < 0) return; const b = boxes[focus]; if (b.kind === 'cart') { b.g.flaps('closed', 'short'); setTimeout(() => b.g.flaps('closed', 'long'), 140); }
     sTarget = scroll = b.x; focus = -1; boxes.forEach(x => x.g.el.classList.remove('away'));
     $('#bxt').classList.remove('focus'); $('#bxBack').hidden = true; panel.classList.remove('on'); pose();
   }
@@ -181,7 +181,7 @@ export function mountCart(app) {
   return {
     v: 'cart',
     // leaving for anything but checkout: just close the box (no tape)
-    leave(r) { if (r.v === 'checkout' || RM) return; const g = boxes[0].g; g.flaps('closed', 'short'); setTimeout(() => g.flaps('closed', 'long'), 140); return new Promise(res => setTimeout(res, 520)); },
+    leave(r) { if (r.v === 'checkout' || RM || boxes[0].g.state === 'closed') return; const g = boxes[0].g; g.flaps('closed', 'short'); setTimeout(() => g.flaps('closed', 'long'), 140); return new Promise(res => setTimeout(res, 520)); },
     destroy() { cancelAnimationFrame(raf); off(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('keydown', onKey); removeEventListener('resize', onRs); }
   };
 }
