@@ -7,7 +7,7 @@
       Every pack you add flies into it and drops in; the newest packs peek over the rim. Tap it to see your boxes. */
 import { PRODUCTS, baht } from './data.js';
 import { thumb } from './gl.js';
-import { RM, bezier, cartItems, cartCount, subtotal, onCart } from './main.js';
+import { RM, bezier, settle, cartItems, cartCount, subtotal, onCart } from './main.js';
 
 const E = { press: bezier(.45, 0, .55, 1), open: bezier(.22, .8, .25, 1), back: bezier(.3, 0, .3, 1), walk: bezier(.65, 0, .3, 1), fade: bezier(.2, .7, .2, 1) };
 let tap = [innerWidth / 2, innerHeight * .9];
@@ -62,15 +62,15 @@ export async function shopDoors(color, mid) {
   // 1. the shop front grows out of the tap point
   const R0 = Math.hypot(innerWidth, innerHeight);
   await ov.animate([{ clipPath: `circle(0px at ${tap[0]}px ${tap[1]}px)` }, { clipPath: `circle(${R0}px at ${tap[0]}px ${tap[1]}px)` }], { duration: skip ? 1 : 420, easing: 'cubic-bezier(.7,0,.2,1)' }).finished;
-  await wait(120);
+  // mount the shop underneath now, while the doors are still shut and nothing moves, then let it paint
+  await mid(); await settle();
+  await wait(60);
   // 2. bell + a small pull before the push
   if (!skip) { bell.animate([{ rotate: '0deg' }, { rotate: '24deg' }, { rotate: '-20deg' }, { rotate: '14deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], { duration: 900, easing: 'ease-out' }); $('.sd__ding').classList.add('on'); }
   await tween(180, p => set(-1.6 * E.press(p)));
   // 3. doors swing inward; the lights come on; the shop page mounts underneath once they are mostly open
-  let mounted = null;
-  await tween(640, p => { set(-1.6 + (MAX + 4 + 1.6) * E.open(p)); dim.style.opacity = .74 * (1 - E.fade(Math.min(1, p * 1.4))); if (p > .55 && !mounted) mounted = mid(); });
+  await tween(640, p => { set(-1.6 + (MAX + 4 + 1.6) * E.open(p)); dim.style.opacity = .74 * (1 - E.fade(Math.min(1, p * 1.4))); });
   await tween(200, p => set(MAX + 4 - 4 * E.back(p)));
-  await (mounted || mid());
   // 4. walk through the doorway
   const r = $('.sd__way').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.3, tx = innerWidth / 2 - cx, ty = innerHeight / 2 - cy;

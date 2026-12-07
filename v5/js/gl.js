@@ -199,7 +199,9 @@ export function raycast(packs, x, y) {
   ray.setFromCamera(new THREE.Vector2(x / vw * 2 - 1, -(y / vh) * 2 + 1), camera);
   return packs.find(p => p.hit(ray));
 }
-export function render() { renderer.render(scene, camera); }
+// draw only while a pack is on screen; pages without 3D packs (shop, cart, back office) leave the GPU free
+let blank = false;
+export function render() { if (!scene.children.some(o => o.isGroup && o.visible)) { if (!blank) { renderer.clear(); blank = true; } return; } blank = false; renderer.render(scene, camera); }
 export function clear() { renderer.clear(); }
 
 /* ---------- 3D thumbnails for cards ---------- */

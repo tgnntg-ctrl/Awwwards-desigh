@@ -163,16 +163,18 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- router + page wipe ---------- */
-let cur = null, first = true;
+let cur = null, first = true, transit = false; // transit: the old page is frozen under the cover, so the cover animates on a free main thread
 function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'admin' || h.startsWith('admin-')) return { v: 'admin', tab: h.slice(6) || 'dash' }; if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h === 'cart') return { v: 'cart' }; if (h === 'checkout') return { v: 'checkout' }; if (h.startsWith('order-')) return { v: 'done', no: h.slice(6) }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
 function colorOf(r) { return r.v === 'admin' ? '#FFC23D' : r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
+/* wait until the browser has drawn two frames of the newly mounted page (layout, images, first paint happen under the cover) */
+export const settle = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
 async function wipe(color, mid) {
   if (RM || first) return mid();
   const w = $('#wipe'); w.innerHTML = ''; const R = Math.hypot(innerWidth, innerHeight);
   const pts = [[.5, 1.05, 1.1], [.12, .9, .6], [.88, .95, .6], [.3, .6, .55], [.72, .58, .6], [.5, .3, .9], [.15, .15, .6], [.85, .12, .65]];
   const els = pts.map(([x, y, s], i) => { const e = document.createElement('i'); e.style.cssText = `left:${x * 100}%;top:${y * 100}%;width:${R * s}px;height:${R * s}px;background:${i % 3 === 2 ? '#000' : color}`; w.appendChild(e); return e; });
   await Promise.all(els.map((e, i) => e.animate([{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 520, delay: i * 40, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' }).finished));
-  await mid();
+  await mid(); await settle(); // let the new page lay out and paint while it is still covered
   await w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }).finished; w.innerHTML = ''; w.getAnimations().forEach(a => a.cancel());
 }
 async function go() {
@@ -190,6 +192,7 @@ async function go() {
   // walking into the shop from any other page goes through the shop doors
   const run = cur?.noWipe?.(r) ? (c, mid) => mid() : r.v === 'shop' && !first ? shopDoors : wipe;
   if (r.v !== 'shop' && r.v !== 'product') basket(false);
+  transit = !first;
   await run(colorOf(r), async () => {
     cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
     const app = $('#app'); app.innerHTML = '';
@@ -200,7 +203,9 @@ async function go() {
     cur.key = JSON.stringify(r);
     document.title = r.v === 'admin' ? 'หลังร้าน | ALLABOUTPET' : r.v === 'cart' ? 'ตะกร้าของฉัน | ALLABOUTPET' : r.v === 'checkout' ? 'ชำระเงิน | ALLABOUTPET' : r.v === 'done' ? 'สั่งซื้อสำเร็จ | ALLABOUTPET' : r.v === 'profile' ? 'โปรไฟล์ของฉัน | ALLABOUTPET' : r.v === 'promos' ? 'โปรโมชั่น | ALLABOUTPET' : r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
     if (!first) $('#app').focus({ preventScroll: true });
+    transit = false;
   });
+  transit = false;
   first = false;
 }
 
@@ -224,7 +229,7 @@ function header() { const y = scrollY_(); $('#hd').classList.toggle('up', y > la
 let prev = performance.now();
 function loop(t) {
   requestAnimationFrame(loop); const dt = Math.min(50, t - prev); prev = t;
-  lenis?.raf(t); header(); cur?.frame?.(t, dt); render();
+  lenis?.raf(t); header(); if (!transit) { cur?.frame?.(t, dt); render(); }
 }
 export function unlock() { document.body.classList.remove('locked'); lenis?.start(); $('#hd').classList.add('in'); }
 
@@ -263,6 +268,9 @@ async function leave(color, enter) {
   await go();
   requestAnimationFrame(loop);
   window.__p = 100;
+  // render every pack thumbnail in idle time, one per idle slot, so no page has to make them during a transition
+  { const q = PRODUCTS.flatMap(p => [[p.id, false], [p.id, true]]), idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 10 }), 60));
+    const step = () => { const n = q.shift(); if (!n) return; try { thumb(n[0], n[1]); } catch {} idle(step, { timeout: 800 }); }; setTimeout(() => idle(step), 1500); }
   const wait = Math.max(500, letterEnd - (performance.now() - t0));
   setTimeout(() => leave(colorOf(routeOf(location.hash)), cur?.enter), RM ? 0 : wait);
 })();
