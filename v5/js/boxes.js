@@ -26,16 +26,23 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   const [w, d, h] = dims(units(items) || 1), fs = Math.min(w, d) * .45, fl = d / 2, tw = Math.max(26, d * .2);
   const el = document.createElement('div'); el.className = 'bx'; el.style.setProperty('--h', h + 'px');
   const T = (x, y, z, rest = '') => `transform:translate3d(${x}px,${y}px,${z}px) ${rest}`;
-  // contents: one pack per unit (max 14), laid in a loose grid on the floor
-  const pcs = items.flatMap(i => Array(Math.min(i.q, 14)).fill(i.id)).slice(0, 14), n = pcs.length;
+  // contents: one pack per unit (max 14), tossed in loose: each pack's spot comes from its own key (product + unit no.),
+  // so adding one more never moves the others. Open boxes get bubble wrap and packing peanuts around the packs.
+  const hs = str => { let x = 2166136261; for (const ch of str) x = Math.imul(x ^ ch.charCodeAt(0), 16777619); return (x >>> 0) % 2147483646 + 1; };
+  const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pcs = items.flatMap(i => Array.from({ length: Math.min(i.q, 14) }, (_, j) => ({ id: i.id, key: i.id + '#' + i.s + '#' + j }))).slice(0, 14), n = pcs.length;
+  const IW = w * .84, ID = d * .8, iw = Math.min(w * .26, d * .3), ih = iw * 1.28;
   let inner = '';
-  if (n) {
-    const IW = w * .86, ID = d * .82; let best = { iw: 0, c: 1 };
-    for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), iw = Math.min(IW / c, ID / (r * 1.28)); if (iw > best.iw) best = { iw, c }; }
-    const c = best.c, r = Math.ceil(n / c), iw = Math.min(best.iw * 1.2, w * .5), ih = iw * 1.28;
-    pcs.forEach((id, k) => { const cx = (k % c - (c - 1) / 2) * (IW / c), cy = (Math.floor(k / c) - (r - 1) / 2) * (ID / r), rot = ((k * 37) % 21) - 10;
-      inner += `<img class="bx__it" src="${thumb(id)}" alt="" style="width:${iw}px;height:${ih}px;${T(cx - iw / 2, cy - ih / 2, 3 + k * 1.4, `rotate(${rot}deg)`)}">`; });
-  }
+  pcs.forEach((p, k) => { const r = rng(hs(p.key)), cx = (r() - .5) * (IW - iw * .9), cy = (r() - .5) * (ID - ih * .8), rot = (r() - .5) * 70;
+    inner += `<img class="bx__it" data-k="${p.key}" data-t="${cx - iw / 2},${cy - ih / 2},${4 + k * 1.6},${rot.toFixed(1)}" src="${thumb(p.id)}" alt="" style="width:${iw}px;height:${ih}px;${T(cx - iw / 2, cy - ih / 2, 4 + k * 1.6, `rotate(${rot.toFixed(1)}deg)`)}">`; });
+  if (!taped) { const r = rng(7 + w), top = 6 + n * 1.6;
+    // bubble wrap: one sheet lining a corner under the packs, one tucked along a wall on top
+    inner += `<div class="bx__bw" style="width:${w * .5}px;height:${d * .46}px;${T(-w * .44, -d * .42, 2.5, 'rotate(-7deg)')}"></div>`;
+    if (n) inner += `<div class="bx__bw" style="width:${w * .3}px;height:${d * .26}px;${T(w * .16, d * .12, top + 1, 'rotate(11deg)')}"></div>`;
+    const pn = 10 + Math.min(n, 8);
+    for (let k = 0; k < pn; k++) { const pw = w * (.045 + r() * .02), side = k % 3 === 0;
+      const x = side ? (r() < .5 ? -1 : 1) * (IW / 2 - pw) * (.8 + r() * .2) : (r() - .5) * IW, y = (r() - .5) * ID;
+      inner += `<i class="bx__pn" style="width:${pw}px;height:${pw * .55}px;${T(x, y, 3 + r() * top, `rotate(${(r() * 360).toFixed(0)}deg)`)}"></i>`; } }
   el.innerHTML = `<div class="bx__sh" style="width:${w}px;height:${d}px;${T(-w / 2 + 12, -d / 2 + 12, .5)}"></div>
     <div class="bx__f bx__bot" style="width:${w}px;height:${d}px;${T(-w / 2, -d / 2, 1)}">${n ? '' : '<span class="disp">EMPTY</span>'}</div>${inner}
     <div class="bx__f bx__w bx__in" style="width:${w}px;height:${h}px;${T(-w / 2, -d / 2, h, 'rotateX(-90deg)')}"></div>
@@ -86,47 +93,58 @@ function stage(view, world) {
   const cam = { tilt: 56, k: 1, fx: 0, fy: 0, fz: 0, X: 0, Y: 0 }, tgt = { ...cam };
   const put = () => world.style.transform = `translate(${cam.X}px,${cam.Y}px) scale(${cam.k}) rotateX(${cam.tilt}deg) translate3d(${-cam.fx}px,${-cam.fy}px,${-cam.fz}px)`;
   return { cam, tgt, put, snap() { Object.assign(cam, tgt); put(); },
-    step(dt, rate = .12) { const f = 1 - Math.pow(1 - rate, dt); let moving = false; for (const k in tgt) { const d = tgt[k] - cam[k]; if (Math.abs(d) > .001) { cam[k] += d * f; moving = true; } } put(); return moving; } };
+    step(dt, rate = .12) { const f = 1 - Math.pow(1 - rate, dt); let moving = false; for (const k in tgt) { const d = tgt[k] - cam[k]; if (Math.abs(d) > .001) { cam[k] += d * f; moving = true; } else cam[k] = tgt[k]; } if (moving) put(); return moving; } };
 }
 
 
-/* warehouse back wall: one static SVG tile (repeat-x), drawn once, so phones only composite it */
-let WALL = '';
-function wallURL() {
-  if (WALL) return WALL;
-  const C = ['#FFC23D', '#E8664A', '#5DB7F2', '#FF9EC7', '#B89BF5', '#8BD17C'], K = 'stroke="#000" stroke-width="3"';
-  let g = `<rect width="1200" height="820" fill="#EDB23F"/>`;
-  for (let x = 0; x < 1200; x += 24) g += `<rect x="${x}" y="0" width="10" height="820" fill="rgba(0,0,0,.06)"/>`;
-  g += `<rect x="0" y="0" width="1200" height="40" fill="#2a2a2a"/>`;
-  for (const x of [150, 450, 750, 1050]) g += `<path d="M${x} 40v40" stroke="#000" stroke-width="3"/><path d="M${x - 34} 112l14-32h40l14 32z" fill="#111"/><ellipse cx="${x}" cy="116" rx="34" ry="7" fill="#FFF3C4" ${K}/>`;
-  g += `<rect x="700" y="146" width="440" height="70" fill="#000"/><text x="920" y="196" text-anchor="middle" font-family="Impact,'Arial Black',sans-serif" font-size="40" letter-spacing="3" fill="#FFC23D">ALLABOUTPET · STOCK ROOM</text>`;
-  g += `<rect x="60" y="150" width="160" height="56" fill="#fff" ${K}/><text x="140" y="188" text-anchor="middle" font-family="Impact,'Arial Black',sans-serif" font-size="30" fill="#000">AISLE 0${1}</text>`;
-  const sack = (x, y, w, h, c) => `<path d="M${x} ${y + 10}q${w / 2} -16 ${w} 0v${h - 18}q-${w / 2} 12 -${w} 0z" fill="${c}" ${K}/><rect x="${x}" y="${y + 18}" width="${w}" height="${h * .16}" fill="#000"/><circle cx="${x + w / 2}" cy="${y + h * .62}" r="${w * .2}" fill="#fff" ${K}/><circle cx="${x + w / 2}" cy="${y + h * .64}" r="${w * .07}" fill="#000"/>`;
-  const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#D7A263" ${K}/><rect x="${x}" y="${y + h * .42}" width="${w}" height="${h * .16}" fill="#FFC23D" stroke="#000" stroke-width="2"/><rect x="${x + w * .58}" y="${y + h * .68}" width="${w * .3}" height="${h * .2}" fill="#fff" stroke="#000" stroke-width="2"/>`;
-  const pallet = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="14" fill="#A8743F" ${K}/><rect x="${x + 8}" y="${y + 14}" width="24" height="12" fill="#8A5A2E" ${K}/><rect x="${x + w / 2 - 12}" y="${y + 14}" width="24" height="12" fill="#8A5A2E" ${K}/><rect x="${x + w - 32}" y="${y + 14}" width="24" height="12" fill="#8A5A2E" ${K}/>`;
-  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  for (const bx of [48, 618]) { // two bays per tile
-    for (const [top, base] of [[262, 432], [452, 622], [642, 800]]) {
-      let x = bx + 14;
-      if (base === 800) { g += pallet(bx + 20, base - 26, 250) + pallet(bx + 290, base - 26, 230); }
-      const floor = base === 800 ? base - 26 : base;
-      while (x < bx + 520) {
-        const t = rnd();
-        if (t < .55) { const w = 64 + rnd() * 18, h = Math.min(floor - top - 8, 118 + rnd() * 28); g += sack(x, floor - h, w, h, C[Math.floor(rnd() * C.length)]); x += w + 8; }
-        else { const w = 92 + rnd() * 40, h = 58 + rnd() * 26; g += box(x, floor - h, w, h); if (floor - h - 60 > top && rnd() < .6) g += box(x + 10, floor - h - 54, w - 20, 54); x += w + 8; }
-      }
-    }
-    g += `<rect x="${bx}" y="250" width="16" height="570" fill="#2F5DA8" ${K}/><rect x="${bx + 538}" y="250" width="16" height="570" fill="#2F5DA8" ${K}/>`;
-    for (const y of [432, 622]) g += `<rect x="${bx}" y="${y}" width="554" height="18" fill="#E8664A" ${K}/>`;
+/* warehouse: real CSS 3D racks, sacks and boxes behind the packing table. Built once per layout; nothing animates,
+   only the camera moves, so phones just re-composite. Faces are lit: top light, front base, sides dark. */
+const mixc = (h, t, k) => { const a = parseInt(h.slice(1), 16), b = parseInt(t.slice(1), 16), c = s => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k); return `rgb(${c(16)},${c(8)},${c(0)})`; };
+function cub(x, y, z, w, d, h, col, o = {}) { // (x,y) = back-left corner, z = base; camera looks from +y
+  const f = (cls, W, H, tr, bg) => `<i class="wh ${cls}" style="width:${W}px;height:${H}px;transform:${tr};background:${bg}"></i>`;
+  let s = o.noTop ? '' : f('t', w, d, `translate3d(${x}px,${y}px,${z + h}px)`, (o.top || '') + mixc(col, '#ffffff', .22));
+  s += f('', w, h, `translate3d(${x}px,${y + d}px,${z + h}px) rotateX(-90deg)`, (o.front || '') + col);
+  if (o.sides !== false) { const sd = mixc(col, '#000000', .3);
+    s += f('', d, h, `translate3d(${x}px,${y}px,${z + h}px) rotateZ(90deg) rotateX(-90deg)`, sd) + f('', d, h, `translate3d(${x + w}px,${y}px,${z + h}px) rotateZ(90deg) rotateX(-90deg)`, sd); }
+  return s;
+}
+function warehouse(x0, x1) {
+  const FZ = -90, RY = -1330, RD = 150, RW = 520, LV = [0, 230, 460], TOP = 690, C = ['#FFC23D', '#E8664A', '#5DB7F2', '#FF9EC7', '#B89BF5', '#8BD17C'];
+  let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const WY = -1520, W = x1 - x0;
+  // back wall + floor (concrete, slab joints, light pools, safety line)
+  let s = `<i class="wh whwall" style="width:${W}px;height:1250px;transform:translate3d(${x0}px,${WY}px,${FZ + 1250}px) rotateX(-90deg)"></i>
+    <i class="wh whfloor" style="width:${W}px;height:${-420 - WY}px;transform:translate3d(${x0}px,${WY}px,${FZ}px)"></i>
+    <i class="wh whline" style="width:${W}px;height:22px;transform:translate3d(${x0}px,-470px,${FZ + .5}px)"></i>`;
+  for (let x = x0 + 60; x + RW < x1 - 40; x += RW + 110) {
+    s += `<i class="wh whsh" style="width:${RW + 140}px;height:${RD + 260}px;transform:translate3d(${x - 70}px,${RY - 60}px,${FZ + .6}px)"></i>`;
+    s += `<i class="wh whback" style="width:${RW}px;height:${TOP + 20}px;transform:translate3d(${x}px,${RY + 4}px,${FZ + TOP + 20}px) rotateX(-90deg)"></i>`;
+    // decks + orange beams
+    for (const z of [...LV, TOP]) { s += `<i class="wh whdeck" style="width:${RW}px;height:${RD}px;transform:translate3d(${x}px,${RY}px,${FZ + z + 1}px)"></i>`;
+      if (z) s += cub(x, RY + RD - 12, FZ + z - 18, RW, 12, 18, '#E8664A', { sides: false }); }
+    // items on each level
+    for (const z of LV) { let ix = x + 16;
+      while (ix < x + RW - 70) { const sack = rnd() < .55, c = C[Math.floor(rnd() * C.length)];
+        if (sack) { const w = 74 + rnd() * 16, h = 150 + rnd() * 40, d = 64;
+          if (ix + w > x + RW - 12) break;
+          s += cub(ix, RY + RD - d - 18, FZ + z + 1, w, d, h, c, { sides: false, noTop: z < 460, front: 'radial-gradient(circle at 50% 64%,#000 0 7%,#fff 7% 19%,transparent 20%),linear-gradient(transparent 14%,#000 14% 27%,transparent 27%),' }); ix += w + 10; }
+        else { const w = 110 + rnd() * 40, h = 70 + rnd() * 40, d = 104;
+          if (ix + w > x + RW - 12) break;
+          s += cub(ix, RY + RD - d - 16, FZ + z + 1, w, d, h, '#D7A263', { sides: false, top: 'linear-gradient(90deg,transparent 42%,#FFC23D 42% 58%,transparent 58%),', front: 'linear-gradient(#fff,#fff) 78% 70%/26% 26% no-repeat,' });
+          if (rnd() < .5) s += cub(ix + 10, RY + RD - d - 6, FZ + z + 1 + h, w - 20, d - 20, 56, '#D7A263', { sides: false, top: 'linear-gradient(90deg,transparent 42%,#FFC23D 42% 58%,transparent 58%),' });
+          ix += w + 10; } } }
+    // two big cartons on top
+    s += cub(x + 30, RY + 20, FZ + TOP + 1, 200, 120, 110, '#D7A263', { top: 'linear-gradient(transparent 42%,#FFC23D 42% 58%,transparent 58%),' }) + cub(x + 280, RY + 26, FZ + TOP + 1, 180, 110, 90, '#C99757');
+    // blue uprights (front pair full, back pair front face only)
+    for (const ux of [x - 14, x + RW]) { s += cub(ux, RY + RD - 14, FZ, 14, 14, TOP + 30, '#2F5DA8', { noTop: true }); s += cub(ux, RY, FZ, 14, 14, TOP + 30, '#2F5DA8', { sides: false, noTop: true }); }
   }
-  g += `<rect x="0" y="800" width="1200" height="20" fill="#000"/>`;
-  return (WALL = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820">${g}</svg>`)}")`);
+  return s;
 }
 
 /* ================= CART PAGE ================= */
 export function mountCart(app) {
   app.innerHTML = `<section class="bxt" id="bxt" aria-label="ตะกร้าและออเดอร์ของฉัน">
-    <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWorld"><div class="bxt__wall" id="bxWall" aria-hidden="true"></div><div class="bxt__mat" id="bxMat"></div></div></div>
+    <div class="bxt__view" id="bxView"><div class="bxt__world" id="bxWorld"><div class="bxt__wh" id="bxWh" aria-hidden="true"></div><div class="bxt__mat" id="bxMat"></div></div></div>
     <div class="bxt__head"><p class="bxt__k disp">MY CART · กล่องของฉัน</p><h1 class="bxt__h disp">YOUR BOXES</h1>
       <p class="bxt__s"><span><i class="dot o"></i>กล่องไม่มีเทป = ตะกร้าที่ยังไม่ชำระ</span><span><i class="dot c"></i>กล่องติดเทป = ออเดอร์ที่สั่งแล้ว</span></p></div>
     <p class="bxt__hint" id="bxHint">แตะกล่องเพื่อเปิดดูของข้างใน</p>
@@ -138,6 +156,18 @@ export function mountCart(app) {
   const $ = s => app.querySelector(s), view = $('#bxView'), world = $('#bxWorld'), panel = $('#bxPanel'), st = stage(view, world);
   const GAP = 420; let boxes = [], focus = -1, scroll = 0, sTarget = 0, raf = 0, last = performance.now();
 
+  let seen = null; // packs already in the cart box; new ones drop in when the box is open
+  function drop(g) {
+    const now = new Set([...g.el.querySelectorAll('.bx__it')].map(i => i.dataset.k)), old = seen; seen = now;
+    if (!old || focus !== 0 || RM) return;
+    let d = 0; g.el.querySelectorAll('.bx__it').forEach(img => { if (old.has(img.dataset.k)) return;
+      const [x, y, z, rot] = img.dataset.t.split(',').map(Number), at = (zz, rr, sc = 1) => `translate3d(${x}px,${y}px,${zz}px) rotate(${rr}deg) scale(${sc})`;
+      img.animate([{ transform: at(z + g.h + 340, rot - 50, 1.15), opacity: 0, easing: 'cubic-bezier(.55,0,1,.45)' }, { opacity: 1, offset: .12 },
+        { transform: at(z, rot + 6, 1), offset: .62, easing: 'cubic-bezier(0,.5,.5,1)' }, { transform: at(z + 22, rot - 3, 1), offset: .8, easing: 'cubic-bezier(.5,0,1,.5)' }, { transform: at(z, rot) }],
+        { duration: 720, delay: d, fill: 'backwards' }); d += 90; });
+    // packing peanuts hop when something lands
+    if (d) g.el.querySelectorAll('.bx__pn').forEach((p, k) => { const t = p.style.transform; p.animate([{ transform: t }, { transform: t + ` translateY(${(k % 2 ? -1 : 1) * 3}px) translateZ(${10 + (k % 4) * 5}px)` }, { transform: t }], { duration: 360, delay: d - 90 + 430, easing: 'ease-out' }); });
+  }
   function build() {
     world.querySelectorAll('.bx').forEach(b => b.remove());
     const it = cartItems(), list = orders();
@@ -145,8 +175,8 @@ export function mountCart(app) {
     boxes = [{ kind: 'cart', g: cb }].concat(list.map(o => ({ kind: 'order', o, g: makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th || 'สาขา') : `${o.addr} ${o.zip}`, no: o.no }, card: ['#' + o.no + ' · ' + statusOf(o), `${thDate(o.at)} · ${baht(o.total)}`] }) })));
     boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
     const mat = $('#bxMat'), x0 = -900, x1 = (boxes.length - 1) * GAP + 900; mat.style.cssText = `width:${x1 - x0}px;height:2200px;transform:translate3d(${x0}px,-420px,0)`;
-    $('#bxWall').style.cssText = `background-image:${wallURL()};width:${x1 - x0}px;transform:translate3d(${x0}px,-420px,820px) rotateX(-90deg)`;
-    $('#bxNav').hidden = boxes.length < 2;
+    const wk = x0 + '|' + x1; if ($('#bxWh').dataset.k !== wk) { $('#bxWh').dataset.k = wk; $('#bxWh').innerHTML = warehouse(x0, x1); }
+    drop(cb); $('#bxNav').hidden = boxes.length < 2;
     const n = cartCount();
     $('#bxBar').innerHTML = n ? `<span class="bxt__sum"><b>ตะกร้า ${n} ชิ้น</b> ${baht(subtotal())}</span><a class="bxt__go" href="#checkout">ชำระเงิน →</a>` : `<span class="bxt__sum"><b>ตะกร้ายังว่าง</b></span><a class="bxt__go" href="#shop">ไปร้านค้า →</a>`;
   }
@@ -161,7 +191,7 @@ export function mountCart(app) {
   // one timeline drives the camera glide and the flaps, so the box finishes opening as the top view arrives
   let tw = null;
   const sm = (a, b, p) => easeIO(clamp((p - a) / (b - a)));
-  function glide(kind, g, dur, done) {
+  function glide(kind, g, dur, done) { kick();
     const from = { ...st.cam }; pose(); const to = { ...st.tgt };
     if (RM) { Object.assign(st.cam, to); st.put(); if (g) g.flaps(kind === 'open' ? 'open' : 'closed'); done?.(); return; }
     tw = { t0: performance.now(), dur, from, to, kind, g, done };
@@ -174,9 +204,12 @@ export function mountCart(app) {
       else g.angles(S * (1 - sm(0, .45, p)), L * (1 - sm(.3, .8, p))); }
     if (p >= 1) { const t = tw; tw = null; if (g) { g.state = t.kind === 'open' ? 'open' : 'closed'; g.el.classList.remove('bx--now'); } t.done?.(); }
   }
+  // the loop sleeps once the camera settles (no frames drawn while idle) and any input wakes it
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
   function loop(now) { raf = requestAnimationFrame(loop); const dt = Math.min(3, (now - last) / 16.667); last = now;
     if (tw) { runTw(now); return; }
-    if (focus < 0) { scroll += (sTarget - scroll) * (1 - Math.pow(1 - .1, dt)); pose(); } st.step(dt, focus < 0 ? .16 : .1); }
+    if (focus < 0) { const d = sTarget - scroll; scroll = Math.abs(d) < .05 ? sTarget : scroll + d * (1 - Math.pow(1 - .1, dt)); pose(); }
+    if (!st.step(dt, focus < 0 ? .16 : .1) && scroll === sTarget && !drag) { cancelAnimationFrame(raf); raf = 0; } }
 
   function open(i) {
     if (tw) return; focus = i; const b = boxes[i];
@@ -215,24 +248,24 @@ export function mountCart(app) {
     if (q) setQty(+q.dataset.q, +q.dataset.d); if (rm) removeLine(+rm.dataset.rm);
     if (e.target.id === 'bxAgain') { const o = boxes[focus].o; o.items.forEach(i => byId(i.id) && addToCart(i.id, i.s, i.q)); toast('ใส่ของจากออเดอร์นี้ลงตะกร้าแล้ว'); close(); }
   });
-  const off = onCart(() => { build(); if (focus === 0) { drawPanel(); boxes[0].g.flaps('open'); } pose(); });
+  const off = onCart(() => { build(); if (focus === 0) { drawPanel(); boxes[0].g.flaps('open'); } pose(); kick(); });
 
   // drag / swipe / wheel-x to slide along the table; tap a box to open it
   let drag = null;
   view.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, s: sTarget, moved: false, lx: e.clientX, lt: performance.now(), v: 0 }; });
-  const onMove = e => { if (!drag || focus >= 0) return; const dx = e.clientX - drag.x;
+  const onMove = e => { if (!drag || focus >= 0) return; kick(); const dx = e.clientX - drag.x;
     if (!drag.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) { drag.moved = true; view.classList.add('drag'); }
     if (drag.moved) { sTarget = clamp(drag.s - dx * 1.3 / st.cam.k, -60, maxS() + 60); const now = performance.now(); drag.v = (e.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = e.clientX; drag.lt = now; } };
-  const onUp = e => { if (!drag) return; const d = drag; drag = null; view.classList.remove('drag');
+  const onUp = e => { if (!drag) return; kick(); const d = drag; drag = null; view.classList.remove('drag');
     if (d.moved) { if (performance.now() - d.lt < 90) sTarget -= d.v * 300 / st.cam.k; sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); return; }
     const bx = e.target.closest?.('.bx'); if (bx && focus < 0) open(+bx.dataset.i); };
   addEventListener('pointermove', onMove, { passive: true }); addEventListener('pointerup', onUp);
-  view.addEventListener('wheel', e => { if (focus >= 0 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); sTarget = clamp(sTarget + e.deltaX * 1.2, 0, maxS()); clearTimeout(view._w); view._w = setTimeout(() => sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()), 160); }, { passive: false });
-  $('#bxNav').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) sTarget = clamp(Math.round(sTarget / GAP + +b.dataset.mv) * GAP, 0, maxS()); });
+  view.addEventListener('wheel', e => { if (focus >= 0 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); kick(); sTarget = clamp(sTarget + e.deltaX * 1.2, 0, maxS()); clearTimeout(view._w); view._w = setTimeout(() => { sTarget = clamp(Math.round(sTarget / GAP) * GAP, 0, maxS()); kick(); }, 160); }, { passive: false });
+  $('#bxNav').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { sTarget = clamp(Math.round(sTarget / GAP + +b.dataset.mv) * GAP, 0, maxS()); kick(); } });
   $('#bxBack').onclick = close;
-  const onKey = e => { if (e.key === 'Escape') close(); if (focus < 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) sTarget = clamp(Math.round(sTarget / GAP + (e.key === 'ArrowRight' ? 1 : -1)) * GAP, 0, maxS()); };
+  const onKey = e => { if (e.key === 'Escape') close(); if (focus < 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) sTarget = clamp(Math.round(sTarget / GAP + (e.key === 'ArrowRight' ? 1 : -1)) * GAP, 0, maxS()), kick(); };
   addEventListener('keydown', onKey);
-  const onRs = () => pose(); addEventListener('resize', onRs);
+  const onRs = () => { pose(); kick(); }; addEventListener('resize', onRs);
 
   build(); pose(); st.snap(); raf = requestAnimationFrame(loop);
   return {
