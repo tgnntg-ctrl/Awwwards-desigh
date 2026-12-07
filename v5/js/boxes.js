@@ -4,7 +4,7 @@
    Pay: short flaps, long flaps, tape along the seam, address label, done. Orders live in this browser only. */
 import { byId, baht, SHIP_FREE, SHIP, brandOf, brandById } from './data.js';
 import { thumb } from './gl.js';
-import { RM, clamp, esc, toast, cartItems, lineP, subtotal, cartCount, setQty, removeLine, clearCart, addToCart, onCart } from './main.js';
+import { RM, clamp, easeIO, esc, toast, cartItems, lineP, subtotal, cartCount, setQty, removeLine, clearCart, addToCart, onCart } from './main.js';
 import { me, fmtPhone, normPhone } from './auth.js';
 import { STORES } from './stores.js';
 import { PROMOS } from './promos.js';
@@ -50,6 +50,7 @@ export function makeBox({ items = [], state = 'loose', taped = false, tag = '', 
   const flapT = (f, a) => f === 'n' ? `translate3d(${-w / 2}px,${-d / 2}px,${h + 1.5}px) rotateX(${a}deg)` : f === 's' ? `translate3d(${w / 2}px,${d / 2}px,${h + 1.5}px) rotateZ(180deg) rotateX(${a}deg)`
     : f === 'e' ? `translate3d(${w / 2}px,${-d / 2}px,${h + .5}px) rotateZ(90deg) rotateX(${a}deg)` : `translate3d(${-w / 2}px,${d / 2}px,${h + .5}px) rotateZ(-90deg) rotateX(${a}deg)`;
   g.flaps = (st, part = 'all') => { const [as, al] = ANG[st]; el.querySelectorAll('.bx__fl').forEach(f => { const s = f.classList.contains('s'); if (part === 'all' || (part === 'short') === s) f.style.transform = flapT(f.dataset.f, s ? as : al); }); g.state = st; };
+  g.angles = (as, al) => { el.classList.add('bx--now'); el.querySelectorAll('.bx__fl').forEach(f => { const sh = f.classList.contains('s'); f.style.transform = flapT(f.dataset.f, sh ? as : al); }); };
   g.tape = on => { el.querySelector('.bx__tape').style.transform = `translate3d(${-w / 2 - 1}px,${-tw / 2}px,${h + 3}px) scaleX(${on ? 1 : 0})`;
     el.querySelectorAll('.bx__tend').forEach(t => t.style.transform = `translate3d(${t.dataset.t === 'e' ? w / 2 + 1 : -w / 2 - 1}px,${-tw / 2}px,${h + 1}px) rotateZ(90deg) rotateX(-90deg) scaleY(${on ? 1 : 0})`); };
   const lblT = (z = 0, r = -3, s = 1) => `translate3d(${-w * .14}px,${d * .11}px,${h + 4 + z}px) rotateZ(${r}deg) scale(${s})`;
@@ -104,7 +105,7 @@ export function mountCart(app) {
     const cb = makeBox({ items: it, state: focus === 0 ? 'open' : 'closed', tag: 'ยังไม่ชำระ', card: [it.length ? 'ตะกร้า · ยังไม่ชำระ' : 'ตะกร้า · ยังว่าง', it.length ? `${cartCount()} ชิ้น · ${baht(subtotal())}` : 'แตะเพื่อดู'] });
     boxes = [{ kind: 'cart', g: cb }].concat(list.map(o => ({ kind: 'order', o, g: makeBox({ items: o.items, state: 'closed', taped: true, tag: '#' + o.no, label: { to: o.name, addr: o.how === 'pick' ? 'รับที่' + (STORES.find(s => s.id === o.store)?.th || 'สาขา') : o.addr, no: o.no }, card: ['#' + o.no + ' · ' + statusOf(o), `${thDate(o.at)} · ${baht(o.total)}`] }) })));
     boxes.forEach((b, i) => { b.x = i * GAP; b.g.el.dataset.i = i; b.g.el.style.transform = `translate3d(${b.x}px,0,0)`; world.appendChild(b.g.el); if (focus >= 0 && i !== focus) b.g.el.classList.add('away'); });
-    const mat = $('#bxMat'), x0 = -900, x1 = (boxes.length - 1) * GAP + 900; mat.style.cssText = `width:${x1 - x0}px;height:900px;transform:translate3d(${x0}px,-420px,0)`;
+    const mat = $('#bxMat'), x0 = -900, x1 = (boxes.length - 1) * GAP + 900; mat.style.cssText = `width:${x1 - x0}px;height:2200px;transform:translate3d(${x0}px,-420px,0)`;
     $('#bxNav').hidden = boxes.length < 2;
     const n = cartCount();
     $('#bxBar').innerHTML = n ? `<span class="bxt__sum"><b>ตะกร้า ${n} ชิ้น</b> ${baht(subtotal())}</span><a class="bxt__go" href="#checkout">ชำระเงิน →</a>` : `<span class="bxt__sum"><b>ตะกร้ายังว่าง</b></span><a class="bxt__go" href="#shop">ไปร้านค้า →</a>`;
@@ -117,20 +118,36 @@ export function mountCart(app) {
     const aw = ph ? W - 24 : W - 470, ah = ph ? H * .33 : H - 190, k = Math.min(aw / fw, ah / fd, 2.2) * .9;
     Object.assign(t, { tilt: 7, k, fx: b.x, fy: 0, fz: g.h, X: ph ? W / 2 : aw / 2 + 12, Y: ph ? 96 + ah / 2 : 120 + ah / 2 });
   }
+  // one timeline drives the camera glide and the flaps, so the box finishes opening as the top view arrives
+  let tw = null;
+  const sm = (a, b, p) => easeIO(clamp((p - a) / (b - a)));
+  function glide(kind, g, dur, done) {
+    const from = { ...st.cam }; pose(); const to = { ...st.tgt };
+    if (RM) { Object.assign(st.cam, to); st.put(); if (g) g.flaps(kind === 'open' ? 'open' : 'closed'); done?.(); return; }
+    tw = { t0: performance.now(), dur, from, to, kind, g, done };
+  }
+  function runTw(now) {
+    const p = clamp((now - tw.t0) / tw.dur), e = easeIO(p), { from, to, g } = tw;
+    for (const k in to) st.cam[k] = from[k] + (to[k] - from[k]) * e; st.put();
+    if (g) { const [S, L] = ANG.open;
+      if (tw.kind === 'open') g.angles(S * sm(.42, .95, p), L * sm(.18, .72, p));
+      else g.angles(S * (1 - sm(0, .45, p)), L * (1 - sm(.3, .8, p))); }
+    if (p >= 1) { const t = tw; tw = null; if (g) { g.state = t.kind === 'open' ? 'open' : 'closed'; g.el.classList.remove('bx--now'); } t.done?.(); }
+  }
   function loop(now) { raf = requestAnimationFrame(loop); const dt = Math.min(3, (now - last) / 16.667); last = now;
+    if (tw) { runTw(now); return; }
     if (focus < 0) { scroll += (sTarget - scroll) * (1 - Math.pow(1 - .1, dt)); pose(); } st.step(dt, focus < 0 ? .16 : .1); }
 
   function open(i) {
-    focus = i; const b = boxes[i]; pose();
+    if (tw) return; focus = i; const b = boxes[i];
     boxes.forEach((x, k) => x.g.el.classList.toggle('away', k !== i));
-    if (b.kind === 'cart') { b.g.flaps('open', 'long'); setTimeout(() => b.g.flaps('open', 'short'), 140); }
-    $('#bxt').classList.add('focus'); $('#bxBack').hidden = false; drawPanel(); setTimeout(() => panel.classList.add('on'), RM ? 0 : 260);
-    panel.focus?.();
+    $('#bxt').classList.add('focus'); drawPanel();
+    glide('open', b.kind === 'cart' ? b.g : null, 1150, () => { $('#bxBack').hidden = false; panel.classList.add('on'); });
   }
   function close() {
-    if (focus < 0) return; const b = boxes[focus]; if (b.kind === 'cart') { b.g.flaps('closed', 'short'); setTimeout(() => b.g.flaps('closed', 'long'), 140); }
-    sTarget = scroll = b.x; focus = -1; boxes.forEach(x => x.g.el.classList.remove('away'));
-    $('#bxt').classList.remove('focus'); $('#bxBack').hidden = true; panel.classList.remove('on'); pose();
+    if (focus < 0 || tw) return; const b = boxes[focus];
+    sTarget = scroll = b.x; focus = -1; $('#bxBack').hidden = true; panel.classList.remove('on');
+    glide('close', b.kind === 'cart' && b.g.state === 'open' ? b.g : null, 950, () => { boxes.forEach(x => x.g.el.classList.remove('away')); $('#bxt').classList.remove('focus'); });
   }
   const line = (i, k, ro) => { const p = byId(i.id); return `<li class="bxp__li"><img src="${thumb(p.id)}" alt=""><div><b>${esc(p.th)}</b><span>${p.sizes[i.s][0]} · ${baht(p.sizes[i.s][1])}</span>
       ${ro ? `<span>× ${i.q}</span>` : `<div class="bxp__step"><button type="button" data-q="${k}" data-d="-1" aria-label="ลด ${esc(p.th)}">−</button><output>${i.q}</output><button type="button" data-q="${k}" data-d="1" aria-label="เพิ่ม ${esc(p.th)}">+</button><button type="button" class="bxp__rm" data-rm="${k}">ลบ</button></div>`}</div><b class="bxp__lp">${baht(lineP(i))}</b></li>`; };
