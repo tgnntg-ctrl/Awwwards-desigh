@@ -138,8 +138,9 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .hint{position:absolute;left:50%;top:calc(46% + 260*var(--u));transform:translateX(-50%);z-index:5;font-weight:700;font-size:14px;background:#000;color:#fff;padding:6px 12px;white-space:nowrap}
 
 /* ---------- ribbon ---------- */
-.ribbon{position:relative;z-index:4;height:0}
-.ribbon svg{position:absolute;left:0;top:calc(-110*var(--u));width:100%;height:calc(240*var(--u));overflow:visible;pointer-events:none}
+.ribbon{position:relative;z-index:1;height:0;overflow-x:clip;overflow-y:visible}
+.ribbon{--rw:100vw;--rl:0px}
+.ribbon svg{position:absolute;left:var(--rl);top:calc(var(--rw)*-110/1440);width:var(--rw);height:auto;aspect-ratio:1440/240;overflow:visible;pointer-events:none}
 .ribbon text{font:400 64px var(--disp);fill:#000}
 
 /* ---------- inside (pinned story) ---------- */
@@ -159,6 +160,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 
 /* ---------- bento ---------- */
 .bento{background:#fff;padding:clamp(80px,9vw,140px) clamp(14px,2.4vw,36px) clamp(60px,7vw,110px)}
+@media (max-width:819px){.ribbon{--rw:190vw;--rl:-45vw}.bento{padding-top:calc(190vw*135/1440 + 30px)}}
 .sechead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 40px;margin-bottom:28px}
 .sechead h2{font:400 clamp(56px,10vw,170px)/.84 var(--disp);text-transform:uppercase}
 .sechead p{max-width:30em;font-size:17px}
@@ -356,7 +358,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
   .bgrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(200px,auto)}
   .c-live,.c-calc,.c-trial{grid-column:1/-1}
   .c-live{grid-template-columns:1fr;grid-row:auto}
-  .c-live .slot{width:200px;order:-1}
+  .c-live .slot{width:200px;order:-1;margin-top:34px}
   .c-calc,.c-trial{grid-template-columns:1fr}
   .c-calc .res{text-align:left}
   .tools{padding-top:66px}
