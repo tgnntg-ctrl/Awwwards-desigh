@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { byId, bitURL, BITS } from './data.js';
+import { byId, bitURL, BITS, brandOf } from './data.js';
 
 export const PHONE = () => innerWidth < 820;
 let renderer, scene, camera, vw = innerWidth, vh = innerHeight;
@@ -47,10 +47,10 @@ function seals(c, W, H, col) {
   c.fillStyle = 'rgba(0,0,0,.55)'; rr(c, W / 2 - W * .07, H * .022, W * .14, H * .026, H * .013); c.fill(); // hang hole
 }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
-function band(c, W, H, col) {
+function band(c, W, H, col, name = 'ALLABOUTPET') {
   c.fillStyle = '#000'; c.fillRect(0, H * .1, W, H * .085);
-  c.fillStyle = col; const s = fit(c, 'ALLABOUTPET', '400 $px Anton', H * .07, W * .84);
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ALLABOUTPET', W / 2, H * .144);
+  c.fillStyle = col; const s = fit(c, name, '400 $px Anton', H * .07, W * .84);
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, W / 2, H * .144);
 }
 function face(c, x, y, r, pet, col) {
   c.lineWidth = r * .055; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.lineCap = 'round';
@@ -76,7 +76,7 @@ function face(c, x, y, r, pet, col) {
 export function drawFront(p, W) {
   const H = Math.round(W * p.shape.h), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d'); c.fillStyle = p.color; c.fillRect(0, 0, W, H);
-  seals(c, W, H, p.color); band(c, W, H, p.color);
+  seals(c, W, H, p.color); band(c, W, H, p.color, brandOf(p).name);
   const [a, b] = p.en.includes(' & ') ? p.en.split(' & ') : [p.en.split(' ')[0], p.en.split(' ').slice(1).join(' ')];
   c.fillStyle = '#000'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   let s1 = fit(c, a, '400 $px Anton', W * .2, W * .86); c.fillText(a, W / 2, H * .2 + s1 * .98);
@@ -98,7 +98,7 @@ export function drawFront(p, W) {
 export function drawBack(p, W) {
   const H = Math.round(W * p.shape.h), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d'); c.fillStyle = p.color; c.fillRect(0, 0, W, H);
-  seals(c, W, H, p.color); band(c, W, H, p.color);
+  seals(c, W, H, p.color); band(c, W, H, p.color, brandOf(p).name);
   const x0 = W * .08, w = W * .84; let y = H * .225;
   c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = W * .006; c.fillRect(x0, y, w, H * .36); c.strokeRect(x0, y, w, H * .36);
   c.fillStyle = '#000'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';

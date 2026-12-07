@@ -1,5 +1,5 @@
 import { Pack, view, PHONE } from './gl.js';
-import { PRODUCTS, byId, baht, bitURL, PET, KIND } from './data.js';
+import { PRODUCTS, byId, baht, bitURL, PET, KIND, brandOf } from './data.js';
 import { addToCart, clamp, lerp, RM, TOUCH, scrollY_, esc } from './main.js';
 import { card, bindAdd } from './shop.js';
 import { starburst, ringBadge } from './fx.js';
@@ -22,7 +22,7 @@ export function mountProduct(app, id) {
     <button class="handle" id="handle" type="button" aria-label="ลากเพื่อหมุนถุง หรือกดลูกศรซ้ายขวา"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M7.5 5.5 3 10l4.5 4.5zM12.5 5.5 17 10l-4.5 4.5z"/></svg></button>
     <div class="buy">
       <p class="crumb"><a href="#shop">ร้านค้า</a> / <a href="#shop-${p.pet}">${PET[p.pet]}</a> / ${KIND[p.kind]}</p>
-      <h1>${p.en}</h1><p class="th">${p.th}</p>
+      <a class="pc__brand pbrand" href="#brand-${brandOf(p).id}" style="--bc:${brandOf(p).color}">${brandOf(p).name}</a><h1>${p.en}</h1><p class="th">${p.th}</p>
       <span class="price" id="price"></span>
       <div class="sizes" role="group" aria-label="ขนาด">${p.sizes.map((s, i) => `<button type="button" data-s="${i}" aria-pressed="${i === 0}">${s[0]}</button>`).join('')}</div>
       <div class="row"><div class="step" role="group" aria-label="จำนวน"><button type="button" id="minus" aria-label="ลดจำนวน">−</button><output id="qty" aria-live="polite">1</output><button type="button" id="plus" aria-label="เพิ่มจำนวน">+</button></div>

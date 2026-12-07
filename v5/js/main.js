@@ -174,7 +174,7 @@ addEventListener('keydown', e => {
 
 /* ---------- router + page wipe ---------- */
 let cur = null, first = true;
-function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
+function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
 function colorOf(r) { return r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
 async function wipe(color, mid) {
   if (RM || first) return mid();
@@ -189,13 +189,17 @@ async function go() {
   const r = routeOf(location.hash);
   if (cur && cur.key === JSON.stringify(r)) return;
   if (cur?.v === 'auth' && r.v === 'auth') { cur.setMode(r.m); cur.key = JSON.stringify(r); return; }
+  if (cur?.v === 'shop' && r.v === 'shop') { // filter change: update in place, no page wipe
+    const k = r.f === 'all' ? 'shop' : 'shop-' + r.f; document.querySelectorAll('.nav a, .mnu__list a').forEach(a => a.classList.toggle('on', a.dataset.r === k)); moveInd(activeNav());
+    setFlav(colorOf(r)); cur.setFilter(r.f, r.b); cur.key = JSON.stringify(r); return;
+  }
   const key = r.v === 'shop' ? (r.f === 'all' ? 'shop' : 'shop-' + r.f) : r.v;
   document.querySelectorAll('.nav a, .mnu__list a').forEach(a => a.classList.toggle('on', a.dataset.r === key)); moveInd(activeNav());
   await wipe(colorOf(r), async () => {
     cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
     const app = $('#app'); app.innerHTML = '';
     setFlav(colorOf(r));
-    cur = r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f) : mountHome(app, first && !RM);
+    cur = r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f, r.b) : mountHome(app, first && !RM);
     if (!first) cur.enter?.();
     cur.key = JSON.stringify(r);
     document.title = r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';

@@ -1,5 +1,5 @@
 import { Pack, raycast, view, thumb, PHONE } from './gl.js';
-import { HERO, byId, baht, bitURL, SHIP_FREE } from './data.js';
+import { HERO, byId, baht, bitURL, SHIP_FREE, BRANDS, PRODUCTS } from './data.js';
 import { RM, TOUCH, clamp, lerp, easeIO, bezier, setFlav, addToCart, subtotal, onCart, scrollY_, scrollTo, esc } from './main.js';
 import { Pour, Pile, hexRGB, starburst, ringBadge, eyesSVG, smileySVG, icon, jiggle } from './fx.js';
 
@@ -53,7 +53,8 @@ export function mountHome(app, withIntro) {
     <div class="pin">
       <span class="edge e1">อบช้า 90°C</span><span class="edge e2">เนื้อแท้ก่อนเสมอ</span><span class="edge e3">ส่งทั่วไทย</span><span class="edge e4">ฉลากอ่านง่าย</span>
       <div class="drift dk" aria-hidden="true">${['paw','spark','bolt','plus','paw','ring'].map((k,i)=>icon(k,'dr'+(i%3))).join('')}</div>
-      <div class="hw" id="hw"><span class="hl disp">DINNER</span><span class="hl disp">O'CLOCK</span><span class="hth">ได้เวลากินแล้ว เขย่าถุงทีไร น้องวิ่งมาทุกที</span></div>
+      <div class="hw" id="hw"><span class="hl disp">DINNER</span><span class="hl disp">O'CLOCK</span><span class="hth">ได้เวลากินแล้ว เขย่าถุงทีไร น้องวิ่งมาทุกที</span>
+        <nav class="hbr" aria-label="แบรนด์ในร้าน"><span class="hbr__k">${BRANDS.length} แบรนด์ในร้าน</span><div class="hbr__row">${BRANDS.map((b, i) => `<a class="hbt" href="#brand-${b.id}" style="--bc:${b.color};--i:${i}"><span class="hbt__n disp">${b.name}</span><span class="hbt__c">${PRODUCTS.filter(p => p.brand === b.id).length} สินค้า <span aria-hidden="true">→</span></span></a>`).join('')}</div></nav></div>
     </div>
   </section>
   <div class="ribbon" aria-hidden="true"><svg viewBox="0 0 1440 240" preserveAspectRatio="none"><path id="rbP" d="M-260 120 C 120 40, 380 220, 760 190 S 1300 40, 1700 110" fill="none" stroke="#fff" stroke-width="110"/><text dy="22"><textPath id="rbT" href="#rbP">${'REAL FOOD FOR REAL PETS ✦ อบช้า เนื้อแท้ ✦ '.repeat(6)}</textPath></text></svg></div>
@@ -274,7 +275,7 @@ export function mountHome(app, withIntro) {
   hls.forEach(l => { l.innerHTML = [...l.textContent].map(c => `<i style="--r:${Math.random().toFixed(3)}">${c}</i>`).join(''); });
   const hletters = [...hw.querySelectorAll('i')];
   function fitHours() { const c = document.createElement('canvas').getContext('2d'); c.font = '400 100px Anton'; const W = innerWidth * (PHONE() ? .9 : .82);
-    const sz = Math.min(...hls.map(l => W * 100 / c.measureText(l.textContent).width)); hls.forEach(l => l.style.fontSize = Math.min(sz, innerHeight * (innerHeight < 500 ? .25 : .34)) + 'px'); }
+    const sz = Math.min(...hls.map(l => W * 100 / c.measureText(l.textContent).width)); hls.forEach(l => l.style.fontSize = Math.min(sz, innerHeight * (innerHeight < 500 ? .2 : .26)) + 'px'); }
   fitHours();
   let hT = 0;
 
@@ -328,6 +329,7 @@ export function mountHome(app, withIntro) {
         hletters.forEach((l, i) => { const rr = +l.style.getPropertyValue('--r'), lb = l.getBoundingClientRect(), cx = lb.left + lb.width / 2 - vw / 2, cy = lb.top + lb.height / 2 - vh / 2;
           const dist = Math.hypot(cx / vw, cy / vh) * 1.6, solid = clamp(f * 2.2 - dist), dm = Math.hypot(lb.left + lb.width / 2 - mx, lb.top + lb.height / 2 - my), warp = TOUCH ? 0 : clamp(1 - dm / 180);
           l.style.transform = `translateY(${(1 - hT) * (120 + rr * 100)}%) scaleY(${1 + warp * .22})`; l.style.opacity = hT; l.style.color = `rgba(0,0,0,${.0 + solid})`; });
+        app.querySelectorAll('.hbt').forEach((t, i) => { const k = RM ? 1 : clamp((sp - .28) * 6 - i * .35); t.style.opacity = k; t.style.transform = `translateY(${(1 - k) * 60}px) rotate(${(i % 2 ? 3 : -3) * (1 - k) + (i % 2 ? 1.5 : -1.5)}deg)`; });
         if (!RM) hls.forEach((l, i) => l.style.translate = `${Math.sin(now / 900 + i * 2) * 1.2}vw 0`), hw.style.transform = `translateY(${lerp(6, -6, sp)}vh) skewY(${Math.sin(now / 1100) * 1.2}deg)`;
       } }
     // rain
