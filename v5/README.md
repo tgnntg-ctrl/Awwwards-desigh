@@ -18,3 +18,9 @@ Products, prices and labels are sample data (`js/data.js`). The pouch geometry a
 - "DINNER O'CLOCK": letters rise as outlines and fill solid from the centre; they wobble and warp near the cursor.
 - "PILE THE TREATS HIGHER": the words fill bottom-up behind a wavy edge, and treats rain from the cursor (on phones, from swipes and scrolling) and pile up with circle physics (`Pile`).
 - Responsive tiers: 320, 360, 390, 430, 768 portrait, phone landscape (844×390) and short desktops.
+
+## Sign up / log in (`#signup`, `#login`)
+- Signup: full name, mobile number, email (optional), password (8+ characters). Login: mobile number + password.
+- Fields are checked when you leave them and when you submit. Errors show at the field, plus a summary at the top with links.
+- After signing up: a black circle floods out from the button, then rainbow WELCOME letters pop in, pet-food bits burst out, and the greeting types itself.
+- **Front-end only:** accounts are kept in this browser's localStorage (password as a salted SHA-256 hash). Move this to a real backend before going live.
