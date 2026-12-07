@@ -36,7 +36,7 @@ h1,h2,h3,p{margin:0}
 .hd.in{transform:none}
 .hd>*{pointer-events:auto}
 .logo{display:flex;align-items:center;gap:8px;height:52px;padding:0 14px 0 10px;background:#000;color:#fff;text-decoration:none;font-family:var(--disp);font-size:26px;letter-spacing:.01em;transition:transform .5s var(--ease)}
-.logo svg{width:32px;height:32px;color:var(--flav);transition:color .4s}
+.logo__mark{width:38px;height:38px;flex:none;border-radius:50%;cursor:pointer}
 .hd.up .logo{transform:translateY(-140%)}
 .nav{position:relative;display:flex;padding:4px;gap:2px;border:var(--line);background:#fff;box-shadow:var(--sh)}
 .nav a{position:relative;z-index:1;display:grid;place-items:center;height:42px;padding:0 16px;text-decoration:none;font-weight:600;font-size:16px;transition:color .25s}
@@ -102,7 +102,8 @@ a:hover>.rl,a:focus-visible>.rl,button:hover>.rl,button:focus-visible>.rl{text-s
 .intro__bar{position:absolute;top:0;left:0;right:0;height:max(34px,50px*min(1,var(--u)*1440/1440));display:grid;place-items:center;background:#000;color:var(--flav);font-weight:700;font-size:clamp(12px,1.1vw,15px);letter-spacing:.06em}
 .ldring{position:relative;width:min(34vmin,210px);aspect-ratio:1}
 .ldring svg{width:100%;height:100%;animation:spin 6s linear infinite;overflow:visible}
-.ldring b{position:absolute;inset:0;display:grid;place-items:center;font:400 min(7vmin,40px)/1 var(--disp)}
+.ldring__crest{position:absolute;left:21%;top:21%;width:58%;height:58%;border-radius:50%}
+.ldring b{position:absolute;left:0;right:0;top:calc(100% + 14px);text-align:center;font:400 min(6vmin,32px)/1 var(--disp)}
 @keyframes spin{to{rotate:360deg}}
 .intro__word{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .15em;font:400 clamp(56px,min(15vw,22vh),260px)/.85 var(--disp);text-align:center;padding:0 12px}
 .intro__word i{display:inline-block;font-style:normal;transform:translateY(110%) scaleY(.4);color:transparent}
@@ -342,7 +343,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 @media (max-width:819px){
   :root{--u:min(100vw/390,100vh/844)}
   .hd{padding:10px 12px}
-  .logo{height:44px;font-size:20px;padding:0 10px 0 6px}.logo svg{width:26px;height:26px}
+  .logo{height:44px;font-size:20px;padding:0 10px 0 6px}.logo__mark{width:32px;height:32px}
   .nav{display:none}
   .menubtn{height:44px;padding:0 12px 0 10px;font-size:17px}
   .mnu__in{grid-template-columns:1fr;padding-top:80px;padding-bottom:72px;gap:24px;align-content:start}
@@ -1258,7 +1259,7 @@ fieldset.co__card{display:grid;gap:12px}
 .adm{min-height:100svh;display:grid;grid-template-columns:228px minmax(0,1fr);grid-template-rows:auto 1fr;font-family:'Anuphan',sans-serif}
 .adm__top{grid-column:1/-1;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;padding:10px clamp(12px,2.4vw,28px);background:#000;color:#fff;border-bottom:3px solid #000}
 .adm__logo{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;margin-right:auto}
-.adm__logo svg{width:30px;height:30px;color:var(--flav)}
+.adm__logo img{width:34px;height:34px;border-radius:50%}
 .adm__logo span{font-size:24px;line-height:1}
 .adm__logo b{padding:3px 8px;background:var(--flav);color:#000;font-size:15px;transform:rotate(-3deg)}
 .adm__who{display:flex;align-items:center;gap:8px;font-size:14px}
@@ -1475,7 +1476,7 @@ fieldset.co__card{display:grid;gap:12px}
 @media (max-width:900px){
   .adm{grid-template-columns:minmax(0,1fr)}
   .adm__top{gap:8px;padding:8px 12px}
-  .adm__logo span{font-size:19px}.adm__logo svg{width:26px;height:26px}
+  .adm__logo span{font-size:19px}.adm__logo img{width:28px;height:28px}
   .adm__who>span,.adm__shop{display:none}
   .adm__out{min-height:36px;padding:0 10px;font-size:13px}
   .adm__nav{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;z-index:45;flex-direction:row;gap:0;padding:0 0 env(safe-area-inset-bottom);border-right:0;border-top:3px solid #000;overflow-x:auto}
@@ -1735,7 +1736,7 @@ fieldset.co__card{display:grid;gap:12px}
 .slp__pages{overflow:auto;padding:24px 12px 60px;display:grid;justify-content:center;gap:24px;align-content:start}
 .slip{width:min(100mm,calc(100vw - 24px));min-height:150mm;box-sizing:border-box;display:grid;grid-template-rows:auto auto auto 1fr auto auto;gap:3mm;padding:5mm;background:#fff;color:#000;font-family:'Anuphan',sans-serif;box-shadow:6px 6px 0 rgba(0,0,0,.4)}
 .slip__hd{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:2.5mm;border-bottom:2px solid #000}
-.slip__logo{display:flex;align-items:center;gap:5px;font:400 19px/1 var(--disp)}.slip__logo svg{width:22px;height:22px}
+.slip__logo{display:flex;align-items:center;gap:5px;font:400 19px/1 var(--disp)}.slip__logo img{width:24px;height:24px}
 .slip__no{display:grid;justify-items:end;text-align:right}.slip__no small{font-size:9.5px;font-weight:700}.slip__no b{font:400 21px/1 var(--disp);letter-spacing:.02em}
 .slip__to{padding:2.5mm 3mm;border:2px solid #000}
 .slip__to small{font-size:9.5px;font-weight:800;letter-spacing:.06em}
@@ -1873,3 +1874,5 @@ body.ro-promos #cdAdd,body.ro-promos [data-cedit],body.ro-promos .pcl__ft .sw,bo
 .chipsx button .tav{width:22px;height:22px;font-size:12px;margin-left:-4px}
 @media (max-width:640px){.lgl__i{grid-template-columns:44px 26px minmax(0,1fr);gap:6px 8px}.lgl__i .tav{width:26px;height:26px;font-size:13px}.lgl__t{grid-column:3;justify-self:start}.lgl__i [data-lo]{grid-column:3;justify-self:start}}
 @media (max-width:900px){.adm__nav a{min-width:52px}}
+
+.ft__crest{width:clamp(110px,12vw,150px);height:auto;border-radius:50%;box-shadow:0 0 0 3px #000,0 0 0 5px var(--flav)}

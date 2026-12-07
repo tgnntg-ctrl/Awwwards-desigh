@@ -82,6 +82,7 @@ function footer() {
         <li><a href="#home" aria-label="หน้าแรก">${roll('HOME')}</a></li>
       </ul>
       <div class="ft__side">
+        <img class="ft__crest" src="img/crest.svg" alt="ตรา All About Pet" width="150" height="150" loading="lazy">
         <h3>อาหารที่อ่านฉลากแล้วเข้าใจ</h3>
         <p>ALLABOUTPET อบอาหารหมาแมวแบบช้า เนื้อแท้มาก่อนเสมอ ส่งทั่วไทย ส่งฟรีเมื่อช้อปครบ ${baht(SHIP_FREE)}</p>
         <p>แชตกับเราได้ทุกวัน 9:00–21:00<br>LINE @allaboutpet</p>
@@ -249,11 +250,11 @@ async function leave(color, enter) {
 }
 (async () => {
   intro.style.background = colorOf(routeOf(location.hash));
-  letters();
+  letters(); staffEgg();
   intro.querySelector('.intro__skip').onclick = () => { leaving = false; intro.remove(); unlock(); cur?.enter?.(); };
   try { await initGL(); } catch (e) { console.error(e); }
   window.__p = 80;
-  footer(); drawCart(); buildMenu(); drawAcct(); staffEgg();
+  footer(); drawCart(); buildMenu(); drawAcct();
   addEventListener('hashchange', go);
   await go();
   requestAnimationFrame(loop);

@@ -36,10 +36,12 @@ const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill
 
 /* ---------- easter egg: 5 taps on the logo paw, then a warp into the back office ---------- */
 export function staffEgg() {
-  const paw = document.querySelector('.logo svg'); if (!paw) return; let n = 0, t = 0;
+  const paw = document.querySelector('.logo .logo__mark'); if (!paw) return; let n = 0, t = 0;
   paw.style.cursor = 'pointer';
   paw.addEventListener('click', e => {
     const now = performance.now(); n = now - t < 900 ? n + 1 : 1; t = now;
+    /* already on the home page: the logo only scrolls to the top, so the page is not rebuilt between taps */
+    if (!location.hash || location.hash === '#home') { e.preventDefault(); if (n === 1) scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); }
     if (!RM) paw.animate([{ transform: 'rotate(0) scale(1)' }, { transform: `rotate(${n % 2 ? -18 : 18}deg) scale(${1 + n * .06})` }, { transform: 'rotate(0) scale(1)' }], { duration: 260, easing: 'cubic-bezier(.3,1.6,.6,1)' });
     if (n < 5) return; n = 0; e.preventDefault(); e.stopPropagation(); warp();
   }, true);
@@ -108,7 +110,7 @@ export function mountAdmin(app, tab = 'dash') {
   function shell() {
     const s = me(); if (!s) { sessionStorage.removeItem(AK); return gate(); }
     app.innerHTML = `<section class="adm" id="adm">
-      <header class="adm__top"><a class="adm__logo" href="#admin"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="currentColor"><ellipse cx="20" cy="26" rx="7" ry="6"/><circle cx="10" cy="17" r="3.6"/><circle cx="16" cy="10" r="3.6"/><circle cx="24" cy="10" r="3.6"/><circle cx="30" cy="17" r="3.6"/></g></svg><span class="disp">ALLABOUTPET</span><b class="disp">STAFF</b></a>
+      <header class="adm__top"><a class="adm__logo" href="#admin"><img src="img/mark.svg" alt="" width="34" height="34"><span class="disp">ALLABOUTPET</span><b class="disp">STAFF</b></a>
         <span class="adm__who"><i aria-hidden="true">${esc(s.name.slice(0, 1))}</i><span>${esc(s.name)}<small>${esc(roleTh(s))}</small></span></span>
         <a class="adm__shop" href="#home">หน้าร้าน ↗</a><button type="button" class="adm__out" id="admOut">ออกจากระบบ</button></header>
       <nav class="adm__nav" aria-label="เมนูหลังร้าน">${TABS.filter(([k]) => can(k)).map(([k, l, d]) => `<a href="#admin${k === 'dash' ? '' : '-' + k}" data-t="${k}">${ic(d)}<span>${l}</span></a>`).join('')}</nav>
@@ -345,7 +347,7 @@ export function mountAdmin(app, tab = 'dash') {
   /* ---------- packing slips: preview on screen, then the browser's print (100 × 150 mm label pages) ---------- */
   function slip(o) {
     const s = STORES.find(x => x.id === o.store), t = trackOf(o), units = o.items.reduce((a, i) => a + i.q, 0);
-    return `<article class="slip"><header class="slip__hd"><span class="slip__logo"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="currentColor"><ellipse cx="20" cy="26" rx="7" ry="6"/><circle cx="10" cy="17" r="3.6"/><circle cx="16" cy="10" r="3.6"/><circle cx="24" cy="10" r="3.6"/><circle cx="30" cy="17" r="3.6"/></g></svg>ALLABOUTPET</span><span class="slip__no"><small>ออเดอร์</small><b>#${o.no}</b><small>${thDT(o.at)}</small></span></header>
+    return `<article class="slip"><header class="slip__hd"><span class="slip__logo"><img src="img/mark.svg" alt="" width="24" height="24">ALLABOUTPET</span><span class="slip__no"><small>ออเดอร์</small><b>#${o.no}</b><small>${thDT(o.at)}</small></span></header>
       <section class="slip__to"><small>${o.how === 'home' ? 'ผู้รับ' : 'ลูกค้ารับที่ร้าน'}</small><b>${esc(o.name || '-')}</b><p>โทร ${esc(o.phone || o._who || '-')}</p><p>${o.how === 'home' ? esc(`${o.addr || ''} ${o.zip || ''}`) : esc(s ? s.th : '')}</p></section>
       <div class="slip__meta"><span>${o.how === 'home' ? (t ? `${CARRIERS[t.c].th}<b>${t.no}</b>` : 'เลขพัสดุ<b>__________________</b>') : `รับที่<b>${esc(s ? s.th : 'ร้าน')}</b>`}</span><span class="${o.pay === 'cod' ? 'cod' : ''}">${o.pay === 'cod' ? (o.how === 'pick' ? 'เก็บเงินที่ร้าน' : 'เก็บเงินปลายทาง') + `<b>${baht(o.total)}</b>` : 'ชำระแล้ว<b>พร้อมเพย์</b>'}</span></div>
       <table class="slip__it"><thead><tr><th aria-label="หยิบแล้ว"></th><th>สินค้า</th><th>หยิบล็อต</th><th>จำนวน</th></tr></thead><tbody>${o.items.map(i => { const p = byId(i.id), l = pickLot(i.id, i.s); return `<tr><td><i class="slip__ck"></i></td><td><b>${esc(p.th)}</b><small>${esc(brandOf(p).name)} · ${esc(p.sizes[i.s][0])}</small></td><td>${l ? `${l.id}<small>หมดอายุ ${expD(l.exp)}</small>` : '-'}</td><td class="q">${i.q}</td></tr>`; }).join('')}</tbody></table>
