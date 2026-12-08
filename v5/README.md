@@ -78,9 +78,10 @@ Products, prices and labels are sample data (`js/data.js`). The pouch geometry a
 ## Shop filter: paper store map (`js/shopmap.js`)
 "แผนที่ตัวกรอง" on `#shop` picks a folded map up from the bottom-right corner and unfolds it (a dialog: Esc, ✕, backdrop or the result button close it; focus stays inside).
 1. **มาซื้อให้ใคร**: dog / cat / both faces (ears wiggle, bark / meow). Sets the route (`#shop-dog`, `#shop-cat`, `#shop`).
-2. **เดินไปช่องไหน**: top-down floor plan with aisles A dry, B wet, C treats; tapping lights the aisle and drops a pin. Multi-select.
-3. **งบในกระเป๋า**: ฿200 / ฿500 / ฿1,000 / ฿2,000 / ไม่จำกัด. Filters on starting price ≤ budget. The wallet fills with Thai notes (100 red, 500 purple, 1000 brown) and coins; no limit slides out a black card.
-4. **แบรนด์ที่ชอบ**: rubber stamps, multi-select.
+2. **งบในกระเป๋า**: steps below the dearest starting price (฿200 / ฿500 / ฿1,000 / ฿2,000) plus ไม่จำกัด. Filters on starting price ≤ budget. The wallet fills with Thai notes (100 red, 500 purple, 1000 brown) and coins; no limit slides out a black card.
+3. **เดินไปช่องไหน**: top-down floor plan with aisles A dry, B wet, C treats; tapping lights the aisle and drops a pin. Multi-select.
+Brands are not on the map: the brand bar on the page already does that.
+The map arrives folded (3×2 panels, printed cover) and opens panel by panel; the first unfold of a visit is slow, later ones quicker. The six panel copies are built two frames before anything moves, so the first frame does not hitch.
 Every option shows how many products it would give; paw prints walk to "ไปดู N รายการ" when the count changes. Rush mode / reduced motion: no unfold, just a fade.
 
 ## Sound (`js/sfx.js`)
