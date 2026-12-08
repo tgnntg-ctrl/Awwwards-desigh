@@ -110,7 +110,7 @@ An address book per signed-in member (`aap-addr-<phone>`; guests share `aap-addr
 
 ## Rush mode + tap to skip
 
-- **⚡ โหมดรีบ** (header, saved in `aap-fast`): no intro, no shop door, pages change with a 160 ms fade (`quick()` in `main.js`), and packing/cancelling jump to the finished state.
+- **⚡ โหมดรีบ** (switch in the menu, saved in `aap-fast`): no intro, no shop door, pages change with a 160 ms fade (`quick()` in `main.js`), and packing/cancelling jump to the finished state.
 - **Tap anywhere (or press a key) to skip** any scene: intro, page wipe, shop door, packing, cancel. Scenes register with `onSkip()` in `main.js`; a skip also cuts the scene's pending sounds (`hush()` in `sfx.js`).
 - The shop door plays once per visit (`sessionStorage` `aap-door`); later trips to the shop use the normal wipe.
 - Product page: **ซื้อเลย** adds the item and goes straight to checkout.

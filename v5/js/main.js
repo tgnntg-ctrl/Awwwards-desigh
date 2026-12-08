@@ -250,7 +250,7 @@ function drawAcct() {
 let wasIn = !!me();
 addEventListener('aap-auth', () => { const u = !!me(); if (u !== wasIn) sfx(u ? 'chime' : 'bye'); wasIn = u; drawAcct(); });
 /* rush mode on/off */
-{ const b = $('#fastBtn'), paint = () => { b.classList.toggle('on', FAST); b.setAttribute('aria-pressed', FAST); }; paint();
+{ const b = $('#fastBtn'), paint = () => { b.classList.toggle('on', FAST); b.setAttribute('aria-checked', FAST); }; paint();
   b.onclick = () => { FAST = !FAST; try { localStorage.setItem('aap-fast', FAST ? '1' : '0'); } catch {} paint(); document.documentElement.classList.toggle('fast', FAST);
     toast(FAST ? 'โหมดรีบเปิดแล้ว: ข้ามฉากทั้งหมด เปลี่ยนหน้าทันที' : 'ปิดโหมดรีบแล้ว: กลับมาดูฉากเต็ม'); };
   document.documentElement.classList.toggle('fast', FAST); }
