@@ -75,6 +75,14 @@ Products, prices and labels are sample data (`js/data.js`). The pouch geometry a
 - Files: `js/admin.js`, `js/ops.js` (order status, stock, lots, tracking), `js/codes.js` (promo rules), `js/staff.js` (staff + log), `js/cal.js` (date picker), `js/xlsx.js`. Admin CSS sits at the end of `app.css`; admin class names avoid storefront names (`.ast`, `.astk`, `.astep`, `.dl--up`).
 - Line weights: `--line` (2px) for outer frames, `--line-in` (1.5px) for inner dividers (product grid, chips, menu rows, cart rows, steppers).
 
+## Shop filter: paper store map (`js/shopmap.js`)
+"ตัวกรอง" on `#shop` picks a folded map up from the bottom-right corner and unfolds it (a dialog: Esc, ✕, backdrop or the result button close it; focus stays inside).
+1. **มาซื้อให้ใคร**: dog / cat / both faces (ears wiggle, bark / meow). Sets the route (`#shop-dog`, `#shop-cat`, `#shop`).
+2. **เดินไปช่องไหน**: top-down floor plan with aisles A dry, B wet, C treats; tapping lights the aisle and drops a pin. Multi-select.
+3. **งบในกระเป๋า**: ฿200 / ฿500 / ฿1,000 / ฿2,000 / ไม่จำกัด. Filters on starting price ≤ budget. The wallet fills with Thai notes (100 red, 500 purple, 1000 brown) and coins; no limit slides out a black card.
+4. **แบรนด์ที่ชอบ**: rubber stamps, multi-select.
+Every option shows how many products it would give; paw prints walk to "ไปดู N รายการ" when the count changes. Rush mode / reduced motion: no unfold, just a fade.
+
 ## Sound (`js/sfx.js`)
 
 Every effect is synthesised with Web Audio: no audio files, and each sound starts in the same frame as its animation.
