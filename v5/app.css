@@ -2379,4 +2379,4 @@ body:has(.bk.on) .toast{bottom:auto;top:84px;transform:translate(-50%,-160px)}bo
 .sw-log time{color:#555;font-weight:600}
 @media (max-width:640px){.sw-log li{grid-template-columns:1fr}.sw-q li{grid-template-columns:1fr auto}.sw-q li .abtn{grid-column:1/-1}.spn__form{grid-template-columns:1fr}}
 
-.mnu__n--t{font-size:.8em;letter-spacing:.02em}
+.spn-gate .adg__go{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}

@@ -132,7 +132,7 @@ An address book per signed-in member (`aap-addr-<phone>`; guests share `aap-addr
 
 ## วงล้อ 12.12 SPIN & WIN (`#spin`) + หลังร้าน + Supabase
 
-- **หน้าวงล้อ** `#spin`: ใช้ที่เคาน์เตอร์ วงล้อเป็นสีของเว็บ มีเส้นดำและเงาแข็ง และมีเคาน์เตอร์พนักงานอยู่ข้างๆ
+- **หน้าวงล้อ** `#spin`: สำหรับพนักงานเท่านั้น ไม่มีในเมนูหน้าร้าน เข้าจากหลังร้าน → แท็บ 12.12 วงล้อ → "เปิดหน้าวงล้อ" (ถ้าไม่ได้เข้าสู่ระบบจะเห็นหน้า STAFF ONLY) ใช้ที่เคาน์เตอร์ วงล้อเป็นสีของเว็บ มีเส้นดำและเงาแข็ง และมีเคาน์เตอร์พนักงานอยู่ข้างๆ
   - **ทดลอง**: ใครก็หมุนได้ ไม่บันทึกอะไร
   - **บันทึกจริง**: ต้องเข้าสู่ระบบพนักงาน (หลังร้าน) ด้วยบัญชีที่มีสิทธิ์ "วงล้อ 12.12" ระบบตรวจเลขใบเสร็จและยอดขั้นต่ำก่อนหมุน และบันทึกผลก่อนวงล้อหยุด
   - ใบเสร็จ 1 ใบใช้ได้ 1 ครั้งต่อสาขา ระบบไม่สนช่องว่างและตัวพิมพ์เล็ก/ใหญ่
@@ -162,3 +162,6 @@ An address book per signed-in member (`aap-addr-<phone>`; guests share `aap-addr
 - ยอดต่ำกว่าขั้นต่ำจะถูกปฏิเสธ
 - ผู้ใช้ที่ไม่ได้เข้าสู่ระบบอ่านหรือเขียนข้อมูลไม่ได้
 - ลบประวัติการหมุนไม่ได้
+
+## 12.12 Spin & Win wheel แบบเดิม (`/wheel`)
+Stand-alone staff page for the 12.12 in-store event: `v5/wheel/index.html` (V6). Records and stock live in that browser's localStorage. `v5/wheel/AAP_12-12_reset.json` is a clean starting file (no spins, full stock) that can be loaded with the page's restore button.

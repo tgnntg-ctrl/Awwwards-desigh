@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "threshold": 1212,
+  "eventDate": "2026-12-12",
+  "branches": {
+    "ekkamai": {
+      "name": "เอกมัย",
+      "items": [
+        {
+          "id": "garfield_tray",
+          "name": "ถาด Garfield × Nekko",
+          "original": 3,
+          "remaining": 1,
+          "tier": "special",
+          "emoji": "🎁"
+        },
+        {
+          "id": "garfield_cup",
+          "name": "แก้ว Garfield × Nekko",
+          "original": 3,
+          "remaining": 1,
+          "tier": "special",
+          "emoji": "🥤"
+        },
+        {
+          "id": "toro_bag",
+          "name": "กระเป๋าผ้า TORO",
+          "original": 4,
+          "remaining": 2,
+          "tier": "special",
+          "emoji": "👜"
+        },
+        {
+          "id": "nekko_neck",
+          "name": "หมอนรองคอ Nekko",
+          "original": 3,
+          "remaining": 1,
+          "tier": "special",
+          "emoji": "💗"
+        },
+        {
+          "id": "garfield_orange",
+          "name": "ของพรีเมียมผ้าสีส้ม Garfield",
+          "original": 12,
+          "remaining": 3,
+          "tier": "basic",
+          "emoji": "🧡"
+        },
+        {
+          "id": "rc_bucket",
+          "name": "ถัง Royal Canin",
+          "original": 2,
+          "remaining": 1,
+          "tier": "grand",
+          "emoji": "🏆"
+        },
+        {
+          "id": "felix_blue",
+          "name": "ของพรีเมียมผ้า Felix สีน้ำเงิน",
+          "original": 7,
+          "remaining": 2,
+          "tier": "basic",
+          "emoji": "💙"
+        },
+        {
+          "id": "felix_pillow",
+          "name": "หมอนแมว Felix",
+          "original": 3,
+          "remaining": 1,
+          "tier": "special",
+          "emoji": "🐱"
+        },
+        {
+          "id": "purina_pinkbag",
+          "name": "กระเป๋าชมพู Purina ONE",
+          "original": 36,
+          "remaining": 10,
+          "tier": "basic",
+          "emoji": "🛍️"
+        },
+        {
+          "id": "proplan_bucket",
+          "name": "ถัง Pro Plan",
+          "original": 15,
+          "remaining": 4,
+          "tier": "grand",
+          "emoji": "🏆"
+        },
+        {
+          "id": "friskies_cushion",
+          "name": "เบาะ/หมอน Friskies",
+          "original": 5,
+          "remaining": 2,
+          "tier": "special",
+          "emoji": "🛏️"
+        },
+        {
+          "id": "purina_bed",
+          "name": "เบาะนอน Purina ONE",
+          "original": 5,
+          "remaining": 2,
+          "tier": "grand",
+          "emoji": "🛏️"
+        }
+      ]
+    },
+    "chula": {
+      "name": "จุฬา",
+      "items": [
+        {
+          "id": "duck",
+          "name": "เป็ดยาง",
+          "original": 15,
+          "remaining": 15,
+          "tier": "duck",
+          "emoji": "🦆"
+        },
+        {
+          "id": "scoop",
+          "name": "ที่ตักอาหาร",
+          "original": 15,
+          "remaining": 15,
+          "tier": "scoop",
+          "emoji": "🥄"
+        }
+      ]
+    },
+    "ramintra": {
+      "name": "รามอินทรา กม.9",
+      "items": [
+        {
+          "id": "duck",
+          "name": "เป็ดยาง",
+          "original": 10,
+          "remaining": 10,
+          "tier": "duck",
+          "emoji": "🦆"
+        },
+        {
+          "id": "scoop",
+          "name": "ที่ตักอาหาร",
+          "original": 10,
+          "remaining": 10,
+          "tier": "scoop",
+          "emoji": "🥄"
+        }
+      ]
+    },
+    "fashion": {
+      "name": "แฟชั่นไอส์แลนด์",
+      "items": [
+        {
+          "id": "duck",
+          "name": "เป็ดยาง",
+          "original": 15,
+          "remaining": 15,
+          "tier": "duck",
+          "emoji": "🦆"
+        },
+        {
+          "id": "scoop",
+          "name": "ที่ตักอาหาร",
+          "original": 15,
+          "remaining": 15,
+          "tier": "scoop",
+          "emoji": "🥄"
+        }
+      ]
+    }
+  },
+  "records": [],
+  "adjustments": []
+}

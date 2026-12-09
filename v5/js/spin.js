@@ -51,6 +51,16 @@ function modal(cls, html, { label, esc: canEsc = true, onClose } = {}) {
 }
 
 export function mountSpin(app) {
+  /* staff only: no sign-in (or no wheel permission) shows the door, not the wheel */
+  const who = staffNow();
+  if (!who?.spin) {
+    app.innerHTML = `<section class="adg spn-gate"><div class="adg__stripes" aria-hidden="true"></div><div class="adg__card">
+      <p class="adg__k disp">STAFF ONLY · 12.12</p><h1 class="adg__h disp">SPIN<br>&amp; WIN</h1>
+      <p>${who ? `บัญชี ${esc(who.name)} ยังไม่มีสิทธิ์ "วงล้อ 12.12" ให้ผู้จัดการเพิ่มสิทธิ์ในหลังร้าน แท็บทีมงาน` : 'หน้าวงล้อ 12.12 ใช้ที่เคาน์เตอร์สำหรับพนักงานเท่านั้น เข้าสู่ระบบพนักงานก่อน'}</p>
+      <a class="adg__go" href="#admin-spin">${who ? 'ไปหลังร้าน' : 'เข้าสู่ระบบพนักงาน'} <span aria-hidden="true">→</span></a>
+      <a class="adg__back" href="#home">← กลับหน้าร้าน</a></div></section>`;
+    return { destroy() {} };
+  }
   let db = S.SEED, branch = localStorage.getItem(BK) || 'ekkamai', mode = 'demo', busy = false, rot = 0, raf = 0, dirty = false, signed = null, loadErr = '', alive = true;
   const staff = () => staffNow();
   const canRecord = () => { const s = staff(); return !!(s?.spin && !loadErr && (!S.isCloud() || signed) && S.canStore()); };
