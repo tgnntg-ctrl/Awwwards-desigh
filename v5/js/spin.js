@@ -121,6 +121,7 @@ export function mountSpin(app) {
     $('#spSt').placeholder = st ? '' : 'เข้าสู่ระบบพนักงานก่อน';
     $('#spSrc').innerHTML = `<span class="spn__badge ${cloud ? 'cl' : ''}">${cloud ? '☁ Supabase · ข้อมูลทุกสาขา' : '💾 เก็บในเครื่องนี้'}</span>`
       + (st ? `<span class="spn__who">${esc(st.name)}</span>` : `<a class="spn__who out" href="#admin-spin">เข้าสู่ระบบพนักงาน</a>`)
+      + (!cloud && st?.edit ? `<a class="spn__so" href="#admin-spin">เชื่อม Supabase ให้ทุกสาขาใช้ข้อมูลเดียวกัน →</a>` : '')
       + (loadErr ? `<p class="spn__err">${esc(loadErr)}</p>` : '')
       + (cloud && st && !signed ? `<form class="spn__sb" id="spSb" novalidate><p>บันทึกจริงต้องเข้าสู่ระบบ Supabase ของร้าน</p><label class="fl"><span>อีเมล</span><input id="sbE" type="email" autocomplete="username"></label><label class="fl"><span>รหัสผ่าน</span><input id="sbP" type="password" autocomplete="current-password"></label><button class="btn" type="submit">เข้าสู่ระบบ Supabase</button></form>` : '')
       + (cloud && signed ? `<button type="button" class="spn__so" id="spSo">ออกจาก Supabase (${esc(signed.user?.email || '')})</button>` : '');

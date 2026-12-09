@@ -31,8 +31,8 @@ export function spinTab(M, { can, who, did, bar, ic }) {
     ${err ? `<p class="spn__err">${esc(err)}</p>` : ''}
     ${cloud && !session ? `<form class="sw-in" id="swIn" novalidate><p>เข้าสู่ระบบ Supabase ของร้านเพื่อดูและบันทึกข้อมูล</p><label class="fl"><span>อีเมล</span><input id="swE" type="email" autocomplete="username"></label><label class="fl"><span>รหัสผ่าน</span><input id="swP" type="password" autocomplete="current-password"></label><button class="abtn y" type="submit">เข้าสู่ระบบ</button></form>` : ''}
     ${cloud && session ? `<p class="sw-me">เข้าสู่ระบบเป็น <b>${esc(session.user?.email || '')}</b> <button type="button" class="abtn sm" id="swOut">ออก</button></p>` : ''}
-    ${edit ? `<details class="sw-cfg"${!cloud ? '' : ''}><summary>${cloud ? 'ตั้งค่าการเชื่อม Supabase' : 'เชื่อม Supabase (ให้ทุกสาขาเห็นข้อมูลเดียวกัน)'}</summary>
-      <ol class="sw-steps"><li>เปิด Supabase → SQL Editor → วางไฟล์ <code>supabase/spin.sql</code> แล้วกด Run</li><li>Authentication → Users → เพิ่มผู้ใช้ให้พนักงาน/เคาน์เตอร์</li><li>Project Settings → API → คัดลอก Project URL และ anon public key มาวางด้านล่าง</li></ol>
+    ${edit ? `<details class="sw-cfg"${!cloud ? ' open' : ''}><summary>${cloud ? 'ตั้งค่าการเชื่อม Supabase' : 'เชื่อม Supabase (ให้ทุกสาขาเห็นข้อมูลเดียวกัน)'}</summary>
+      <ol class="sw-steps"><li>เปิด Supabase → SQL Editor → <button type="button" class="abtn sm" id="swSql">คัดลอกคำสั่ง SQL</button> วางแล้วกด Run (รันซ้ำได้ ไม่ทับข้อมูล)</li><li>Authentication → Users → เพิ่มผู้ใช้ให้พนักงาน/เคาน์เตอร์</li><li>Project Settings → API → คัดลอก Project URL และ anon public key มาวางด้านล่าง</li></ol>
       <form id="swCfg" class="sw-cfgf" novalidate><label class="fl"><span>Project URL</span><input id="swU" placeholder="https://xxxx.supabase.co" value="${esc(S.cfg()?.url || '')}" spellcheck="false"></label>
         <label class="fl"><span>anon public key</span><input id="swK" placeholder="eyJhbGciOi…" value="${esc(S.cfg()?.key || '')}" spellcheck="false"></label>
         <div class="sw-row"><button class="abtn y" type="submit">บันทึกการเชื่อม</button>${cloud && !S.cfg()?.file ? '<button type="button" class="abtn" id="swOff">เลิกเชื่อม (กลับไปเก็บในเครื่อง)</button>' : ''}</div>
@@ -91,8 +91,10 @@ export function spinTab(M, { can, who, did, bar, ic }) {
     const o = $('#swOut'); if (o) o.onclick = async () => { await S.signOut(); toast('ออกจาก Supabase แล้ว'); load(); };
     const cf = $('#swCfg'); if (cf) cf.onsubmit = e => { e.preventDefault(); const u = $('#swU').value.trim(), k = $('#swK').value.trim();
       if (!/^https:\/\/[a-z0-9.-]+$/i.test(u.replace(/\/+$/, '')) || k.length < 20) { toast('ใส่ Project URL (https://…) และ anon key ให้ถูกต้อง'); return; }
-      S.setCfg({ url: u, key: k }); did('spin', 'บันทึกการเชื่อม Supabase แล้ว'); spinTab(M, { can, who, did, bar, ic }); };
+      S.setCfg({ url: u, key: k }); did('spin', 'บันทึกการเชื่อม Supabase แล้ว เข้าสู่ระบบด้วยบัญชี Supabase ของร้านเพื่อเริ่มใช้'); spinTab(M, { can, who, did, bar, ic }); };
     const off = $('#swOff'); if (off) off.onclick = () => { S.setCfg(null); did('spin', 'เลิกเชื่อม Supabase กลับไปเก็บในเครื่อง'); spinTab(M, { can, who, did, bar, ic }); };
+    const sq = $('#swSql'); if (sq) sq.onclick = () => busy(sq, async () => { const r = await fetch('supabase/spin.sql'); if (!r.ok) throw new Error('โหลดไฟล์ SQL ไม่ได้'); const t = await r.text();
+      try { await navigator.clipboard.writeText(t); toast('คัดลอก SQL แล้ว ไปวางใน Supabase SQL Editor ได้เลย'); } catch { download(new Blob([t], { type: 'text/plain' }), 'spin.sql'); toast('ดาวน์โหลด spin.sql แล้ว เปิดไฟล์แล้วคัดลอกไปวาง'); } });
     const push = $('#swPush'); if (push) push.onclick = () => { if (push.dataset.sure !== '1') { push.dataset.sure = '1'; push.textContent = 'กดอีกครั้งเพื่อส่งขึ้น Supabase'; return; } busy(push, async () => { db = await S.pushLocalToCloud(); did('spin', 'ส่งข้อมูลวงล้อในเครื่องขึ้น Supabase แล้ว'); paint(); }); };
     const imp = $('#swImp'); if (imp) imp.onchange = () => { const file = imp.files[0]; if (!file) return; file.text().then(t => { try { db = S.importLocal(JSON.parse(t)); did('spin', `นำเข้าข้อมูลวงล้อ ${db.records.length} รายการ`); paint(); } catch (e) { toast(S.errText(e).includes('JSON') ? 'ไฟล์ไม่ใช่ JSON' : S.errText(e)); } }); };
     M.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { br = b.dataset.b; more = 60; paint(); });
