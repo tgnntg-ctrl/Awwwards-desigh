@@ -125,7 +125,7 @@ export function mountSpin(app) {
       + (loadErr ? `<p class="spn__err">${esc(loadErr)}</p>` : '')
       + (cloud && st && !signed ? `<form class="spn__sb" id="spSb" novalidate><p>บันทึกจริงต้องเข้าสู่ระบบ Supabase ของร้าน</p><label class="fl"><span>อีเมล</span><input id="sbE" type="email" autocomplete="username"></label><label class="fl"><span>รหัสผ่าน</span><input id="sbP" type="password" autocomplete="current-password"></label><button class="btn" type="submit">เข้าสู่ระบบ Supabase</button></form>` : '')
       + (cloud && signed ? `<button type="button" class="spn__so" id="spSo">ออกจาก Supabase (${esc(signed.user?.email || '')})</button>` : '');
-    const rec = $('[data-mode=record]'); rec.disabled = !canRecord() && mode !== 'record';
+    const rec = $('[data-mode=record]'); rec.setAttribute('aria-disabled', !canRecord());
     if (mode === 'record' && !canRecord()) setMode('demo', true);
     $('#spMi').textContent = mode === 'record' ? 'ใบเสร็จ 1 ใบใช้ได้ 1 ครั้งต่อสาขา หักของและบันทึกทันที' : !st ? 'ทดลองหมุนได้ ไม่บันทึก · บันทึกจริงต้องเข้าสู่ระบบพนักงานที่มีสิทธิ์ "วงล้อ 12.12"' : !st.spin ? 'บัญชีนี้ไม่มีสิทธิ์บันทึกวงล้อ ขอผู้จัดการเพิ่มสิทธิ์ "วงล้อ 12.12"' : cloud && !signed ? 'ทดลองหมุนได้ · บันทึกจริงต้องเข้าสู่ระบบ Supabase ด้านบน' : 'ทดลองหมุนได้ทันที ไม่หักสต็อก ไม่บันทึกใบเสร็จ';
     wireSide();
@@ -134,7 +134,7 @@ export function mountSpin(app) {
 
   function setMode(m, quiet) {
     if (busy || S.pending()) return;
-    if (m === 'record' && !canRecord()) return;
+    if (m === 'record' && !canRecord()) { const st = staff(); msg(!st ? 'บันทึกจริงต้องเข้าสู่ระบบพนักงานก่อน: กดลิงก์ "เข้าสู่ระบบพนักงาน" ด้านบน' : !st.spin ? 'บัญชีนี้ไม่มีสิทธิ์ "วงล้อ 12.12" ให้ผู้จัดการเพิ่มสิทธิ์ในแท็บทีมงาน' : loadErr ? loadErr : S.isCloud() && !signed ? 'บันทึกจริงต้องเข้าสู่ระบบ Supabase ในกล่องด้านบนก่อน' : 'เบราว์เซอร์นี้บันทึกข้อมูลไม่ได้', 'err'); return; }
     mode = m; app.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
     $('#spn').classList.toggle('rec', m === 'record'); $('#spF').classList.toggle('on', m === 'record');
     $('#spGo').textContent = m === 'record' ? 'หมุนและบันทึกสิทธิ์' : 'หมุนวงล้อทดลอง';
@@ -170,7 +170,7 @@ export function mountSpin(app) {
   }
 
   /* ---------- spin ---------- */
-  const lock = on => { busy = on; ['#spGo', '#whlHub'].forEach(s => $(s).disabled = on); app.querySelectorAll('[data-br],[data-mode]').forEach(b => b.disabled = on || (b.dataset.mode === 'record' && !canRecord())); $('#spn').classList.toggle('spinning', on); };
+  const lock = on => { busy = on; ['#spGo', '#whlHub'].forEach(s => $(s).disabled = on); app.querySelectorAll('[data-br],[data-mode]').forEach(b => b.disabled = on); $('#spn').classList.toggle('spinning', on); };
   async function spin() {
     if (busy) return;
     if (S.pending()) return resume();

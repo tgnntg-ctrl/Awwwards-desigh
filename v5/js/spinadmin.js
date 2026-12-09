@@ -34,7 +34,8 @@ export function spinTab(M, { can, who, did, bar, ic }) {
     ${edit ? `<details class="sw-cfg"${!cloud ? ' open' : ''}><summary>${cloud ? 'ตั้งค่าการเชื่อม Supabase' : 'เชื่อม Supabase (ให้ทุกสาขาเห็นข้อมูลเดียวกัน)'}</summary>
       <ol class="sw-steps"><li>เปิด Supabase → SQL Editor → <button type="button" class="abtn sm" id="swSql">คัดลอกคำสั่ง SQL</button> วางแล้วกด Run (รันซ้ำได้ ไม่ทับข้อมูล)</li><li>Authentication → Users → เพิ่มผู้ใช้ให้พนักงาน/เคาน์เตอร์</li><li>Project Settings → API → คัดลอก Project URL และ anon public key มาวางด้านล่าง</li></ol>
       <form id="swCfg" class="sw-cfgf" novalidate><label class="fl"><span>Project URL</span><input id="swU" placeholder="https://xxxx.supabase.co" value="${esc(S.cfg()?.url || '')}" spellcheck="false"></label>
-        <label class="fl"><span>anon public key</span><input id="swK" placeholder="eyJhbGciOi…" value="${esc(S.cfg()?.key || '')}" spellcheck="false"></label>
+        <label class="fl"><span>anon public key</span><input id="swK" placeholder="eyJhbGciOi… หรือ sb_publishable_…" value="${esc(S.cfg()?.key || '')}" spellcheck="false"></label>
+        <p class="spn__err" id="swCe" role="alert" hidden></p>
         <div class="sw-row"><button class="abtn y" type="submit">บันทึกการเชื่อม</button>${cloud && !S.cfg()?.file ? '<button type="button" class="abtn" id="swOff">เลิกเชื่อม (กลับไปเก็บในเครื่อง)</button>' : ''}</div>
         ${S.cfg()?.file ? '<p class="adm__note">ค่านี้มาจากไฟล์ js/config.js ใช้กับทุกเครื่อง</p>' : '<p class="adm__note">ค่าที่บันทึกตรงนี้ใช้เฉพาะเบราว์เซอร์นี้ ถ้าจะใช้ทุกเครื่องให้ใส่ใน js/config.js</p>'}</form>
       ${cloud && session ? `<p class="adm__note">ย้ายข้อมูลที่เคยเก็บในเบราว์เซอร์นี้ (ของรางวัล สต็อก ประวัติ) ขึ้น Supabase ใช้ตอนเริ่มเชื่อมครั้งแรกเท่านั้น</p><button type="button" class="abtn" id="swPush">ส่งข้อมูลในเครื่องขึ้น Supabase</button>` : ''}
@@ -89,9 +90,11 @@ export function spinTab(M, { can, who, did, bar, ic }) {
     const $ = s => M.querySelector(s);
     const f = $('#swIn'); if (f) f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('button'), async () => { await S.signIn($('#swE').value.trim(), $('#swP').value); toast('เข้าสู่ระบบ Supabase แล้ว'); await load(); }); };
     const o = $('#swOut'); if (o) o.onclick = async () => { await S.signOut(); toast('ออกจาก Supabase แล้ว'); load(); };
-    const cf = $('#swCfg'); if (cf) cf.onsubmit = e => { e.preventDefault(); const u = $('#swU').value.trim(), k = $('#swK').value.trim();
-      if (!/^https:\/\/[a-z0-9.-]+$/i.test(u.replace(/\/+$/, '')) || k.length < 20) { toast('ใส่ Project URL (https://…) และ anon key ให้ถูกต้อง'); return; }
-      S.setCfg({ url: u, key: k }); did('spin', 'บันทึกการเชื่อม Supabase แล้ว เข้าสู่ระบบด้วยบัญชี Supabase ของร้านเพื่อเริ่มใช้'); spinTab(M, { can, who, did, bar, ic }); };
+    const cf = $('#swCfg'); if (cf) cf.onsubmit = e => { e.preventDefault(); const ce = $('#swCe'), r = S.cleanCfg($('#swU').value, $('#swK').value);
+      [$('#swU'), $('#swK')].forEach(x => x.removeAttribute('aria-invalid'));
+      if (r.error) { ce.textContent = r.error; ce.hidden = false; const f = $(r.field === 'u' ? '#swU' : '#swK'); f.setAttribute('aria-invalid', 'true'); f.focus(); return; }
+      if (!S.setCfg(r)) { ce.textContent = 'เบราว์เซอร์นี้บันทึกค่าไม่ได้ (โหมดไม่ระบุตัวตนหรือปิดที่เก็บข้อมูล) ให้ใส่ค่าใน js/config.js แทน'; ce.hidden = false; return; }
+      did('spin', 'บันทึกการเชื่อม Supabase แล้ว เข้าสู่ระบบด้วยบัญชี Supabase ของร้านเพื่อเริ่มใช้'); spinTab(M, { can, who, did, bar, ic }); };
     const off = $('#swOff'); if (off) off.onclick = () => { S.setCfg(null); did('spin', 'เลิกเชื่อม Supabase กลับไปเก็บในเครื่อง'); spinTab(M, { can, who, did, bar, ic }); };
     const sq = $('#swSql'); if (sq) sq.onclick = () => busy(sq, async () => { const r = await fetch('supabase/spin.sql'); if (!r.ok) throw new Error('โหลดไฟล์ SQL ไม่ได้'); const t = await r.text();
       try { await navigator.clipboard.writeText(t); toast('คัดลอก SQL แล้ว ไปวางใน Supabase SQL Editor ได้เลย'); } catch { download(new Blob([t], { type: 'text/plain' }), 'spin.sql'); toast('ดาวน์โหลด spin.sql แล้ว เปิดไฟล์แล้วคัดลอกไปวาง'); } });

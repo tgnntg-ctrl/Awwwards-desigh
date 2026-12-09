@@ -29,7 +29,18 @@ export const validBackup = d => d && d.version === 1 && d.branches && Array.isAr
 
 /* ---------- config ---------- */
 export const cfg = () => { const o = ls.get(CFG, null); return o?.url && o?.key ? o : SUPABASE_URL && SUPABASE_ANON_KEY ? { url: SUPABASE_URL, key: SUPABASE_ANON_KEY, file: true } : null; };
-export const setCfg = o => { ls.set(CFG, o && o.url && o.key ? { url: o.url.trim().replace(/\/+$/, ''), key: o.key.trim() } : null); sb = null; };
+export const setCfg = o => { sb = null; return ls.set(CFG, o && o.url && o.key ? { url: o.url.trim().replace(/\/+$/, ''), key: o.key.trim() } : null); };
+/* accept what people actually paste: the project URL with or without a path, or just the project ref */
+export function cleanCfg(u, k) {
+  u = String(u || '').trim(); k = String(k || '').trim().replace(/^["']|["']$/g, '');
+  if (/^[a-z0-9]{15,30}$/i.test(u)) u = `https://${u.toLowerCase()}.supabase.co`;
+  else { if (!/^https?:\/\//i.test(u) && u) u = 'https://' + u; try { const x = new URL(u); u = x.protocol === 'https:' ? x.origin : ''; } catch { u = ''; } }
+  if (!u) return { error: 'Project URL ไม่ถูกต้อง ตัวอย่าง https://abcdxyz.supabase.co (ดูได้ที่ Project Settings → API)', field: 'u' };
+  if (/^sb_secret_/.test(k)) return { error: 'นี่คือ secret key ห้ามใส่ในเว็บ ใช้ "anon public" หรือ "publishable" key แทน', field: 'k' };
+  if (/^eyJ/.test(k)) { try { const pl = JSON.parse(atob(k.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); if (pl.role === 'service_role') return { error: 'นี่คือ service_role key ห้ามใส่ในเว็บ ใช้ "anon public" key แทน', field: 'k' }; } catch { return { error: 'anon key ไม่ครบ ลองคัดลอกใหม่ทั้งบรรทัด', field: 'k' }; } }
+  else if (!/^sb_publishable_/.test(k)) return { error: 'anon key ไม่ถูกต้อง ต้องขึ้นต้นด้วย eyJ… หรือ sb_publishable_…', field: 'k' };
+  return { url: u, key: k };
+}
 export const isCloud = () => !!cfg();
 
 /* ---------- device-local bits (both modes) ---------- */

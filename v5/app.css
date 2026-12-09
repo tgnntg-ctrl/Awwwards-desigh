@@ -2284,6 +2284,7 @@ body:has(.bk.on) .toast{bottom:auto;top:84px;transform:translate(-50%,-160px)}bo
 .spn__br button:disabled,.spn__mode button:disabled{opacity:.45;cursor:not-allowed}
 .spn__mode{align-self:start}
 .spn__mode button{flex:1}
+.spn__mode [aria-disabled=true]{color:#777;background:repeating-linear-gradient(135deg,#fff 0 6px,#F1EADB 6px 12px)}
 .spn__mode [data-mode=record][aria-pressed=true]{background:#C8322A;color:#fff}
 .spn__mi{font-size:13.5px;color:#333;font-weight:600}
 .spn__form{display:grid;gap:10px;grid-template-columns:1fr 1fr}
@@ -2354,6 +2355,7 @@ body:has(.bk.on) .toast{bottom:auto;top:84px;transform:translate(-50%,-160px)}bo
 .sw-steps{margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.6}
 .sw-steps code{padding:0 4px;background:#F1EADB;border:1px solid #000}
 .sw-cfgf,.sw-set{display:grid;gap:10px}
+.sw-cfgf input[aria-invalid=true]{border-color:#C8322A;box-shadow:0 0 0 3px #F8C9C0}
 .sw-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
 .sw-file{position:relative;overflow:hidden}.sw-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .sw-br{flex-wrap:wrap;margin-bottom:16px;width:max-content;max-width:100%}
