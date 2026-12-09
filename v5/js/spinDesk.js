@@ -2,7 +2,7 @@
    Staff enter the receipt, the customer spins, a gift group opens a picker for the customer, points wait in a queue until
    staff have added them in the member system. Stock per branch, history, Excel / JSON out, JSON back in.
    "จอลูกค้า" blows the wheel up to the whole screen so the customer can watch it turn. ---------- */
-import { TIERS, GIFT_TIERS, BRANCH_IDS, load, save, canStore, fromFile, items, live, inStock, giftsLeft, slots, pick, usedBill, dayKey, wheelSVG, turn } from './spin.js';
+import { TIERS, GIFT_TIERS, ids, load, save, canStore, fromFile, items, live, inStock, giftsLeft, slots, pick, usedBill, dayKey, wheelSVG, turn, picHTML, winPop } from './spin.js';
 import { RM, esc, toast } from './main.js';
 import { sfx } from './sfx.js';
 import { xlsx, download } from './xlsx.js';
@@ -12,13 +12,14 @@ const tm = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'sh
 const BK = 'aap-spin1212-branch';
 
 export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
-  let db = load(), br = (() => { try { const b = localStorage.getItem(BK); return BRANCH_IDS.includes(b) ? b : 'ekkamai'; } catch { return 'ekkamai'; } })();
+  let db = load(), br = (() => { try { const b = localStorage.getItem(BK); return ids(db).includes(b) ? b : ids(db).includes('ekkamai') ? 'ekkamai' : ids(db)[0]; } catch { return 'ekkamai'; } })();
   let real = false, busy = false, rot = 0, pane = 'pts', big = false, choice = null, pendingFile = null;
   const form = { bill: '', amount: '', staff: who || '' };
   const persist = () => { if (!save(db)) toast('บันทึกไม่สำเร็จ พื้นที่ในเบราว์เซอร์อาจเต็ม'); };
   const B = () => db.branches[br];
 
   function paint() {
+    if (!db.branches[br]) br = ids(db)[0];
     const today = dayKey(Date.now()), recs = db.records.filter(r => r.real);
     const spunToday = recs.filter(r => r.b === br && dayKey(r.at) === today).length, ptsWait = recs.filter(r => r.st === 'pts');
     root.innerHTML = bar('วงล้อ 12.12', `<div class="adm__tools">
@@ -37,7 +38,7 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
       </div>
       <div class="spd">
         <article class="acard spd__stage${big ? ' big' : ''}" id="spdStage">
-          <header class="spd__sh"><div class="spd__seg" role="group" aria-label="สาขา">${BRANCH_IDS.map(b => `<button type="button" data-b="${b}" aria-pressed="${b === br}">${esc(db.branches[b].name)}</button>`).join('')}</div>
+          <header class="spd__sh"><div class="spd__seg" role="group" aria-label="สาขา">${ids(db).map(b => `<button type="button" data-b="${b}" aria-pressed="${b === br}">${esc(db.branches[b].name)}</button>`).join('')}</div>
             <button type="button" class="spd__x" data-act="big" aria-label="ปิดจอลูกค้า">✕</button></header>
           <p class="spd__bigt disp" aria-hidden="true">12.12 SPIN &amp; WIN</p>
           <div class="spd__w" id="spdW">${wheelSVG(slots(db, br), { id: 'spdRot' })}</div>
@@ -55,15 +56,17 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
         </article>
       </div>
       <article class="acard spd__tabs">
-        <div class="spd__tabbar" role="tablist">${[['pts', `แต้มรอบันทึก (${ptsWait.length})`], ['stock', 'ของรางวัลสาขานี้'], ['log', 'ประวัติ'], ['set', 'ตั้งค่า']].map(([k, l]) => `<button type="button" role="tab" data-pane="${k}" aria-selected="${pane === k}">${l}</button>`).join('')}</div>
-        <div class="spd__pane">${({ pts: paneP, stock: paneS, log: paneL, set: paneSet })[pane](ptsWait)}</div>
+        <div class="spd__tabbar" role="tablist">${[['pts', `แต้มรอบันทึก (${ptsWait.length})`], ['web', `รับของออนไลน์ (${db.records.filter(r => r.src === 'web' && r.b === br && r.st === 'won').length})`], ['stock', 'ของรางวัลสาขานี้'], ['log', 'ประวัติ'], ['set', 'ตั้งค่า']].map(([k, l]) => `<button type="button" role="tab" data-pane="${k}" aria-selected="${pane === k}">${l}</button>`).join('')}</div>
+        <div class="spd__pane">${({ pts: paneP, web: paneW, stock: paneS, log: paneL, set: paneSet })[pane](ptsWait)}</div>
       </article>`;
     document.getElementById('spdRot').style.transform = `rotate(${rot}deg)`;
     document.body.classList.toggle('spd-big', big);
     wire();
   }
 
-  const paneP = l => l.length ? `<ul class="spd__q">${l.map(r => `<li><span class="spd__pt disp" style="--c:${TIERS[r.slot].c}">+${r.pts}</span><div><b>ใบเสร็จ ${esc(r.bill)}</b><small>${esc(db.branches[r.b]?.name || r.b)} · ${tm(r.at)} · ${esc(r.staff)}</small></div><button type="button" class="abtn y" data-ok="${r.id}">บันทึกในระบบสมาชิกแล้ว</button></li>`).join('')}</ul>` : '<p class="empty">ไม่มีแต้มค้าง</p>';
+  const paneP = l => l.length ? `<ul class="spd__q">${l.map(r => `<li><span class="spd__pt disp" style="--c:${TIERS[r.slot].c}">+${r.pts}</span><div><b>ใบเสร็จ ${esc(r.bill)}</b><small>${esc(db.branches[r.b]?.name || r.b)} · ${tm(r.at)} · ${esc(r.staff)}${r.acct ? ` · โทร ${esc(r.acct)}` : ''}</small></div><button type="button" class="abtn y" data-ok="${r.id}">บันทึกในระบบสมาชิกแล้ว</button></li>`).join('')}</ul>` : '<p class="empty">ไม่มีแต้มค้าง</p>';
+  const paneW = () => { const l = db.records.filter(r => r.src === 'web' && r.b === br && r.st === 'won');
+    return `<p class="spd__hint">สมาชิกที่หมุนออนไลน์แล้วเลือกรับของที่สาขา${esc(B().name)} ตรวจโค้ดกับมือถือลูกค้า แล้วกดมอบของ</p>` + (l.length ? `<ul class="spd__q">${l.map(r => { const x = B().items.find(y => y.id === r.item) || { id: r.item, emoji: r.emoji }; return `<li>${picHTML(x, 'sm')}<div><b>${esc(r.itemName)}</b><small>โค้ด <b>${esc(r.bill)}</b> · ${esc(r.staff.replace('ออนไลน์ · ', ''))} · โทร ${esc(r.acct)}</small></div><button type="button" class="abtn y" data-give="${r.id}">มอบของแล้ว</button></li>`; }).join('')}</ul>` : '<p class="empty">ไม่มีของรอรับ</p>'); };
   const paneS = () => `<ul class="spd__stock">${items(db, br).map(x => { const T = TIERS[x.tier]; return `<li class="${x.active === false ? 'off' : ''}"><span class="spd__gi" style="--c:${T.c}">${esc(x.emoji)}</span><div><b>${esc(x.name)}</b><small>${T.th} · ตั้งต้น ${fmt(x.original)}</small></div>
       ${canEdit ? `<input type="number" min="0" max="99999" step="1" value="${x.remaining}" data-q="${esc(x.id)}" aria-label="คงเหลือ ${esc(x.name)}"><button type="button" class="spd__mini" data-hide="${esc(x.id)}">ซ่อน</button>` : `<b class="disp spd__n">${fmt(x.remaining)}</b>`}</li>`; }).join('')}</ul>
     ${canEdit ? `<div class="spd__row"><button type="button" class="abtn y" data-act="saveStock">บันทึกจำนวน</button></div>
@@ -73,7 +76,7 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
       <label class="spd__f"><span>จำนวน</span><input id="spdNQ" type="number" min="1" max="99999" value="1"></label></div>
       <button type="button" class="abtn" data-act="addItem">เพิ่มรายการ</button></details>` : '<p class="spd__hint">บัญชีของคุณดูได้อย่างเดียว</p>'}`;
   const paneL = () => { const l = db.records.filter(r => r.real).slice().reverse();
-    return l.length ? `<div class="spd__tbl"><table><thead><tr><th>เวลา</th><th>สาขา</th><th>ใบเสร็จ</th><th>ยอด</th><th>ผล</th><th>พนักงาน</th></tr></thead><tbody>${l.slice(0, 200).map(r => `<tr><td>${tm(r.at)}</td><td>${esc(db.branches[r.b]?.name || r.b)}</td><td>${esc(r.bill)}</td><td>฿${fmt(r.amount)}</td><td>${r.pts ? `+${r.pts} แต้ม${r.st === 'pts' ? ' <i class="spd__tag">รอบันทึก</i>' : ''}` : r.st === 'choose' ? `${TIERS[r.slot].th} <i class="spd__tag">รอเลือก</i>` : `${esc(r.emoji || '')} ${esc(r.itemName || '')}`}</td><td>${esc(r.staff)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">ยังไม่มีการใช้สิทธิ์จริง</p>'; };
+    return l.length ? `<div class="spd__tbl"><table><thead><tr><th>เวลา</th><th>สาขา</th><th>ใบเสร็จ</th><th>ยอด</th><th>ผล</th><th>พนักงาน</th></tr></thead><tbody>${l.slice(0, 200).map(r => `<tr><td>${tm(r.at)}</td><td>${esc(db.branches[r.b]?.name || r.b)}</td><td>${esc(r.bill)}</td><td>${r.amount == null ? 'ออนไลน์' : '฿' + fmt(r.amount)}</td><td>${r.pts ? `+${r.pts} แต้ม${r.st === 'pts' ? ' <i class="spd__tag">รอบันทึก</i>' : ''}` : r.st === 'choose' ? `${TIERS[r.slot].th} <i class="spd__tag">รอเลือก</i>` : `${esc(r.emoji || '')} ${esc(r.itemName || '')}${r.st === 'won' ? ' <i class="spd__tag">รอรับที่สาขา</i>' : ''}`}</td><td>${esc(r.staff)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">ยังไม่มีการใช้สิทธิ์จริง</p>'; };
   const paneSet = () => canEdit ? `<div class="spd__addg"><label class="spd__f"><span>ยอดซื้อขั้นต่ำ (บาท)</span><input id="spdTh" type="number" min="0" step="1" value="${db.threshold}"></label><label class="spd__f"><span>วันที่กิจกรรม</span><input id="spdDate" type="date" value="${esc(db.date)}"></label></div><button type="button" class="abtn y" data-act="saveSet">บันทึกการตั้งค่า</button>` : '<p class="spd__hint">บัญชีของคุณดูได้อย่างเดียว</p>';
 
   function wire() {
@@ -85,6 +88,7 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
     $('#spdGo').onclick = go;
     root.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
     root.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => { const r = db.records.find(x => x.id === b.dataset.ok); if (!r) return; r.st = 'pts-ok'; r.okAt = Date.now(); r.okBy = who; persist(); log('spin', `บันทึกแต้ม +${r.pts} ใบเสร็จ ${r.bill}`, r.bill); sfx('pop'); paint(); });
+    root.querySelectorAll('[data-give]').forEach(b => b.onclick = () => { const r = db.records.find(x => x.id === b.dataset.give); if (!r) return; r.st = 'done'; r.givenAt = Date.now(); r.givenBy = who; persist(); log('spin', `มอบ ${r.itemName} ให้สมาชิก โค้ด ${r.bill}`, r.bill); sfx('bell'); toast(`มอบ ${r.itemName} แล้ว`); paint(); });
     root.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const x = B().items.find(y => y.id === b.dataset.hide); if (!x) return; x.archived = true; db.adjustments.push({ at: Date.now(), b: br, id: x.id, hide: true, by: who }); persist(); log('spin', `ซ่อนของรางวัล ${x.name} (${B().name})`); paint(); });
     const f = $('#spdFile'); if (f) f.onchange = async () => { const file = f.files[0]; if (!file) return; try { pendingFile = { name: file.name, d: fromFile(JSON.parse(await file.text())) }; } catch (e) { toast(e.message || 'อ่านไฟล์ไม่ได้'); } paint(); };
   }
@@ -127,13 +131,13 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
     const sl = slots(db, br), i = pick(sl.length), t = sl[i], T = TIERS[t]; sfx('spin');
     rot = await turn(root.querySelector('#spdRot'), i, sl.length, { from: rot, reduce: RM, onTick: () => sfx('tap') });
     sfx(T.gift ? 'bell' : 'pop'); busy = false;
-    if (!real) { res.innerHTML = `<b>${T.th}</b> · ทดลอง ไม่บันทึก`; res.classList.add('on'); btn.disabled = false; root.querySelectorAll('[data-b],[data-mode]').forEach(b => b.disabled = false); if (T.gift) openChoose({ demo: true, b: br, slot: t, bill: 'ทดลอง' }); return; }
+    if (!real) { res.innerHTML = `<b>${T.th}</b> · ทดลอง ไม่บันทึก`; res.classList.add('on'); btn.disabled = false; root.querySelectorAll('[data-b],[data-mode]').forEach(b => b.disabled = false); if (T.gift) openChoose({ demo: true, b: br, slot: t, bill: 'ทดลอง' }); else winPop({ kicker: 'ทดลอง · ไม่บันทึก', title: 'ได้แต้มสะสม!', pts: T.pts, color: T.c }); return; }
     const r = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now(), b: br, bill: form.bill.trim(), amount: +form.amount, staff: form.staff.trim(), by: user, slot: t, real: true };
     if (T.gift) { r.st = 'choose'; db.pending = r; } else { r.pts = T.pts; r.st = 'pts'; }
     db.records.push(r); persist(); log('spin', `หมุนจริง ใบเสร็จ ${r.bill} ได้ ${T.th}`, r.bill);
     form.bill = ''; form.amount = '';
     paint(); const res2 = root.querySelector('#spdRes'); res2.innerHTML = T.gift ? `<b>${T.th}!</b> ให้ลูกค้าเลือกของ` : `<b>+${T.pts} แต้ม</b> บันทึกในระบบสมาชิกแล้วกดยืนยันในคิวแต้ม`; res2.classList.add('on');
-    if (T.gift) openChoose();
+    if (T.gift) openChoose(); else winPop({ kicker: `ใบเสร็จ ${r.bill}`, title: 'ได้แต้มสะสม!', pts: T.pts, color: T.c, sub: 'บันทึกแต้มในระบบสมาชิก แล้วกดยืนยันในคิว "แต้มรอบันทึก"' });
   }
 
   /* the customer picks one gift from the group they hit. Real spins can't be closed without a pick (the pending banner brings it back) */
@@ -142,29 +146,29 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
     const list = inStock(db, r.b, r.slot), T = TIERS[r.slot]; choice = null;
     const el = document.createElement('div'); el.className = 'spd__sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spdCh');
     el.innerHTML = `<div class="spd__card" style="--c:${T.c};--k:${T.ink}"><p class="spd__ck">${demo ? 'ทดลอง · ' : ''}ใบเสร็จ ${esc(r.bill)}</p><h2 id="spdCh"><span>ได้</span> ${T.th}!</h2><p>เลือกของ 1 ชิ้นจากกลุ่มนี้</p>
-      <div class="spd__ch">${list.map(x => `<button type="button" data-pick="${esc(x.id)}" aria-pressed="false"><span>${esc(x.emoji)}</span><b>${esc(x.name)}</b><small>เหลือ ${fmt(x.remaining)}</small></button>`).join('')}</div>
+      <div class="spd__ch pics">${list.map(x => `<button type="button" data-pick="${esc(x.id)}" aria-pressed="false">${picHTML(x)}<b>${esc(x.name)}</b><small>เหลือ ${fmt(x.remaining)}</small></button>`).join('')}</div>
       <div class="spd__cf"><button type="button" class="spd__go" data-done disabled>ยืนยันรับรางวัล</button>${demo ? '<button type="button" class="abtn" data-close>ปิด</button>' : ''}</div></div>`;
     document.body.append(el); sfx('pop');
     const done = el.querySelector('[data-done]');
     el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { choice = b.dataset.pick; sfx('tap'); el.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', x === b)); done.disabled = false; done.textContent = demo ? 'ทดลอง ไม่ตัดสต็อก' : 'ยืนยันรับรางวัล'; });
     const close = () => { el.remove(); root.querySelector('#spdGo')?.focus(); };
     el.querySelector('[data-close]')?.addEventListener('click', close);
-    done.onclick = () => { if (!choice) return; if (demo) { toast('ทดลองเลือกแล้ว ไม่ตัดสต็อก'); return close(); }
+    done.onclick = () => { if (!choice) return; if (demo) { const x = list.find(y => y.id === choice); close(); return winPop({ kicker: 'ทดลอง · ไม่ตัดสต็อก', title: x.name, item: x, color: T.c === '#000' ? '#FFC23D' : T.c }); }
       const x = db.branches[r.b].items.find(y => y.id === choice), rec = db.records.find(y => y.id === r.id);
       if (!x || x.remaining <= 0) { toast('ของชิ้นนี้หมดแล้ว เลือกชิ้นอื่น'); return; }
       x.remaining--; Object.assign(rec, { st: 'done', item: x.id, itemName: x.name, emoji: x.emoji }); db.pending = null; persist();
-      log('spin', `ลูกค้าเลือก ${x.name} ใบเสร็จ ${rec.bill}`, rec.bill); sfx('bell'); toast(`มอบ ${x.name} แล้ว`); close(); paint(); };
+      log('spin', `ลูกค้าเลือก ${x.name} ใบเสร็จ ${rec.bill}`, rec.bill); sfx('bell'); close(); paint(); winPop({ kicker: `ใบเสร็จ ${rec.bill}`, title: x.name, item: x, color: T.c === '#000' ? '#FFC23D' : T.c, sub: 'ตัดสต็อกแล้ว มอบของให้ลูกค้าได้เลย' }); };
     el.querySelector('[data-pick]')?.focus();
   }
 
   function exportX() {
     const rs = db.records.filter(r => r.real), res = r => r.pts ? `+${r.pts} แต้ม` : r.itemName || TIERS[r.slot].th;
-    const st = r => r.st === 'pts' ? 'แต้มรอบันทึก' : r.st === 'pts-ok' ? 'บันทึกแต้มแล้ว' : r.st === 'choose' ? 'รอเลือกของ' : 'มอบของแล้ว';
+    const st = r => r.st === 'pts' ? 'แต้มรอบันทึก' : r.st === 'pts-ok' ? 'บันทึกแต้มแล้ว' : r.st === 'choose' ? 'รอเลือกของ' : r.st === 'won' ? 'รอรับที่สาขา' : 'มอบของแล้ว';
     download(xlsx([
       { name: 'ประวัติ', title: `12.12 SPIN & WIN · ประวัติการใช้สิทธิ์ (${rs.length})`, cols: [18, 16, 18, 12, 26, 16, 16], head: ['เวลา', 'สาขา', 'ใบเสร็จ', 'ยอดซื้อ', 'ผล', 'สถานะ', 'พนักงาน'],
-        rows: rs.map(r => [{ v: r.at, f: 'date' }, db.branches[r.b]?.name || r.b, r.bill, { v: r.amount, f: 'money' }, res(r), st(r), r.staff]) },
+        rows: rs.map(r => [{ v: r.at, f: 'date' }, db.branches[r.b]?.name || r.b, r.bill, r.amount == null ? 'ออนไลน์' : { v: r.amount, f: 'money' }, res(r), st(r), r.staff]) },
       { name: 'สต็อก', title: 'ของรางวัลคงเหลือ', cols: [16, 32, 14, 10, 10, 10], head: ['สาขา', 'ของรางวัล', 'กลุ่ม', 'ตั้งต้น', 'คงเหลือ', 'แจกไป'],
-        rows: BRANCH_IDS.flatMap(b => live(db, b).map(x => [db.branches[b].name, x.name, TIERS[x.tier].th, { v: x.original, f: 'int' }, { v: x.remaining, f: 'int' }, { v: rs.filter(r => r.b === b && r.item === x.id).length, f: 'int' }])) },
+        rows: ids(db).flatMap(b => live(db, b).map(x => [db.branches[b].name, x.name, TIERS[x.tier].th, { v: x.original, f: 'int' }, { v: x.remaining, f: 'int' }, { v: rs.filter(r => r.b === b && r.item === x.id).length, f: 'int' }])) },
     ]), `AAP_12-12_Spin_${dayKey(Date.now())}.xlsx`);
     log('spin', 'ดาวน์โหลดรายงาน Excel');
   }

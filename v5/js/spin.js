@@ -36,6 +36,7 @@ export const DEFAULTS = {
   records: [], adjustments: [], pending: null,
 };
 export const BRANCH_IDS = Object.keys(DEFAULTS.branches);
+export const ids = d => Object.keys(d.branches || {});
 const clone = x => JSON.parse(JSON.stringify(x));
 
 /* ---------- storage ---------- */
@@ -55,6 +56,7 @@ export function fromFile(o) {
     branches[k] = { name: String(b.name || k), items: b.items.map(x => ({ id: String(x.id), name: String(x.name), emoji: String(x.emoji || '🎁'), tier: TIERS[x.tier] ? x.tier : 'basic',
       original: Math.max(0, +x.original || 0), remaining: Math.max(0, +x.remaining || 0), ...(x.archived ? { archived: true } : {}), ...(x.active === false ? { active: false } : {}) })) };
   }
+  if (!Object.keys(branches).length) throw new Error('ไฟล์นี้ไม่มีสาขา');
   const own = o.v === 1;
   return { v: 1, threshold: Math.max(0, Math.round(+o.threshold || 1212)), date: String(o.date || o.eventDate || '2026-12-12'), branches,
     records: own && Array.isArray(o.records) ? o.records : [], adjustments: own && Array.isArray(o.adjustments) ? o.adjustments : [], pending: own ? o.pending || null : null };
@@ -107,4 +109,34 @@ export function turn(g, i, n, { from = 0, dur = 5200, reduce = false, onTick } =
       if (t < 1) requestAnimationFrame(f); else res(to); };
     requestAnimationFrame(f);
   });
+}
+
+/* ---------- prize pictures: put a photo at img/prizes/<item id>.jpg (or set item.img). Until then the emoji stands in. ---------- */
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const prizeImg = x => x.img || `img/prizes/${x.id}.jpg`;
+export const picHTML = (x, cls = '') => `<span class="spic ${cls}" data-emoji="${escH(x.emoji || '🎁')}"><img src="${escH(prizeImg(x))}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()"><i aria-hidden="true">${escH(x.emoji || '🎁')}</i><small>รูปสินค้า</small></span>`;
+export const webCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint32Array(6); crypto.getRandomValues(a); return 'W' + [...a].map(n => A[n % A.length]).join(''); };
+
+/* the "you got it" popup: big picture, name, a line, optional pickup code, buttons. Confetti unless reduced motion.
+   o: { kicker, title, item?, pts?, color, ink, sub, code, codeNote, actions: [{ label, href?, primary?, onClick? }] } → close() */
+export function winPop(o) {
+  const el = document.createElement('div'); el.className = 'spw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spwH');
+  const cols = ['#FFC23D', '#FF9EC7', '#8FD16F', '#5DB7F2', '#B89BF5', '#FF7E6B', '#fff'];
+  const conf = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : `<div class="spw__conf" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .12}s;--r:${(i * 53) % 360}deg;--c:${cols[i % cols.length]};--s:${.8 + (i % 4) * .2}"></i>`).join('')}</div>`;
+  const pic = o.item ? picHTML(o.item, 'big') : o.pts ? `<span class="spic big pts"><b class="disp">+${o.pts}</b><small>แต้ม</small></span>` : '';
+  el.innerHTML = `${conf}<div class="spw__card" style="--c:${o.color || '#FFC23D'};--k:${o.ink || '#000'}">
+    <p class="spw__k">${escH(o.kicker || 'ยินดีด้วย!')}</p>
+    <div class="spw__pic">${pic}</div>
+    <h2 id="spwH" class="spw__h">${escH(o.title)}</h2>
+    ${o.sub ? `<p class="spw__sub">${escH(o.sub)}</p>` : ''}
+    ${o.code ? `<div class="spw__code"><span>โค้ดรับรางวัล</span><b class="disp">${escH(o.code)}</b>${o.codeNote ? `<small>${escH(o.codeNote)}</small>` : ''}</div>` : ''}
+    <div class="spw__act">${(o.actions || [{ label: 'ปิด', primary: true }]).map((a, i) => a.href ? `<a class="spw__b${a.primary ? ' p' : ''}" href="${escH(a.href)}" data-i="${i}">${escH(a.label)}</a>` : `<button type="button" class="spw__b${a.primary ? ' p' : ''}" data-i="${i}">${escH(a.label)}</button>`).join('')}</div></div>`;
+  document.body.append(el);
+  const close = () => { el.remove(); removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', key);
+  el.addEventListener('click', e => { if (e.target === el) close(); });
+  el.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { const a = (o.actions || [{}])[+b.dataset.i] || {}; a.onClick?.(); close(); }));
+  el.querySelector('[data-i]')?.focus();
+  return close;
 }
