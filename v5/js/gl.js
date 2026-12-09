@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import { byId, bitURL, BITS, brandOf } from './data.js';
 
 export const PHONE = () => innerWidth < 820;
