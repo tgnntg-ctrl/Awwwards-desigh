@@ -119,10 +119,15 @@ const S = {
     l.frequency.value = 7; lg.gain.value = 14; l.connect(lg); lg.connect(o.frequency);
     f.type = 'bandpass'; f.frequency.setValueAtTime(800, T); f.frequency.linearRampToValueAtTime(1900, T + .16); f.frequency.exponentialRampToValueAtTime(900, T + d); f.Q.value = 3;
     env(v, T, .07, .13, d); o.connect(f); f.connect(v); v.connect(out); o.start(T); l.start(T); o.stop(T + d + .02); l.stop(T + d + .02); },
+  /* 12.12 wheel */
+  wheelGo: () => { whoosh(.7, { g: .12, lo: 300, hi: 2200 }); tick(900, 0, .16); },
+  wheelTick: o => { const k = o.k || 0; tick(1900 - k * 700, 0, .1 + k * .06); }, // the flapper clicks over a rule; lower and louder as it slows
+  wheelWin: () => { [0, 2, 4, 7].forEach((n, i) => mar(PENTA[n], i * .09, .17)); bell(2093, .36, .07, 1); },
+  wheelBig: () => { [0, 2, 4, 5, 7, 9].forEach((n, i) => mar(PENTA[n], i * .08, .18)); bell(1567.98, .5, .12, 1.6); bell(2093, .62, .1, 1.6); crinkle(.5, 10, .07); },
   pin: () => { tone(1100, .07, { f1: 420, g: .1 }); tone(240, .09, { f1: 130, g: .2, t: .08 }); noise(.03, { f0: 2000, q: 2, g: .08, t: .08 }); mar(1318.51, .14, .07, .25); }, // pin drops and sticks
 };
 /* minimum gap between repeats of the same sound (ms), so fast scrolling or dragging never machine-guns */
-const GAP = { mapFlap: 0, coin: 0, cash: 120, bark: 250, meow: 300, bkdrop: 0, shelf: 0, fly: 0, stepTick: 0, flapOpen: 0, hover: 50, slide: 40, kibble: 30, step: 60, boing: 90, error: 300, toast: 150, tap: 40, spin: 200, flap: 0 };
+const GAP = { wheelTick: 18, mapFlap: 0, coin: 0, cash: 120, bark: 250, meow: 300, bkdrop: 0, shelf: 0, fly: 0, stepTick: 0, flapOpen: 0, hover: 50, slide: 40, kibble: 30, step: 60, boing: 90, error: 300, toast: 150, tap: 40, spin: 200, flap: 0 };
 
 export function sfx(name, o = {}) {
   if (!on || !ctx || ctx.state !== 'running' || !S[name]) return;

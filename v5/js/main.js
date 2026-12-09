@@ -10,6 +10,7 @@ import { mountProfile } from './profile.js';
 import { mountAuth, me, firstName, initial } from './auth.js';
 import { mountCart, mountCheckout, mountDone } from './boxes.js';
 import { mountAdmin, staffEgg } from './admin.js';
+import { mountSpin } from './spin.js';
 import { shopDoors, basket, basketTarget } from './door.js';
 import { sfx, setSound, soundOn } from './sfx.js';
 import { lite, setLite } from './perf.js';
@@ -177,8 +178,8 @@ addEventListener('keydown', e => {
 
 /* ---------- router + page wipe ---------- */
 let cur = null, first = true, transit = false; // transit: the old page is frozen under the cover, so the cover animates on a free main thread
-function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'admin' || h.startsWith('admin-')) return { v: 'admin', tab: h.slice(6) || 'dash' }; if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h === 'cart') return { v: 'cart' }; if (h === 'checkout') return { v: 'checkout' }; if (h.startsWith('order-')) return { v: 'done', no: h.slice(6) }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
-function colorOf(r) { return r.v === 'admin' ? '#FFC23D' : r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
+function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'admin' || h.startsWith('admin-')) return { v: 'admin', tab: h.slice(6) || 'dash' }; if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === 'spin') return { v: 'spin' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h === 'cart') return { v: 'cart' }; if (h === 'checkout') return { v: 'checkout' }; if (h.startsWith('order-')) return { v: 'done', no: h.slice(6) }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
+function colorOf(r) { return r.v === 'admin' ? '#FFC23D' : r.v === 'spin' ? '#FF9EC7' : r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
 /* wait until the browser has drawn two frames of the newly mounted page (layout, images, first paint happen under the cover) */
 export const decoded = (root, n = 14, ms = 400) => { const imgs = [...root.querySelectorAll('img')].slice(0, n).map(i => i.decode ? i.decode().catch(() => {}) : 0);
   return Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, ms))]); };
@@ -229,11 +230,11 @@ async function go() {
     closeMenuNow(); cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
     const app = $('#app'); app.innerHTML = '';
     setFlav(colorOf(r));
-    cur = r.v === 'admin' ? mountAdmin(app, r.tab) : r.v === 'cart' ? mountCart(app) : r.v === 'checkout' ? mountCheckout(app) : r.v === 'done' ? mountDone(app, r.no) : r.v === 'profile' ? mountProfile(app) : r.v === 'promos' ? mountPromos(app) : r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f, r.b) : mountHome(app, first && !RM);
+    cur = r.v === 'admin' ? mountAdmin(app, r.tab) : r.v === 'spin' ? mountSpin(app) : r.v === 'cart' ? mountCart(app) : r.v === 'checkout' ? mountCheckout(app) : r.v === 'done' ? mountDone(app, r.no) : r.v === 'profile' ? mountProfile(app) : r.v === 'promos' ? mountPromos(app) : r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f, r.b) : mountHome(app, first && !RM);
     if (!first) cur.enter?.();
     basket(r.v === 'shop' || r.v === 'product');
     cur.key = JSON.stringify(r);
-    document.title = r.v === 'admin' ? 'หลังร้าน | ALLABOUTPET' : r.v === 'cart' ? 'ตะกร้าของฉัน | ALLABOUTPET' : r.v === 'checkout' ? 'ชำระเงิน | ALLABOUTPET' : r.v === 'done' ? 'สั่งซื้อสำเร็จ | ALLABOUTPET' : r.v === 'profile' ? 'โปรไฟล์ของฉัน | ALLABOUTPET' : r.v === 'promos' ? 'โปรโมชั่น | ALLABOUTPET' : r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
+    document.title = r.v === 'admin' ? 'หลังร้าน | ALLABOUTPET' : r.v === 'spin' ? 'วงล้อ 12.12 | ALLABOUTPET' : r.v === 'cart' ? 'ตะกร้าของฉัน | ALLABOUTPET' : r.v === 'checkout' ? 'ชำระเงิน | ALLABOUTPET' : r.v === 'done' ? 'สั่งซื้อสำเร็จ | ALLABOUTPET' : r.v === 'profile' ? 'โปรไฟล์ของฉัน | ALLABOUTPET' : r.v === 'promos' ? 'โปรโมชั่น | ALLABOUTPET' : r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
     if (!first) $('#app').focus({ preventScroll: true });
     transit = false;
   });
