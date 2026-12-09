@@ -117,6 +117,12 @@ An address book per signed-in member (`aap-addr-<phone>`; guests share `aap-addr
 - "บันทึกที่อยู่นี้ไว้ใช้ครั้งหน้า" is ticked by default, with a label (บ้าน / ที่ทำงาน / อื่นๆ). On payment the address is saved, or matched to an existing one, and becomes the default.
 - Profile → "ที่อยู่ของฉัน": add, edit, set default, and delete (tap twice to confirm).
 
+## Smooth mode for weaker computers (`js/perf.js`)
+`html.lite`. Turns on by itself when the machine has ≤4 CPU threads or <4 GB memory, or after the full map unfold is measured dropping frames (a third of frames slower than 25fps); the menu switch "โหมดลื่น" overrides it (remembered in `aap-lite`).
+- Filter map unfolds with two layers (cover flips open, the real sheet widens panel by panel) instead of six 3D panel copies.
+- WebGL and canvases draw at 1x pixels, WebGL antialias off; smooth-scroll emulation (Lenis) off; the shop heading's scroll stretch and looping map decorations stop.
+- Measured with the CPU slowed 4x: about 17 ms per frame during the unfold (60fps), against about 21 ms with stutters for the full version.
+
 ## Rush mode + tap to skip
 
 - **⚡ โหมดรีบ** (switch in the menu, saved in `aap-fast`): no intro, no shop door, pages change with a 160 ms fade (`quick()` in `main.js`), and packing/cancelling jump to the finished state.
