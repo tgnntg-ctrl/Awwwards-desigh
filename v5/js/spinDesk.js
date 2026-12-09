@@ -30,9 +30,9 @@ function customers(db) {
 }
 
 export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
-  let db = null, br = null, real = false, busy = false, rot = 0, pane = 'pts', big = false, choice = null, pendingFile = null;
+  let db = null, br = null, real = true, busy = false, rot = 0, pane = 'pts', big = false, choice = null, pendingFile = null;
   let q = '', lf = 'all', openCust = null, alive = true, poll = 0, pin = '';
-  const form = { bill: '', amount: '', staff: who || '', phone: '', name: '' };
+  const form = { bill: '', amount: '', staff: who || store.session()?.name || '', phone: '', name: '' };
   const S = () => store.session();
   const mgr = () => canEdit && (!store.cloud || S()?.role === 'manager');
   const B = () => db.branches[br];
@@ -60,7 +60,7 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
     const inp = root.querySelector('#spkIn'), dots = () => root.querySelectorAll('.spk__dots i').forEach((d, i) => d.classList.toggle('on', i < pin.length));
     const go = async () => { if (pin.length < 4) { root.querySelector('#spkErr').textContent = 'PIN อย่างน้อย 4 หลัก'; return; }
       root.querySelectorAll('.spk__pad button').forEach(b => b.disabled = true);
-      try { const s = await store.login(pin); pin = ''; log('spin', `เข้าใช้วงล้อด้วย PIN (${s.name})`); sfx('pop'); await refresh(); }
+      try { const s = await store.login(pin); pin = ''; if (!form.staff) form.staff = s.name || ''; log('spin', `เข้าใช้วงล้อด้วย PIN (${s.name})`); sfx('pop'); await refresh(); }
       catch (e) { pin = ''; sfx('error'); paintLock(); root.querySelector('#spkErr').textContent = e.message; } };
     inp.oninput = () => { pin = inp.value.replace(/\D/g, '').slice(0, 12); inp.value = pin; dots(); };
     inp.onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -102,13 +102,15 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
           <button type="button" class="spd__go" id="spdGo"${pend ? ' disabled' : ''}>${real ? 'ตรวจสิทธิ์แล้วหมุน' : 'หมุนทดลอง'}</button>
         </article>
         <article class="acard spd__form">
-          <header class="acard__hd"><div><h2>รับสิทธิ์หมุน</h2><p>ยอดซื้อครบ ฿${fmt(db.threshold)} = 1 สิทธิ์ · กรอกแค่ยอด</p></div></header>
+          <header class="acard__hd"><div><h2>รับสิทธิ์หมุน</h2><p>ยอดซื้อครบ ฿${fmt(db.threshold)} = 1 สิทธิ์ · กรอกแค่ยอด</p></div><a class="abtn sm" href="./guide.html" target="_blank" rel="noopener">${ic('M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 7h6')}คู่มือ</a></header>
+          <ol class="spd__steps" aria-label="ขั้นตอน"><li><b>1</b>กรอกยอด</li><li><b>2</b>กดหมุน</li><li><b>3</b>ให้รางวัล</li><li><b>4</b>QR ส่งสลิป</li></ol>
           <div class="spd__mode" role="group" aria-label="โหมด"><button type="button" data-mode="0" aria-pressed="${!real}">ทดลอง</button><button type="button" data-mode="1" aria-pressed="${real}">บันทึกสิทธิ์จริง</button></div>
           <label class="spd__f"><span>ยอดซื้อ (บาท)</span><input id="spdAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="${db.threshold}" value="${esc(form.amount)}"${real ? '' : ' disabled'}></label>
           <div class="spd__two"><label class="spd__f"><span>เบอร์ลูกค้า <i>ไม่บังคับ</i></span><input id="spdPh" type="tel" inputmode="tel" maxlength="12" autocomplete="off" placeholder="08x xxx xxxx" value="${esc(form.phone)}"${real ? '' : ' disabled'}></label>
           <label class="spd__f"><span>ชื่อลูกค้า <i>ไม่บังคับ</i></span><input id="spdNm" maxlength="40" autocomplete="off" value="${esc(form.name)}"${real ? '' : ' disabled'}></label></div>
           <label class="spd__f"><span>พนักงาน</span><input id="spdStaff" maxlength="60" autocomplete="off" value="${esc(form.staff)}"${real ? '' : ' disabled'}></label>
           <p class="spd__err" id="spdErr" role="alert"></p>
+          <button type="button" class="spd__go spd__go2" id="spdGo2"${pend ? ' disabled' : ''}>${real ? 'ตรวจสิทธิ์แล้วหมุน' : 'หมุนทดลอง'}</button>
           <p class="spd__hint">${store.cloud ? 'ข้อมูลรวมทุกสาขาบน Supabase · ใส่เบอร์เพื่อเก็บประวัติลูกค้า' : 'ข้อมูลอยู่เฉพาะเครื่องนี้ ใช้เครื่องหลักเครื่องเดียวต่อสาขา และสำรอง JSON ทุกสิ้นวัน'}</p>
         </article>
       </div>
@@ -159,6 +161,7 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
     const qi = $('#spdQ'); if (qi) qi.oninput = () => { q = qi.value; const at = qi.selectionStart; paint(); const n = $('#spdQ'); n.focus(); n.setSelectionRange(at, at); };
     [['#spdAmt', 'amount'], ['#spdStaff', 'staff'], ['#spdPh', 'phone'], ['#spdNm', 'name']].forEach(([s, k]) => { const i = $(s); if (i) i.oninput = () => { form[k] = i.value; $('#spdErr').textContent = ''; }; });
     $('#spdGo').onclick = go;
+    $('#spdGo2').onclick = () => { $('#spdStage').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); go(); };
     root.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
     root.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => openQr(b.dataset.qr));
     root.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => ptsDone(b.dataset.ok));
@@ -212,7 +215,7 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
   async function go() {
     if (busy || pendingRec()) return;
     const err = root.querySelector('#spdErr'), btn = root.querySelector('#spdGo'), res = root.querySelector('#spdRes');
-    const lockUI = on => { btn.disabled = on; root.querySelectorAll('[data-b],[data-mode]').forEach(b => b.disabled = on); };
+    const lockUI = on => { btn.disabled = on; root.querySelectorAll('[data-b],[data-mode],#spdGo2').forEach(b => b.disabled = on); };
     if (!real) {
       busy = true; lockUI(true); res.className = 'spd__res'; res.textContent = 'กำลังหมุน…';
       const sl = slots(db, br), i = pick(sl.length), t = sl[i], T = TIERS[t]; sfx('spin');
@@ -224,7 +227,7 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
     }
     /* no receipt number at the counter: staff key in the amount only, the record gets its own reference */
     const z = n => String(n).padStart(2, '0'), nw = new Date(), amt = +form.amount;
-    const bill = `${String(br).toUpperCase()}-${z(nw.getMonth() + 1)}${z(nw.getDate())}-${z(nw.getHours())}${z(nw.getMinutes())}${z(nw.getSeconds())}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+    const bill = `${String(br).slice(0, 2).toUpperCase()}-${z(nw.getHours())}${z(nw.getMinutes())}-${Array.from(crypto.getRandomValues(new Uint8Array(3)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('')}`; // short, e.g. EK-0943-K7P
     const bad = form.amount === '' || !Number.isFinite(amt) ? 'กรอกยอดซื้อ' : amt < db.threshold ? `ยอดซื้อ ฿${fmt(amt)} ยังไม่ถึงขั้นต่ำ ฿${fmt(db.threshold)}` : !form.staff.trim() ? 'กรอกชื่อพนักงาน' : '';
     if (bad) { err.textContent = bad; sfx('error'); if (big) toast(bad); return; }
     busy = true; lockUI(true); res.className = 'spd__res'; res.textContent = 'กำลังตรวจสิทธิ์…';
