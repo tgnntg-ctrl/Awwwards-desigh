@@ -2393,3 +2393,23 @@ body.spd-big{overflow:hidden}
 .spq__b{height:48px;border:2px solid #1C1733;border-radius:999px;background:#fff;color:#1C1733;font:700 15px/1 var(--th);cursor:pointer}
 .spq__ok+.spq__b:last-child{grid-column:1/-1}
 body.spd-big .spq{z-index:700}
+.spq.slip .spq__card{--c:#06C755}
+.spq__steps{width:100%;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;font:700 13px/1.25 'Anuphan',sans-serif}
+.spq__steps li{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:14px;background:#F2F0F7;color:#555;text-align:left}
+.spq__steps i{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#C9C3D9;color:#fff;font-style:normal;font-size:12px}
+.spq__steps .ok i{background:#06C755}
+.spq__steps .on{background:#E6F9EE;color:#055E2C}.spq__steps .on i{background:#1C1733}
+.spq__h--s{font-size:26px}
+.spq__say{width:100%;padding:10px 14px;border-radius:16px;background:#FFF7DD;text-align:left;font-size:15px;line-height:1.45}
+.spq__say b{display:block;font:800 12.5px/1.2 'Anuphan',sans-serif;color:#8A6400;letter-spacing:.02em}
+.spq__say p{margin:3px 0 0;color:#1C1733;font-weight:600}
+.ped__pv img{width:150px;height:auto;aspect-ratio:360/460;object-fit:contain;border:var(--line);background:#fff;box-shadow:4px 4px 0 #000}
+.kit{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.kit__ph{width:96px;height:96px;flex:none;display:grid;place-items:center;border:var(--line-in);background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/14px 14px;font-size:12px;color:#666;text-align:center}
+.kit__ph img{max-width:100%;max-height:100%;object-fit:contain}
+.kit__b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0;flex:1}
+.kit__b small{flex-basis:100%;font-size:12px;color:#555}
+.fl4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.fl4{grid-template-columns:1fr 1fr}}
+.spq__qr{width:min(100%,330px,42dvh)}
+@media(max-height:760px){.spq__card{gap:8px;padding:14px 16px 16px}.spq__h--s{font-size:22px}.spq__steps li{padding:6px 8px}}

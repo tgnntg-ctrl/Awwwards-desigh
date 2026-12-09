@@ -14,6 +14,12 @@ export const SHAPES = {
   tissue: { th: 'ทิชชู่', base: 300, cm: { w: 22, h: 9, d: 11 } },
 };
 
+/* "1.5 กก." → 1500, "70 ก." → 70, "2kg" → 2000; null when the label has no weight (e.g. "7 ชิ้น") */
+export function gramsOf(label = '') {
+  const m = String(label).replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(กก|kg|กิโล|ก\.|g\b|กรัม|ml|มล)/i); if (!m) return null;
+  return Math.round(+m[1] * (/กก|kg|กิโล/i.test(m[2]) ? 1000 : 1));
+}
+
 /* real-world size in cm */
 export function sizeOf(p) {
   const S = SHAPES[p.shape];
