@@ -114,3 +114,6 @@ An address book per signed-in member (`aap-addr-<phone>`; guests share `aap-addr
 - **Tap anywhere (or press a key) to skip** any scene: intro, page wipe, shop door, packing, cancel. Scenes register with `onSkip()` in `main.js`; a skip also cuts the scene's pending sounds (`hush()` in `sfx.js`).
 - The shop door plays once per visit (`sessionStorage` `aap-door`); later trips to the shop use the normal wipe.
 - Product page: **ซื้อเลย** adds the item and goes straight to checkout.
+
+## 12.12 Spin & Win wheel (`/wheel`)
+Stand-alone staff page for the 12.12 in-store event: `v5/wheel/index.html` (V6). Records and stock live in that browser's localStorage. `v5/wheel/AAP_12-12_reset.json` is a clean starting file (no spins, full stock) that can be loaded with the page's restore button.
