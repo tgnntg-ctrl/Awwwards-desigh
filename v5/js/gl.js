@@ -169,7 +169,7 @@ const photos = {};
 export function loadPhoto(src) {
   if (!src) return Promise.resolve(null);
   let i = photos[src]; if (i?._done) return Promise.resolve(i._ok ? i : null);
-  if (!i) { i = photos[src] = new Image(); i.decoding = 'async'; i.onload = () => { i._done = i._ok = true; }; i.onerror = () => { i._done = true; }; i.src = src; }
+  if (!i) { i = photos[src] = new Image(); i.decoding = 'async'; if (!src.startsWith('data:')) i.crossOrigin = 'anonymous'; /* Storage URL: keep the canvas readable for thumbnails */ i.onload = () => { i._done = i._ok = true; }; i.onerror = () => { i._done = true; }; i.src = src; }
   return new Promise(r => { i.addEventListener('load', () => r(i), { once: true }); i.addEventListener('error', () => r(null), { once: true }); });
 }
 const photoNow = src => photos[src]?._ok ? photos[src] : null;

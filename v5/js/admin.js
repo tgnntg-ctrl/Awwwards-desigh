@@ -4,6 +4,8 @@
 import { ALL, BRANDS, byId, brandById, brandOf, baht, BITS, bitURL, PET, KIND, DEF, catalog, saveCatalog, isBase, baseOf } from './data.js';
 import { forget, drawFront, previewThumb, loadPhoto } from './gl.js';
 import { SHAPES, photoColor, gramsOf } from './packKit.js';
+import { packCloud, isManager, managerLogin, savePack } from './packStore.js';
+import { setCloudPacks } from './data.js';
 import { thumb } from './gl.js';
 import { RM, esc, toast } from './main.js';
 import { STORES } from './stores.js';
@@ -425,6 +427,7 @@ export function mountAdmin(app, tab = 'dash') {
     const d = p0 ? JSON.parse(JSON.stringify({ th: p0.th, en: p0.en, brand: p0.brand, pet: p0.pet, kind: p0.kind, color: p0.color, sizes: p0.sizes, blurb: p0.blurb || '', ing: p0.ing || '', kcal: p0.kcal || '', nut: p0.nut || {}, bits: p0.bits || [], hidden: !!p0.hidden, pack: p0.pack || null }))
       : { th: '', en: '', brand: 'aap', pet: 'dog', kind: 'dry', color: '#FFC23D', sizes: [['', '']], blurb: '', ing: '', kcal: '', nut: {}, bits: [...DEF.dry.bits], hidden: false, pack: null };
     const init = JSON.stringify(d), newQ = {};
+    const packKey = () => JSON.stringify(d.pack?.shape ? [d.pack, d.color] : null), pack0 = packKey();
     let mode = 'edit';
     ped = document.createElement('div'); ped.className = 'adr ped'; ped.setAttribute('role', 'dialog'); ped.setAttribute('aria-modal', 'true'); ped.setAttribute('aria-labelledby', 'pedH'); ped._prev = document.activeElement;
     const seg = (g, opts, v) => `<div class="seg" role="radiogroup" aria-label="${g}">${opts.map(([k, l]) => `<button type="button" role="radio" data-g="${g}" data-v="${k}" aria-checked="${v === k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
@@ -534,21 +537,39 @@ export function mountAdmin(app, tab = 'dash') {
         ${canReset || canDel ? `<div class="ped__more">${canReset ? '<button type="button" class="ped__lnk" id="pReset">คืนค่าเดิมของสินค้านี้</button>' : ''}${canDel ? '<button type="button" class="ped__lnk red" id="pDel">ลบสินค้านี้</button>' : ''}</div>` : ''}`;
       else if (mode === 'leave') ft.innerHTML = `<p class="adr__q"><b>ยังไม่ได้บันทึก</b> ทิ้งการแก้ไขทั้งหมดไหม?</p><div class="ped__btns"><button type="button" class="abtn" id="pBack">กลับไปแก้ต่อ</button><button type="button" class="abtn red" id="pDrop">ทิ้งการแก้ไข</button></div>`;
       else if (mode === 'del') ft.innerHTML = `<p class="adr__q"><b>ลบ "${esc(p0.th)}"?</b> ลบแล้วกู้คืนไม่ได้ (สินค้านี้ยังไม่มีออเดอร์)</p><div class="ped__btns"><button type="button" class="abtn" id="pBack">ไม่ลบ</button><button type="button" class="abtn red" id="pDelOk">ลบสินค้า</button></div>`;
+      else if (mode === 'pin') ft.innerHTML = `<p class="adr__q"><b>ยืนยัน PIN ผู้จัดการ</b> เพื่อเก็บรูปและแพ็กเกจ 3D ไว้บน Supabase ทุกเครื่องจะเห็นตรงกัน</p><p class="ped__sum" id="pedSum" role="alert"></p>
+        <div class="ped__btns ped__pinrow"><input id="pPin" class="ped__pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN ผู้จัดการ" aria-label="PIN ผู้จัดการ"><button type="button" class="abtn" id="pBack">กลับ</button><button type="button" class="abtn y" id="pPinOk">ยืนยันแล้วบันทึก</button></div>`;
       else if (mode === 'reset') ft.innerHTML = `<p class="adr__q"><b>คืนค่าเดิม?</b> ชื่อ ราคา สี และรายละเอียดจะกลับเป็นค่าเริ่มต้นของร้าน</p><div class="ped__btns"><button type="button" class="abtn" id="pBack">ไม่คืนค่า</button><button type="button" class="abtn red" id="pResetOk">คืนค่าเดิม</button></div>`;
       const on = (s, fn) => { const x = $p(s); if (x) x.onclick = fn; };
-      on('#pCancel', tryClose); on('#pSave', save); on('#pBack', () => { mode = 'edit'; foot(); });
+      on('#pCancel', tryClose); on('#pSave', save);
+      on('#pPinOk', async () => { const b = $p('#pPinOk'), pin = $p('#pPin').value.trim(); if (!pin) return $p('#pPin').focus(); b.disabled = true;
+        try { await managerLogin(pin); mode = 'edit'; foot(); save(); } catch (e) { b.disabled = false; $p('#pedSum').textContent = e.message; $p('#pPin').select(); } });
+      const pinI = $p('#pPin'); if (pinI) { pinI.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $p('#pPinOk').click(); } }; setTimeout(() => pinI.focus(), 30); } on('#pBack', () => { mode = 'edit'; foot(); });
       on('#pDrop', () => closeEditor()); on('#pDel', () => { mode = 'del'; foot(); $p('#pBack').focus(); }); on('#pReset', () => { mode = 'reset'; foot(); $p('#pBack').focus(); });
       on('#pDelOk', () => { const c = catalog(); c.added = c.added.filter(a => a.id !== id); saveCatalog(c); forget(id); did('product', `ลบสินค้า "${p0.th}" แล้ว`, id); closeEditor(); products(); });
       on('#pResetOk', () => { const c = catalog(); delete c.edits[id]; saveCatalog(c); forget(id); did('product', `คืนค่าเดิมของ "${byId(id).th}" แล้ว`, id); closeEditor(); products(); });
     }
     function tryClose() { if (mode === 'edit' && dirty()) { mode = 'leave'; foot(); $p('#pBack').focus(); } else closeEditor(); }
-    function save() {
+    let saving = false;
+    async function save() {
+      if (saving) return;
       collect(); const e = errors(); showErr(e);
       if (Object.keys(e).length) { $p('#pedSum').textContent = `ยังบันทึกไม่ได้ · แก้ ${Object.keys(e).length} จุดที่มีสีแดง`; (e.th ? F.th : e.en ? F.en : $p('#pSz input[aria-invalid], #pSz input')).focus(); return; }
       const rec = { th: d.th, en: d.en, brand: d.brand, pet: d.pet, kind: d.kind, color: d.color, sizes: d.sizes.map(z => [z[0], +z[1]]), blurb: d.blurb, ing: d.ing, kcal: +d.kcal || 0, nut: d.nut, bits: d.bits.length ? d.bits : ['kibble'], hidden: d.hidden, pack: d.pack?.shape ? d.pack : undefined };
       let pid = id;
       if (isNew) { const base = 'p-' + (d.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item'); pid = base; let n = 2; while (byId(pid)) pid = base + '-' + n++; rec.shape = DEF[d.kind].shape; rec.addedAt = Date.now(); }
       else if (p0._new) rec.shape = DEF[d.kind].shape;
+      /* with Supabase the pack (and its photo) is stored there, not in this browser */
+      if (packCloud) {
+        if (packKey() !== pack0) {
+          if (!isManager()) { mode = 'pin'; foot(); return; }
+          const sb = $p('#pSave'); saving = true; sb.disabled = true; $p('#pedSum').textContent = d.pack?.photo?.startsWith('data:') ? 'กำลังอัปโหลดรูปขึ้น Supabase…' : 'กำลังบันทึกแพ็กเกจ…';
+          try { const r = await savePack(pid, d.pack?.shape ? d.pack : null, d.color); setCloudPacks([{ product_id: pid, pack: r?.pack || null, color: r?.color }], false); }
+          catch (err) { saving = false; if (err.auth) { mode = 'pin'; foot(); return; } sb.disabled = false; $p('#pedSum').textContent = err.message; return; }
+          saving = false;
+        }
+        delete rec.pack; rec.pack = undefined;
+      }
       try { patchCat(pid, rec); } catch (err) { console.error(err); $p('#pedSum').textContent = 'บันทึกไม่ได้ · พื้นที่เก็บข้อมูลในเบราว์เซอร์เต็ม (รูปสินค้าใหญ่เกินไป)'; return; }
       d.sizes.forEach((_, i) => { if (i < nOld) return; const k = pid + ':' + i, q0 = +(newQ[i] || 0); if (q0) { const e = new Date(); e.setHours(0, 0, 0, 0); e.setMonth(e.getMonth() + ({ wet: 24, treat: 12 }[d.kind] || 15)); receive(k, q0, e.getTime(), 'สต็อกเริ่มต้น', who()); } else setStock(k, 0, who()); });
       did('product', isNew ? `เพิ่ม "${d.th}" แล้ว${d.hidden ? ' (ยังไม่วางขาย)' : ' ลูกค้าเห็นในร้านแล้ว'}` : `บันทึก "${d.th}" แล้ว`);

@@ -2413,3 +2413,7 @@ body.spd-big .spq{z-index:700}
 @media(max-width:520px){.fl4{grid-template-columns:1fr 1fr}}
 .spq__qr{width:min(100%,330px,42dvh)}
 @media(max-height:760px){.spq__card{gap:8px;padding:14px 16px 16px}.spq__h--s{font-size:22px}.spq__steps li{padding:6px 8px}}
+.ped__pinrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:stretch}
+.ped__pin{min-width:0;height:48px;padding:0 12px;border:var(--line);font:700 20px/1 var(--th,inherit);letter-spacing:.3em;background:#fff}
+@media(max-width:520px){.ped__pinrow{grid-template-columns:1fr 1fr}.ped__pin{grid-column:1/-1}}
+.ped__pin:placeholder-shown{letter-spacing:0;font-size:16px}
