@@ -131,7 +131,7 @@ export function wheelSVG(sl, { id = 'w', hub = true } = {}) {
     <defs><radialGradient id="${id}Rim" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3A3160"/><stop offset="1" stop-color="${INK}"/></radialGradient></defs><circle r="252" fill="url(#${id}Rim)"/>${bulbs}
     <g class="sw__rot" id="${id}">${slices}${seps}<circle r="${R}" fill="none" stroke="${INK}" stroke-width="5"/><circle r="${R - 9}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/></g>
     ${hub ? `<circle r="58" fill="${INK}"/><circle r="51" fill="#fff"/><circle r="45" fill="${INK}"/><text class="sw__hub" y="4">12.12</text><text class="sw__hs" y="24">SPIN</text>` : ''}
-    <g class="sw__ptr" transform="translate(0 -236)"><path d="M-24 -26H24L0 30Z" fill="${INK}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cy="-8" r="6" fill="#FF9EC7"/></g>
+    <g class="sw__ptr" transform="translate(0 -236)"><path d="M-24 -26H24L0 30Z" fill="${INK}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cy="-8" r="6" fill="#E9B4CA"/></g>
   </svg>`;
 }
 export function star(fill, r = 10) { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, q = i % 2 ? r * .45 : r; p.push(`${(Math.cos(a) * q).toFixed(1)},${(Math.sin(a) * q).toFixed(1)}`); } return `<polygon points="${p.join(' ')}" fill="${fill}" stroke="${INK}" stroke-width="1.5"/>`; }
@@ -161,7 +161,7 @@ export const webCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a =
    o: { kicker, title, item?, pts?, color, ink, sub, code, codeNote, actions: [{ label, href?, primary?, onClick? }] } → close() */
 export function winPop(o) {
   const el = document.createElement('div'); el.className = 'spw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spwH');
-  const cols = ['#FFD873', '#FF9EC7', '#9FDFA6', '#8CCBF7', '#B89BF5', '#FFB39E', '#fff'];
+  const cols = ['#FFD873', '#E9B4CA', '#9FDFA6', '#A0C8E3', '#BDAAE6', '#FFB39E', '#fff'];
   const conf = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : `<div class="spw__conf" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .12}s;--r:${(i * 53) % 360}deg;--c:${cols[i % cols.length]};--s:${.8 + (i % 4) * .2}"></i>`).join('')}</div>`;
   const pic = o.item ? picHTML(o.item, 'big') : o.pts ? `<span class="spic big pts"><b class="disp">+${o.pts}</b><small>แต้ม</small></span>` : '';
   el.innerHTML = `${conf}<div class="spw__card" style="--c:${o.color || '#D6C8FF'};--k:${o.ink || INK}">

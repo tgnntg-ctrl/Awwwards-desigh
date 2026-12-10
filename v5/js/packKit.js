@@ -39,14 +39,14 @@ export function sizeOf(p) {
 
 /* ---------- colour from the photo: most common saturated hue, kept in a readable range ---------- */
 export function photoColor(img) {
-  if (!img) return '#B89BF5';
+  if (!img) return '#BDAAE6';
   const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true });
   x.drawImage(img, 0, 0, 32, 32); const d = x.getImageData(0, 0, 32, 32).data, bins = new Map();
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] < 200) continue; const [h, s, l] = hsl(d[i], d[i + 1], d[i + 2]); if (s < .25 || l < .12 || l > .9) continue;
     const k = Math.round(h / 20) % 18, b = bins.get(k) || { n: 0, h: 0, s: 0, l: 0 }; b.n++; b.h += h; b.s += s; b.l += l; bins.set(k, b);
   }
-  if (!bins.size) return '#B89BF5';
+  if (!bins.size) return '#BDAAE6';
   const b = [...bins.values()].sort((a, z) => z.n - a.n)[0];
   return hex(b.h / b.n, Math.min(.85, b.s / b.n), Math.min(.62, Math.max(.42, b.l / b.n)));
 }
