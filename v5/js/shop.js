@@ -1,4 +1,4 @@
-import { PRODUCTS, PET, KIND, BRANDS, brandOf, baht } from './data.js';
+import { PRODUCTS, PET, KIND, BRANDS, brandOf, baht, FOOD } from './data.js';
 import { thumb } from './gl.js';
 import { addToCart, esc, RM } from './main.js';
 import { shopMap, budLabel } from './shopmap.js';
@@ -6,13 +6,13 @@ import { lite } from './perf.js';
 import { slotHTML, wireSlots } from './banners.js';
 
 export const card = p => { const b = brandOf(p); return `<a class="pc" href="#p-${p.id}" style="--c:${p.color}">
-  <div class="img">${p.kind !== 'dry' ? `<span class="badge">${KIND[p.kind]}</span>` : ''}<img src="${thumb(p.id)}" alt="ถุง ${esc(p.th)} ด้านหน้า" loading="lazy"><img src="${thumb(p.id, true)}" alt="" loading="lazy"></div>
+  <div class="img">${p.kind !== 'dry' ? `<span class="badge">${KIND[p.kind]}</span>` : ''}<img src="${thumb(p.id)}" alt="${esc(p.th)} ด้านหน้า" loading="lazy"><img src="${thumb(p.id, true)}" alt="" loading="lazy"></div>
   <div class="body"><span class="pc__brand" style="--bc:${b.color}">${b.name}</span><h3>${p.en}</h3><p class="th">${p.th}</p><p class="meta">${PET[p.pet]} · ${KIND[p.kind]} · ${p.sizes.length} ขนาด</p>
     <div class="foot"><span class="price" style="font-size:30px"><small>เริ่ม</small>${baht(p.sizes[0][1])}</span><button class="add" type="button" data-add="${p.id}" aria-label="ใส่ ${esc(p.th)} ${esc(p.sizes[0][0])} ลงตะกร้า">+</button></div></div></a>`; };
 export function bindAdd(root) { root.addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b) { e.preventDefault(); addToCart(b.dataset.add, 0, 1, b.closest('.pc').querySelector('img')); } }); }
 
-const F = [['all', 'ทั้งหมด'], ['dog', 'หมา'], ['cat', 'แมว'], ['treat', 'ขนม']];
-const WORD = f => f === 'dog' ? 'DOGS' : f === 'cat' ? 'CATS' : f === 'treat' ? 'TREATS' : 'SHOP';
+const F = [['all', 'ทั้งหมด'], ['dog', 'หมา'], ['cat', 'แมว'], ['treat', 'ขนม'], ['care', 'ของใช้']];
+const WORD = f => f === 'dog' ? 'DOGS' : f === 'cat' ? 'CATS' : f === 'treat' ? 'TREATS' : f === 'care' ? 'CARE' : 'SHOP';
 const PER = [20, 50];
 const letters = w => [...w].map((c, i) => `<i style="--k:${i}">${c}</i>`).join('');
 
@@ -46,7 +46,7 @@ export function mountShop(app, f0, b0) {
   // o overrides one part of the filter, so the map can show what each choice would give
   function list(o = {}) {
     const fv = o.f ?? f, B = o.brands ?? brands, K = o.kinds ?? kinds, bud = o.budget ?? budget;
-    let L = PRODUCTS.filter(p => fv === 'all' || (fv === 'treat' ? p.kind === 'treat' : p.pet === fv));
+    let L = PRODUCTS.filter(p => fv === 'all' || (fv === 'treat' ? p.kind === 'treat' : fv === 'care' ? !FOOD(p.kind) : p.pet === fv || p.pet === 'all'));
     if (B.size) L = L.filter(p => B.has(p.brand));
     if (K.size) L = L.filter(p => K.has(p.kind));
     if (bud) L = L.filter(p => p.sizes[0][1] <= bud);
@@ -54,7 +54,7 @@ export function mountShop(app, f0, b0) {
     if (q) L = L.filter(p => (p.en + ' ' + p.th + ' ' + p.ing + ' ' + brandOf(p).name).toLowerCase().includes(q.toLowerCase()));
     const s = $('#sort').value;
     if (s === 'lo') L.sort((a, b) => a.sizes[0][1] - b.sizes[0][1]); if (s === 'hi') L.sort((a, b) => b.sizes[0][1] - a.sizes[0][1]);
-    if (s === 'pro') L.sort((a, b) => parseFloat(b.nut.โปรตีน) - parseFloat(a.nut.โปรตีน));
+    if (s === 'pro') L.sort((a, b) => (parseFloat(b.nut.โปรตีน) || 0) - (parseFloat(a.nut.โปรตีน) || 0));
     return L;
   }
   function sync() {

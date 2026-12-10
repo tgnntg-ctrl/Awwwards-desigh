@@ -175,18 +175,19 @@ export function loadPhoto(src) {
   return new Promise(r => { i.addEventListener('load', () => r(i), { once: true }); i.addEventListener('error', () => r(null), { once: true }); });
 }
 const photoNow = src => photos[src]?._ok ? photos[src] : null;
-export const packIn = p => ({ shape: p.pack.shape, name: p.th, brand: brandOf(p).name, color: p.color, grams: +p.pack.grams || gramsOf(p.sizes?.[0]?.[0]) || undefined, cm: p.pack.cm, count: p.pack.count, sheets: p.pack.sheets });
+export const packIn = p => ({ shape: p.pack.shape, name: p.pack.label || p.th, brand: brandOf(p).name, color: p.color, grams: +p.pack.grams || gramsOf(p.sizes?.[0]?.[0]) || undefined, cm: p.pack.cm, count: p.pack.count, sheets: p.pack.sheets, cap: p.pack.cap, size: p.pack.size });
 export const KIT_H = 1.42;
 function kitModel(p) {
-  const g = buildPack(packIn(p), photoNow(p.pack.photo)), box = new THREE.Box3().setFromObject(g), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const g = buildPack(packIn(p), photoNow(p.pack.photo), photoNow(p.pack.back)), box = new THREE.Box3().setFromObject(g), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   g.position.sub(c); const w = new THREE.Group(); w.add(g); w.scale.setScalar(Math.min(1 / size.x, KIT_H / size.y)); return w;
 }
 const kitCache = {};
 function kitFor(id) {
   if (kitCache[id]) return kitCache[id];
   const p = byId(id), m = kitModel(p);
-  if (!p.pack.photo || photoNow(p.pack.photo)) kitCache[id] = m; // a photo still loading: draw without it, build again next time
-  else loadPhoto(p.pack.photo).then(() => forget(id));
+  const ready = s => !s || photoNow(s);
+  if (ready(p.pack.photo) && ready(p.pack.back)) kitCache[id] = m; // a photo still loading: draw without it, build again next time
+  else Promise.all([loadPhoto(p.pack.photo), loadPhoto(p.pack.back)]).then(() => forget(id));
   return m;
 }
 const usesKit = p => !!p?.pack?.shape;

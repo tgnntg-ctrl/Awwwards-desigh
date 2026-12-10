@@ -1,5 +1,5 @@
 import { Pack, view, PHONE } from './gl.js';
-import { PRODUCTS, byId, baht, bitURL, PET, KIND, brandOf } from './data.js';
+import { PRODUCTS, byId, baht, bitURL, PET, KIND, brandOf, FOOD } from './data.js';
 import { addToCart, clamp, lerp, RM, TOUCH, scrollY_, esc } from './main.js';
 import { card, bindAdd } from './shop.js';
 import { starburst, ringBadge } from './fx.js';
@@ -10,7 +10,10 @@ const POSE_M = [[.55, .36, .3, 7, 8], [.77, .2, .2, 12, 6], [.77, .2, .2, -6, -4
 
 export function mountProduct(app, id) {
   const p = byId(id), [a, b] = p.en.includes(' & ') ? p.en.split(' & ') : [p.en, ''];
-  const rel = PRODUCTS.filter(x => x.id !== id && (x.pet === p.pet)).slice(0, 4);
+  const food = FOOD(p.kind);
+  /* care items, wipes, litter, supplements: related = same brand first, then the same kind */
+  const rel = (food ? PRODUCTS.filter(x => x.id !== id && x.pet === p.pet) : [...PRODUCTS.filter(x => x.id !== id && x.brand === p.brand), ...PRODUCTS.filter(x => x.id !== id && x.brand !== p.brand && x.kind === p.kind)]).slice(0, 4);
+  const sizeOf = i => p.sizes[i][0], info = [['ขนาด', p.sizes.map(z => z[0]).join(' / ')], ['ใช้กับ', PET[p.pet]], ['หมวด', KIND[p.kind]], ...(p.reg ? [['เลขทะเบียน', p.reg]] : []), ...((p.bar || []).some(Boolean) ? [['บาร์โค้ด', (p.bar || []).map((b, i) => b && `${b} (${sizeOf(i)})`).filter(Boolean).join('<br>')]] : [])];
   const kg = p.pet === 'dog' ? [5, 10, 20, 30] : [2, 4, 6, 8];
   /* products added in the back office may not have nutrition yet: assume a typical energy so the feeding guide still reads sensibly */
   const kcal = p.kcal || (p.kind === 'wet' ? 900 : p.kind === 'treat' ? 3300 : 3700), nut = p.nut || {};
@@ -19,11 +22,11 @@ export function mountProduct(app, id) {
   <section class="ps ps1" aria-label="${esc(p.th)}">
     <h2 class="vhead" aria-hidden="true"><span>${a}</span>${b ? `<span>& ${b}</span>` : ''}</h2>
     ${p.bits.map((k, i) => `<img class="prop" src="${bitURL(k)}" alt="" style="left:${[22, 66, 30][i]}%;top:${[16, 20, 62][i]}%;transform:rotate(${[-12, 16, -24][i]}deg)">`).join('')}
-    <div class="st st-burst" aria-hidden="true">${nut['โปรตีน'] ? starburst(nut['โปรตีน'], 'โปรตีน') : starburst('NEW', 'สินค้าใหม่')}</div><div class="st st-ring" aria-hidden="true">${ringBadge('SLOW BAKED ✦ อบช้า ✦ SLOW BAKED ✦ อบช้า ✦', 'rgPd')}</div>
+    <div class="st st-burst" aria-hidden="true">${nut['โปรตีน'] ? starburst(nut['โปรตีน'], 'โปรตีน') : starburst('NEW', 'สินค้าใหม่')}</div><div class="st st-ring" aria-hidden="true">${food ? ringBadge('SLOW BAKED ✦ อบช้า ✦ SLOW BAKED ✦ อบช้า ✦', 'rgPd') : ringBadge(`${brandOf(p).name} ✦ ${KIND[p.kind]} ✦ ${brandOf(p).name} ✦ `, 'rgPd')}</div>
     <svg class="ring" viewBox="0 0 760 110" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="380" cy="55" rx="376" ry="51" fill="none" stroke="#000" stroke-width="3" stroke-dasharray="10 10" vector-effect="non-scaling-stroke"/></svg>
     <button class="handle" id="handle" type="button" aria-label="ลากเพื่อหมุนถุง หรือกดลูกศรซ้ายขวา"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M7.5 5.5 3 10l4.5 4.5zM12.5 5.5 17 10l-4.5 4.5z"/></svg></button>
     <div class="buy">
-      <p class="crumb"><a href="#shop">ร้านค้า</a> / <a href="#shop-${p.pet}">${PET[p.pet]}</a> / ${KIND[p.kind]}</p>
+      <p class="crumb"><a href="#shop">ร้านค้า</a> / <a href="#shop-${food ? p.pet : 'care'}">${food ? PET[p.pet] : 'ของใช้'}</a> / ${KIND[p.kind]}</p>
       <a class="pc__brand pbrand" href="#brand-${brandOf(p).id}" style="--bc:${brandOf(p).color}">${brandOf(p).name}</a><h1>${p.en}</h1><p class="th">${p.th}</p>
       <span class="price" id="price"></span>
       <div class="sizes" role="group" aria-label="ขนาด">${p.sizes.map((s, i) => `<button type="button" data-s="${i}" aria-pressed="${i === 0}">${s[0]}</button>`).join('')}</div>
@@ -36,20 +39,21 @@ export function mountProduct(app, id) {
   </section>
   <section class="ps" aria-label="ส่วนผสม">
     <div class="ribbon" aria-hidden="true" style="position:absolute;top:0;left:0;right:0"><svg viewBox="0 0 1440 240" preserveAspectRatio="none"><path id="rbP2" d="M-260 70 C 120 30, 380 210, 760 190 S 1300 40, 1700 70" fill="none" stroke="#fff" stroke-width="110"/><text dy="22"><textPath id="rbT2" href="#rbP2">${(p.en + ' ✦ ' + p.th + ' ✦ ').repeat(6)}</textPath></text></svg></div>
-    <div class="pcopy" style="left:clamp(16px,4vw,60px)"><h2>What's<br>inside</h2><p>${esc(p.blurb || 'อาหารอบช้าคัดวัตถุดิบ รายละเอียดเพิ่มเติมเร็วๆ นี้')}</p>${p.ing ? `<p style="margin-top:14px"><b>ส่วนประกอบ:</b> ${esc(p.ing)}</p>` : ''}
+    <div class="pcopy" style="left:clamp(16px,4vw,60px)"><h2>${food ? "What's<br>inside" : 'Made<br>for'}</h2><p>${esc(p.blurb || (food ? 'อาหารอบช้าคัดวัตถุดิบ รายละเอียดเพิ่มเติมเร็วๆ นี้' : 'รายละเอียดเพิ่มเติมเร็วๆ นี้'))}</p>${p.ing ? `<p style="margin-top:14px"><b>ส่วนประกอบ:</b> ${esc(p.ing)}</p>` : ''}
       <div class="chiprow">${p.bits.map(k => `<span><img src="${bitURL(k)}" alt="">${({ drum: 'ไก่', fish: 'ปลา', pumpkin: 'ฟักทอง', potato: 'มันหวาน', pea: 'ถั่วลันเตา', leaf: 'ผักและสาหร่าย', berry: 'เบอร์รี่', kibble: 'เม็ดอบช้า', bone: 'เคี้ยวเพลิน' })[k]}</span>`).join('')}</div></div>
   </section>
   <section class="ps" aria-label="โภชนาการ">
-    <div class="pcopy" style="left:auto;right:clamp(16px,4vw,60px)"><h2>Read<br>the back</h2><p>ถุงหมุนมาให้ดูด้านหลังแล้ว ตัวเลขเดียวกับบนฉลาก</p>
-      <table class="ntable"><tbody>${Object.entries(nut).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}<tr><td>พลังงาน</td><td>${p.kcal ? p.kcal.toLocaleString() + ' kcal/kg' : '—'}</td></tr></tbody></table></div>
+    <div class="pcopy" style="left:auto;right:clamp(16px,4vw,60px)"><h2>Read<br>the back</h2><p>${food ? 'ถุงหมุนมาให้ดูด้านหลังแล้ว ตัวเลขเดียวกับบนฉลาก' : 'หมุนมาให้ดูด้านหลังแล้ว รายละเอียดสินค้า'}</p>
+      <table class="ntable"><tbody>${!food ? info.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('') : ''}${!food ? '' : Object.entries(nut).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}${food ? `<tr><td>พลังงาน</td><td>${p.kcal ? p.kcal.toLocaleString() + ' kcal/kg' : '—'}</td></tr>` : ''}</tbody></table></div>
     <svg class="wave" viewBox="0 0 1440 240" preserveAspectRatio="none" aria-hidden="true"><path d="M-80 120 C 140 40, 330 20, 560 90 S 980 220, 1180 140 S 1420 30, 1540 60" fill="none" stroke="#fff" stroke-width="100" stroke-linecap="round"/></svg>
   </section>
   <section class="ps" aria-label="ปริมาณต่อวัน">
-    <div class="pcopy" style="left:clamp(16px,4vw,60px)"><h2>How much<br>a day</h2><p>ปริมาณโดยประมาณต่อวันสำหรับ${PET[p.pet]}โตเต็มวัย กิจกรรมปกติ${p.kind === 'treat' ? ' (ขนมไม่ควรเกิน 10% ของพลังงานต่อวัน)' : ''}</p>
+    <div class="pcopy" style="left:clamp(16px,4vw,60px)">${!food ? `<h2>Pick<br>a size</h2><p>ใช้ตามวิธีบนฉลาก หากพบความผิดปกติให้หยุดใช้และปรึกษาสัตวแพทย์</p>
+      <div class="feed">${p.sizes.map(z => `<div><small>${esc(z[0])}</small><b>${baht(z[1])}</b><small>ราคาปลีก</small></div>`).join('')}</div>` : `<h2>How much<br>a day</h2><p>ปริมาณโดยประมาณต่อวันสำหรับ${PET[p.pet]}โตเต็มวัย กิจกรรมปกติ${p.kind === 'treat' ? ' (ขนมไม่ควรเกิน 10% ของพลังงานต่อวัน)' : ''}</p>
       <div class="feed">${kg.map(w => `<div><small>${w} กก.</small><b>${p.kind === 'dry' ? grams(w) + 'g' : p.kind === 'wet' ? Math.max(1, Math.round(grams(w) * 3.9 / .9 / 70)) + ' ซอง' : Math.round(grams(w) * .1) + 'g'}</b><small>ต่อวัน</small></div>`).join('')}</div>
-      <button class="btn" id="add2" type="button" style="margin-top:22px">ใส่ตะกร้าอีกถุง</button></div>
+      `}<button class="btn" id="add2" type="button" style="margin-top:22px">${food ? 'ใส่ตะกร้าอีกถุง' : 'ใส่ตะกร้าอีกชิ้น'}</button></div>
   </section></div>
-  <section class="related"><div class="sechead"><h2 style="font-size:clamp(48px,7vw,110px)">YOU MAY<br>ALSO LIKE</h2><p>สูตรอื่นสำหรับ${PET[p.pet]} สลับให้น้องไม่เบื่อ</p></div><div class="pgrid">${rel.map(card).join('')}</div></section>`;
+  <section class="related"><div class="sechead"><h2 style="font-size:clamp(48px,7vw,110px)">YOU MAY<br>ALSO LIKE</h2><p>${food ? `สูตรอื่นสำหรับ${PET[p.pet]} สลับให้น้องไม่เบื่อ` : `สินค้าอื่นจาก ${brandOf(p).name} และ${KIND[p.kind]}`}</p></div><div class="pgrid">${rel.map(card).join('')}</div></section>`;
   const $ = s => app.querySelector(s);
   const fitV = () => { const vh = $('.vhead'); const c = document.createElement('canvas').getContext('2d'); c.font = '400 100px Anton';
     if (PHONE()) { const w = c.measureText(vh.textContent.replace(/\s+/g, ' ') + '  ').width; vh.style.fontSize = Math.min(46, (innerWidth - 28) * 100 / w) + 'px'; return; }

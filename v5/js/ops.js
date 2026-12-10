@@ -43,6 +43,9 @@ export function stock() {
   if (!m) { m = {}; let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
     ALL.filter(p => !p._new).forEach(p => p.sizes.forEach((_, s) => { m[p.id + ':' + s] = Math.round(8 + rnd() * 110); }));
     m['senior:1'] = 6; m['bonito:0'] = 4; m['puppy:2'] = 9; try { localStorage.setItem(SK, JSON.stringify(m)); } catch {} }
+  /* products that joined the catalogue after this browser saved its stock (e.g. the Vet Planet line) get demo stock once */
+  let add = 0; ALL.filter(p => !p._new).forEach(p => p.sizes.forEach((_, s) => { const k = p.id + ':' + s; if (!(k in m)) { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 9973; m[k] = 10 + h % 90; add++; } }));
+  if (add) try { localStorage.setItem(SK, JSON.stringify(m)); } catch {}
   return m;
 }
 /* ---------- lots + expiry ----------
