@@ -2743,3 +2743,56 @@ a.bnr:hover .bnr__cta i{transform:translateX(6px)}
 .bnf__pk button{min-height:44px}
 .bnf__pk img{width:24px;height:30px;object-fit:contain}
 .bnf__im{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+
+/* ---------- shop pages: 20 / 50 per page + pager in the site's sticker style ---------- */
+.pp{display:flex;align-items:stretch;border:var(--line);background:#fff;min-height:50px}
+.pp__k{display:flex;align-items:center;padding:0 10px 0 12px;font:600 14px 'Anuphan';color:#555;border-right:var(--line-in)}
+.pp button{min-width:50px;padding:0 10px;border:0;border-right:var(--line-in);background:#fff;font:400 22px/1 var(--disp),'Kanit',sans-serif;cursor:pointer;transition:background .15s}
+.pp button:last-child{border-right:0}
+.pp button:hover{background:color-mix(in oklab,var(--flav) 35%,#fff)}
+.pp button[aria-pressed=true]{background:#000;color:var(--flav)}
+.cnt__pg{display:inline-block;margin-left:8px;padding:3px 9px;background:var(--flav);border:var(--line-in);font-weight:700;rotate:-2deg}
+.pager{display:grid;justify-items:center;gap:16px;padding:clamp(34px,5vw,64px) 16px clamp(40px,6vw,80px);border-left:var(--line-in);background:radial-gradient(#00000018 1.4px,transparent 1.6px) 0 0/18px 18px,var(--paper)}
+.pager__big{display:flex;align-items:baseline;gap:8px;line-height:.8}
+.pager__big b{font-weight:400;font-size:clamp(64px,9vw,120px);text-shadow:4px 4px 0 var(--flav)}
+.pager__big span{font-size:clamp(26px,3vw,40px)}
+.pager__row{display:flex;align-items:center;gap:clamp(8px,1.4vw,16px);flex-wrap:wrap;justify-content:center}
+.pager__ns{display:flex;align-items:center;gap:8px}
+.pager__n{display:grid;place-items:center;min-width:52px;height:52px;padding:0 8px;border:var(--line);background:#fff;box-shadow:var(--sh);font-size:26px;color:#000;cursor:pointer;transition:transform .2s var(--spring),box-shadow .15s var(--ease),background .15s}
+button.pager__n:hover{transform:translate(-2px,-2px) rotate(-3deg);box-shadow:5px 5px 0 #000;background:var(--flav)}
+button.pager__n:active{transform:translate(2px,2px);box-shadow:0 0 0 #000}
+.pager__n.on{background:#000;color:var(--flav);box-shadow:4px 4px 0 var(--flav);rotate:-4deg;animation:pgPop .5s var(--spring)}
+@keyframes pgPop{from{transform:scale(.6) rotate(10deg)}}
+.pager__gap{font:700 22px 'Kanit';padding:0 2px}
+.pager__arw{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 18px;border:var(--line);background:var(--flav);box-shadow:var(--sh);font:800 17px 'Kanit',sans-serif;color:#000;cursor:pointer;transition:transform .15s var(--ease),box-shadow .15s var(--ease)}
+.pager__arw svg{width:22px;height:22px}
+.pager__arw:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:5px 5px 0 #000}
+.pager__arw:hover:not(:disabled) svg{animation:pgNudge .5s var(--spring)}
+@keyframes pgNudge{50%{translate:4px 0}}
+.pager__arw:first-child:hover:not(:disabled) svg{animation-direction:reverse}
+.pager__arw:active:not(:disabled){transform:translate(2px,2px);box-shadow:0 0 0 #000}
+.pager__arw:disabled{background:#fff;color:#999;border-color:#bbb;box-shadow:none;cursor:default}
+.pager__info{margin:0;font:600 15px 'Anuphan';color:#333}
+button.pager__n:focus-visible,.pager__arw:focus-visible,.pp button:focus-visible{outline:3px solid #000;outline-offset:3px}
+@media(max-width:640px){
+  .pp{flex:0 0 auto}
+  .pager__row{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .pager__ns{grid-column:1/-1;grid-row:1;justify-content:center;flex-wrap:wrap}
+  .pager__arw{justify-content:center}
+  .pager__n{min-width:44px;height:44px;font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){.pager__n,.pager__arw,.pager__n.on{transition:none;animation:none}}
+/* the full-screen menu needs the whole screen: the announcement strip slides away and the header goes back to the top */
+.menu-open .tbar{transform:translateY(-105%)}
+body.menu-open.has-bar .hd{top:0}
+/* banner board swipes sideways only: no up/down scrolling inside it, a vertical swipe scrolls the page */
+.bnrs__track{overflow-y:hidden;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
+/* smooth page scrolling past the board: nothing animates while it is off screen, layout stays inside it */
+.bnrs{contain:layout}
+.bnrs:not(.vis) .bnr__tag,.bnrs:not(.vis) .bnr__p,.bnrs:not(.vis) .bnrs__mq>div,.bnrs:not(.vis) .bnrs__dots i{animation-play-state:paused!important}
+.bnr__p,.bnr__tag{will-change:transform}
+@media(max-width:700px){
+  .bnr__p{filter:none}
+  .bnrs--many .bnrs__track{transition:none}
+  .bnrs--many .bnr:not(.on){transform:none;opacity:.85}
+}

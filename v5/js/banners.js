@@ -117,19 +117,24 @@ export function wireSlots(root, rm = false) {
   root.querySelectorAll('[data-bnrs]').forEach(s => {
     if (rm || !('IntersectionObserver' in window)) s.classList.add('in');
     else { const io = new IntersectionObserver(e => { if (e[0].isIntersecting) { s.classList.add('in'); io.disconnect(); } }, { threshold: .18 }); io.observe(s); }
+    if ('IntersectionObserver' in window) new IntersectionObserver(e => s.classList.toggle('vis', e[0].isIntersecting)).observe(s); else s.classList.add('vis');
     if (!s.classList.contains('bnrs--many')) return;
     const tr = s.querySelector('.bnrs__track'), cards = [...tr.children], dots = [...s.querySelectorAll('[data-dot]')], n = cards.length, num = s.querySelector('.bnrs__n b'); let i = 0, auto = !rm;
     const mark = j => { i = j; dots.forEach((d, k) => d.toggleAttribute('aria-current', k === i)); cards.forEach((c, k) => c.classList.toggle('on', k === i)); if (num) num.textContent = String(i + 1).padStart(2, '0'); s.style.setProperty('--p', i); fitH(); };
     /* on a phone one banner shows at a time: the board takes that banner's height, so a long strip next to a portrait leaves no empty band */
     const fitH = () => { tr.style.height = innerWidth <= 700 ? cards[i].offsetHeight + 20 + 'px' : ''; };
-    tr.querySelectorAll('img').forEach(im => im.complete || im.addEventListener('load', fitH, { once: true })); addEventListener('resize', fitH, { passive: true });
+    tr.querySelectorAll('img').forEach(im => im.complete || im.addEventListener('load', fitH, { once: true }));
+    // phones fire resize when the address bar slides while scrolling: only a real width change re-measures
+    let lw = innerWidth; addEventListener('resize', () => { if (innerWidth !== lw) { lw = innerWidth; fitH(); } }, { passive: true });
+    // never switch banners (and change the board height) while the page is being scrolled
+    let sy = 0; addEventListener('scroll', () => { sy = performance.now(); }, { passive: true });
     const go = j => { j = (j + n) % n; tr.scrollTo({ left: cards[j].offsetLeft - tr.offsetLeft, behavior: rm ? 'auto' : 'smooth' }); mark(j); };
     dots.forEach(d => d.onclick = () => { auto = false; go(+d.dataset.dot); });
     s.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { auto = false; go(i + +b.dataset.mv); });
     let st; tr.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { let best = 0, bd = 1e9; cards.forEach((c, k) => { const d = Math.abs(c.offsetLeft - tr.offsetLeft - tr.scrollLeft); if (d < bd) { bd = d; best = k; } }); const end = tr.scrollLeft >= tr.scrollWidth - tr.clientWidth - 4; if (best !== i && !(end && i > best)) mark(best); }, 60); }, { passive: true });
     ['pointerdown', 'wheel', 'focusin', 'keydown'].forEach(e => s.addEventListener(e, () => auto = false, { passive: true }));
     mark(0);
-    const t = setInterval(() => { if (!s.isConnected) return clearInterval(t); if (auto && !document.hidden && s.classList.contains('in')) go(i + 1); }, 6000);
+    const t = setInterval(() => { if (!s.isConnected) return clearInterval(t); if (auto && !document.hidden && s.classList.contains('vis') && performance.now() - sy > 1500) go(i + 1); }, 6000);
   });
 }
 
