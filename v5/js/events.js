@@ -30,7 +30,15 @@ function posterTex(e) {
   const a = aspectOf(e.shape), W = 900, Hh = Math.round(W / a), cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const c = cv.getContext('2d');
   c.fillStyle = e.color || '#F1CD7E'; c.fillRect(0, 0, W, Hh);
   c.strokeStyle = 'rgba(0,0,0,.09)'; c.lineWidth = 3; for (let x = 0; x < W; x += 60) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, Hh); c.stroke(); } for (let y = 0; y < Hh; y += 60) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-  c.fillStyle = '#000'; c.font = `400 ${Math.round(W * .2)}px Anton, Impact, sans-serif`; c.textBaseline = 'alphabetic';
+  c.fillStyle = '#000'; c.textBaseline = 'alphabetic';
+  if (e.shape === 'round') { /* a circle cuts the corners: centre everything and keep it inside the middle band */
+    c.textAlign = 'center'; c.font = `400 ${Math.round(W * .17)}px Anton, Impact, sans-serif`; c.fillText('EVENT', W / 2, Hh * .42);
+    c.font = `800 ${Math.round(W * .062)}px Kanit, Anuphan, sans-serif`;
+    wrap(c, e.title.replace(/^ตัวอย่าง:\s*/, ''), W * .62).slice(0, 2).forEach((l, i) => c.fillText(l, W / 2, Hh * .55 + i * W * .08));
+    if (e.sample) { c.save(); c.translate(W / 2, Hh * .78); c.rotate(-.08); c.fillRect(-130, -40, 260, 70); c.fillStyle = '#fff'; c.font = `800 40px Kanit, sans-serif`; c.fillText('ตัวอย่าง', 0, 10); c.restore(); }
+    return canvasTex(cv);
+  }
+  c.font = `400 ${Math.round(W * .2)}px Anton, Impact, sans-serif`;
   c.fillText('EVENT', W * .07, Hh * (e.shape === 'wide' ? .42 : .3));
   c.font = `800 ${Math.round(W * .075)}px Kanit, Anuphan, sans-serif`;
   wrap(c, e.title.replace(/^ตัวอย่าง:\s*/, ''), W * .84).slice(0, 3).forEach((l, i) => c.fillText(l, W * .08, Hh * (e.shape === 'wide' ? .62 : .5) + i * W * .095));
