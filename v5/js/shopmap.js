@@ -37,7 +37,7 @@ const OUTSIDE = () => [`<div class="mf__cover"><small>ALLABOUTPET</small><b>FILT
   `<div class="mf__out"><b class="disp">วิธีใช้แผนที่</b><ol><li><i>1</i>มาซื้อให้ใคร</li><li><i>2</i>งบในกระเป๋า</li><li><i>3</i>เดินไปช่องไหน</li></ol></div>`,
   `<div class="mf__out"><b class="disp">ผังร้าน</b><ul>${Object.entries(AISLE).map(([k, [c, col]]) => `<li style="--bc:${col}"><i></i>ช่อง ${c} ${KIND[k]}</li>`).join('')}</ul></div>`];
 const PETS = [['dog', 'ให้น้องหมา', DOG], ['cat', 'ให้น้องแมว', CAT], ['all', 'ทั้งคู่', `<span class="duo">${DOG}${CAT}</span>`]];
-const AISLE = { dry: ['A', '#E9B472'], wet: ['B', '#5DB7F2'], treat: ['C', '#FF9EC7'], care: ['D', '#B89BF5'], wipe: ['E', '#9ED8C6'], litter: ['F', '#C9B08A'], supp: ['G', '#FFD27A'] };
+const AISLE = { dry: ['A', '#E9B472'], wet: ['B', '#90C0DF'], treat: ['C', '#E9B4CA'], care: ['D', '#BDAAE6'], wipe: ['E', '#9ED8C6'], litter: ['F', '#C9B08A'], supp: ['G', '#F2CE87'] };
 /* what sits in the wallet at each budget: Thai notes (100 red, 500 purple, 1000 brown) and coins */
 const CASH = { 200: [[100, 100], 2], 500: [[100, 100, 500], 3], 1000: [[100, 500, 1000], 4], 2000: [[100, 500, 1000, 1000], 5] };
 /* a typed budget: count it out in notes (biggest first, at most 5 in the wallet), small change as coins */

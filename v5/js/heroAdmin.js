@@ -10,7 +10,7 @@ import { thumb } from './gl.js';
 import { esc, toast } from './main.js';
 import { starburst, ringBadge } from './fx.js';
 
-const SW = ['#FFC23D', '#FF7E6B', '#FF9EC7', '#8FD16F', '#5DB7F2', '#B89BF5', '#9B6BD3', '#F4ECDD'];
+const SW = ['#F1CD7E', '#DF9A90', '#E9B4CA', '#ABDC93', '#90C0DF', '#BDAAE6', '#B591DE', '#F4ECDD'];
 const clone = x => JSON.parse(JSON.stringify(x));
 const upper = s => String(s || '').toUpperCase();
 const shrink = (file, max, png) => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image();
@@ -27,7 +27,7 @@ export function mountHeroAdmin(M, o) {
   let d = clone(heroCfg()), init = JSON.stringify(d), sel = Math.min(1, d.items.length - 1), open = -1, q = '', saving = false;
   const dirty = () => JSON.stringify(d) !== init;
   const P = id => byId(id);
-  const colorOf = it => it.color || P(it.id)?.color || '#FFC23D';
+  const colorOf = it => it.color || P(it.id)?.color || '#F1CD7E';
   const titleOf = it => upper(it.title || P(it.id)?.en || '');
 
   function preview() {

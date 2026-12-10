@@ -379,7 +379,7 @@ export function mountAdmin(app, tab = 'dash') {
   }
 
   /* ---------- products: list + editor ---------- */
-  const SWATCH = ['#FFC23D', '#F5DC4A', '#F7A24A', '#FF7E6B', '#E8664A', '#FF9EC7', '#B89BF5', '#86A9FF', '#5DB7F2', '#8FDCEB', '#6FD3CB', '#8FD16F', '#D9B48C', '#F4EFE4'];
+  const SWATCH = ['#F1CD7E', '#F1E07E', '#DFB890', '#DF9A90', '#DF9E90', '#E9B4CA', '#BDAAE6', '#A1B4E4', '#90C0DF', '#99D5E1', '#92DED8', '#ABDC93', '#DCB994', '#F4EFE4'];
   const NUT = ['โปรตีน', 'ไขมัน', 'ไฟเบอร์', 'ความชื้น'];
   let ped = null;
   function products() {
@@ -427,7 +427,7 @@ export function mountAdmin(app, tab = 'dash') {
     closeEditor(true);
     const p0 = id ? byId(id) : null, isNew = !p0, nOld = p0 ? p0.sizes.length : 0, sk = stock();
     const d = p0 ? JSON.parse(JSON.stringify({ th: p0.th, en: p0.en, brand: p0.brand, pet: p0.pet, kind: p0.kind, color: p0.color, sizes: p0.sizes, blurb: p0.blurb || '', ing: p0.ing || '', kcal: p0.kcal || '', nut: p0.nut || {}, bits: p0.bits || [], hidden: !!p0.hidden, pack: p0.pack || null }))
-      : { th: '', en: '', brand: 'aap', pet: 'dog', kind: 'dry', color: '#FFC23D', sizes: [['', '']], blurb: '', ing: '', kcal: '', nut: {}, bits: [...DEF.dry.bits], hidden: false, pack: null };
+      : { th: '', en: '', brand: 'aap', pet: 'dog', kind: 'dry', color: '#F1CD7E', sizes: [['', '']], blurb: '', ing: '', kcal: '', nut: {}, bits: [...DEF.dry.bits], hidden: false, pack: null };
     const init = JSON.stringify(d), newQ = {};
     const packKey = () => JSON.stringify(d.pack?.shape ? [d.pack, d.color] : null), pack0 = packKey();
     let mode = 'edit';
@@ -783,7 +783,7 @@ export function mountAdmin(app, tab = 'dash') {
   }
 
   /* ---------- team: staff accounts + activity log ---------- */
-  const AV = ['#FFC23D', '#5DB7F2', '#FF9EC7', '#8FD16F', '#B89BF5', '#FF7E6B', '#F7A24A'];
+  const AV = ['#F1CD7E', '#90C0DF', '#E9B4CA', '#ABDC93', '#BDAAE6', '#DF9A90', '#DFB890'];
   const avC = u => AV[[...(u || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
   const av = (u, name) => `<i class="tav" style="--c:${avC(u)}" aria-hidden="true">${esc((name || u || '?').slice(0, 1))}</i>`;
   const ago = t => { if (!t) return 'ยังไม่เคยเข้าใช้'; const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีที่แล้ว` : m < 1440 ? `${Math.round(m / 60)} ชม.ที่แล้ว` : thDT(t); };

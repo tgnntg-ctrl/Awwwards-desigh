@@ -2,6 +2,7 @@
    With Supabase (supabase/migrations/…_banners.sql) every device reads table shop_banner and a manager PIN saves.
    Without it (or before the SQL is run) banners live in this browser, starting from the examples below.
    A banner shows either an uploaded picture or up to 3 of our own 3D packs, so it follows the real pack photos. */
+import { calm } from './calm.js';
 import { SUPABASE } from './spinConfig.js';
 import { cloud, rpc, token } from './spinStore.js';
 import { upload } from './packStore.js';
@@ -15,17 +16,17 @@ export const SLOTS = {
   shop: { th: 'แบนเนอร์หน้าร้านค้า', d: 'การ์ดบนสุดของหน้าร้านค้า ก่อน "เลือกตามแบรนด์"' },
 };
 export const LINKS = [['#promos', 'หน้าโปรโมชั่น'], ['#shop', 'ร้านค้า (ทั้งหมด)'], ['#shop-dog', 'ร้านค้า: น้องหมา'], ['#shop-cat', 'ร้านค้า: น้องแมว'], ['#shop-treat', 'ร้านค้า: ขนม'], ['#stores', 'สาขา'], ['#signup', 'สมัครสมาชิก']];
-export const SWATCH = ['#FF9EC7', '#FFC23D', '#FFD6E7', '#FFE38A', '#FF7E6B', '#B89BF5', '#5DB7F2', '#14112A'];
+export const SWATCH = ['#E9B4CA', '#F1CD7E', '#FFD6E7', '#FFE38A', '#DF9A90', '#BDAAE6', '#90C0DF', '#14112A'];
 export const LAYOUTS = { image: 'รูปแบนเนอร์จากกราฟิก (เต็มใบ)', card: 'ให้เว็บจัดให้: ข้อความ + ถุง 3D' };
 
 const z = n => String(n).padStart(2, '0');
 export const today = (d = new Date()) => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
 
 const SEED = [
-  { id: 'bar-ship', slot: 'bar', title: `ส่งฟรีเมื่อซื้อครบ ฿${SHIP_FREE.toLocaleString()} ทุกออเดอร์`, cta: 'ช้อปเลย', href: '#shop', color: '#FF9EC7', active: true, sort: 0, packs: [] },
-  { id: 'bar-1212', slot: 'bar', title: '12.12 ซื้อที่สาขาครบ ฿1,212 รับสิทธิ์หมุนวงล้อ ลุ้นแต้มและของรางวัล', cta: 'ดูสาขา', href: '#stores', color: '#FFC23D', active: true, ends: '2026-12-12', sort: 1, packs: [] },
-  { id: 'home-1212', slot: 'home', layout: 'card', tag: '12.12', title: '12.12 SPIN & WIN', sub: 'ซื้อที่สาขาครบ ฿1,212 พนักงานหมุนวงล้อให้ ลุ้นแต้ม LINE และของรางวัลทุกบิล', cta: 'ดูสาขาใกล้คุณ', href: '#stores', color: '#FFC23D', active: true, ends: '2026-12-12', sort: 0, packs: ['chicken', 'salmon', 'tuna'] },
-  { id: 'home-promo', slot: 'home', layout: 'card', tag: 'SALE', title: 'ลดสูงสุด 25%', sub: 'รวมโค้ดส่วนลดทุกแบรนด์ กดรับแล้วใช้ตอนชำระเงิน', cta: 'ดูโปรทั้งหมด', href: '#promos', color: '#FF9EC7', active: true, sort: 1, packs: ['senior', 'duck', 'bonito'] },
+  { id: 'bar-ship', slot: 'bar', title: `ส่งฟรีเมื่อซื้อครบ ฿${SHIP_FREE.toLocaleString()} ทุกออเดอร์`, cta: 'ช้อปเลย', href: '#shop', color: '#E9B4CA', active: true, sort: 0, packs: [] },
+  { id: 'bar-1212', slot: 'bar', title: '12.12 ซื้อที่สาขาครบ ฿1,212 รับสิทธิ์หมุนวงล้อ ลุ้นแต้มและของรางวัล', cta: 'ดูสาขา', href: '#stores', color: '#F1CD7E', active: true, ends: '2026-12-12', sort: 1, packs: [] },
+  { id: 'home-1212', slot: 'home', layout: 'card', tag: '12.12', title: '12.12 SPIN & WIN', sub: 'ซื้อที่สาขาครบ ฿1,212 พนักงานหมุนวงล้อให้ ลุ้นแต้ม LINE และของรางวัลทุกบิล', cta: 'ดูสาขาใกล้คุณ', href: '#stores', color: '#F1CD7E', active: true, ends: '2026-12-12', sort: 0, packs: ['chicken', 'salmon', 'tuna'] },
+  { id: 'home-promo', slot: 'home', layout: 'card', tag: 'SALE', title: 'ลดสูงสุด 25%', sub: 'รวมโค้ดส่วนลดทุกแบรนด์ กดรับแล้วใช้ตอนชำระเงิน', cta: 'ดูโปรทั้งหมด', href: '#promos', color: '#E9B4CA', active: true, sort: 1, packs: ['senior', 'duck', 'bonito'] },
   { id: 'home-new', slot: 'home', layout: 'card', tag: 'NEW', title: 'สมาชิกใหม่ลด ฿100', sub: 'สมัครฟรี รับคูปองออเดอร์แรก และเก็บแต้มทุกครั้งที่ซื้อ', cta: 'สมัครสมาชิก', href: '#signup', color: '#FFE38A', active: true, sort: 2, packs: ['puppy', 'lamb'] },
   { id: 'shop-treat', slot: 'shop', layout: 'card', tag: 'TREATS', title: 'ขนมอบช้า ส่วนผสมเดียว', sub: 'หักแบ่งง่าย ไม่เติมเกลือ ใช้ฝึกหรือให้เป็นรางวัล', cta: 'ดูขนมทั้งหมด', href: '#shop-treat', color: '#FFD6E7', active: true, sort: 0, packs: ['jerky', 'crisps', 'dental'] },
 ];
@@ -71,13 +72,13 @@ export async function deleteBanner(id) {
 
 /* ---------- drawing ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const ink = hex => { const n = parseInt((hex || '#FFC23D').slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return (r * 299 + g * 587 + b * 114) / 1000 < 140 ? '#fff' : '#000'; };
+const ink = hex => { const n = parseInt((hex || '#F1CD7E').slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return (r * 299 + g * 587 + b * 114) / 1000 < 140 ? '#fff' : '#000'; };
 const vis = b => b.img ? `<img class="bnr__img" src="${esc(b.img)}" alt="" loading="lazy" decoding="async">`
   : (b.packs || []).filter(byId).slice(0, 3).map((id, i, a) => `<img class="bnr__p bnr__p${a.length}-${i}" src="${thumb(id)}" alt="">`).join('');
 
 /* one card; used by the page slots and by the back-office preview */
 export function bannerCard(b, tag = 'a', i = 0) {
-  const c = b.color || '#FFC23D', open = tag === 'a' ? `a href="${esc(b.href || '#promos')}"` : 'div', close = tag === 'a' ? 'a' : 'div';
+  const c = calm(b.color || '#F1CD7E'), open = tag === 'a' ? `a href="${esc(b.href || '#promos')}"` : 'div', close = tag === 'a' ? 'a' : 'div';
   if (b.layout === 'image' && b.img) return `<${open} class="bnr bnr--art" style="--bc:${c};--k:${i}"><picture>${b.imgM ? `<source media="(max-width:700px)" srcset="${esc(b.imgM)}">` : ''}<img class="bnr__art" data-fit src="${esc(b.img)}" alt="${esc(b.title)}" loading="lazy" decoding="async"></picture></${close}>`;
   return `<${open} class="bnr${b.img ? ' bnr--img' : ''}" style="--bc:${c};--bi:${ink(c)};--k:${i}">
     <i class="bnr__dots" aria-hidden="true"></i>
@@ -86,7 +87,7 @@ export function bannerCard(b, tag = 'a', i = 0) {
     <div class="bnr__v" aria-hidden="true">${vis(b)}</div></${close}>`;
 }
 export function barItem(b, tag = 'a') {
-  const c = b.color || '#14112A';
+  const c = calm(b.color || '#14112A');
   return `<${tag === 'a' ? `a href="${esc(b.href || '#promos')}"` : 'div'} class="tbar__i" style="--bc:${c};--bi:${ink(c)}"><span>${esc(b.title)}</span>${b.cta ? `<b>${esc(b.cta)} →</b>` : ''}</${tag === 'a' ? 'a' : 'div'}>`;
 }
 
