@@ -101,7 +101,7 @@ export function ringBadge(txt, id) {
   <image href="img/mark.svg" x="58" y="58" width="84" height="84"/></svg>`;
 }
 export const eyesSVG = () => `<svg viewBox="0 0 90 60"><g stroke="#000" stroke-width="4"><ellipse cx="30" cy="30" rx="17" ry="26" fill="#fff"/><ellipse cx="66" cy="30" rx="17" ry="26" fill="#fff"/></g><ellipse cx="35" cy="38" rx="8" ry="11"/><ellipse cx="71" cy="38" rx="8" ry="11"/><path d="M4 18l-4-6M4 34H-3" stroke="#000" stroke-width="4" stroke-linecap="round"/></svg>`;
-export const smileySVG = () => `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#FFC23D" stroke="#000" stroke-width="6"/><circle cx="42" cy="50" r="7"/><circle cx="78" cy="50" r="7"/><path d="M34 72c10 16 42 16 52 0" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg>`;
+export const smileySVG = () => `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#F1CD7E" stroke="#000" stroke-width="6"/><circle cx="42" cy="50" r="7"/><circle cx="78" cy="50" r="7"/><path d="M34 72c10 16 42 16 52 0" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg>`;
 export const ICONS = {
   spark: '<path d="M20 0C22 14 26 18 40 20C26 22 22 26 20 40C18 26 14 22 0 20C14 18 18 14 20 0Z"/>',
   plus: '<path d="M16 4h8v12h12v8H24v12h-8V24H4v-8h12z"/>',
@@ -125,7 +125,7 @@ export function jiggle(els) {
    No physics: each piece falls to a precomputed slot in a mound, so it is cheap and never spins or jitters once settled. */
 export class Bowl {
   constructor(canvas) {
-    this.cv = canvas; this.c = canvas.getContext('2d'); this.pieces = []; this.n = 0; this.pet = 'dog'; this.col = '#FFC23D'; this.raf = 0; this.live = false;
+    this.cv = canvas; this.c = canvas.getContext('2d'); this.pieces = []; this.n = 0; this.pet = 'dog'; this.col = '#F1CD7E'; this.raf = 0; this.live = false;
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(canvas); this.size();
   }
   size() {
@@ -188,7 +188,7 @@ export class Bowl {
       c.fillStyle = '#fff';
       for (const s of [-1, 1]) { c.beginPath(); c.moveTo(cx + s * brx * .55, baseY); c.lineTo(cx + s * brx * .75, baseY + rx * .32); c.lineTo(cx + s * brx * .62, baseY + rx * .32); c.lineTo(cx + s * brx * .4, baseY); c.closePath(); c.fill(); c.stroke(); }
       for (const s of [-1, 1]) { c.beginPath(); c.moveTo(cx + s * rx * .78, rimY - ry * .3); c.lineTo(cx + s * rx * .66, rimY - ry * 2.3); c.lineTo(cx + s * rx * .3, rimY - ry * .85); c.closePath(); c.fillStyle = this.col; c.fill(); c.stroke();
-        c.beginPath(); c.moveTo(cx + s * rx * .68, rimY - ry * .65); c.lineTo(cx + s * rx * .64, rimY - ry * 1.7); c.lineTo(cx + s * rx * .44, rimY - ry * .95); c.closePath(); c.fillStyle = '#FF9EC7'; c.fill(); }
+        c.beginPath(); c.moveTo(cx + s * rx * .68, rimY - ry * .65); c.lineTo(cx + s * rx * .64, rimY - ry * 1.7); c.lineTo(cx + s * rx * .44, rimY - ry * .95); c.closePath(); c.fillStyle = '#E9B4CA'; c.fill(); }
     }
     // hard shadow + inside
     c.save(); c.translate(7, 7); body(); c.fillStyle = '#000'; c.fill(); c.restore();

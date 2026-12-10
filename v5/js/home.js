@@ -1,5 +1,6 @@
 import { Pack, raycast, view, thumb, PHONE } from './gl.js';
-import { HERO, byId, baht, bitURL, SHIP_FREE, BRANDS, PRODUCTS } from './data.js';
+import { HERO, HERO_X, heroColor, heroTitle, byId, baht, bitURL, SHIP_FREE, BRANDS, PRODUCTS } from './data.js';
+import { heroCfg } from './heroStore.js';
 import { RM, TOUCH, clamp, lerp, easeIO, bezier, setFlav, addToCart, subtotal, onCart, scrollY_, scrollTo, esc } from './main.js';
 import { sfx } from './sfx.js';
 import { slotHTML, wireSlots } from './banners.js';
@@ -15,15 +16,25 @@ const STEPS = [
 ];
 const ANG = [0, 180, 360, 720];
 
+/* the big backdrop word: "SALMON & SWEET POTATO" → two lines; anything else is balanced into one or two lines */
+function titleLines(t) {
+  const s = String(t || '').trim().toUpperCase(), i = s.indexOf(' & ');
+  if (i > 0) return [s.slice(0, i), s.slice(i + 1)];
+  const w = s.split(/\s+/); if (w.length < 2 || s.length <= 12) return [s];
+  let best = 1, gap = Infinity; for (let k = 1; k < w.length; k++) { const d = Math.abs(w.slice(0, k).join(' ').length - w.slice(k).join(' ').length); if (d < gap) { gap = d; best = k; } }
+  return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
+}
+
 export function mountHome(app, withIntro) {
-  const N = HERO.length;
+  const N = HERO.length, HC = heroCfg(), hasBg = HERO.some(id => HERO_X[id]?.bg);
   app.innerHTML = `
   <section class="hero" id="hero" aria-label="เลือกสูตร">
-    <div class="grid-bg"></div><div class="reveal" id="reveal"></div>
+    <div class="grid-bg"></div><div class="reveal" id="reveal"></div>${hasBg ? '<div class="hero__bg" id="heroBg" aria-hidden="true"></div>' : ''}
     <div class="drift" id="drift" aria-hidden="true">${['spark','plus','paw','bolt','spark','ring','plus','paw','spark'].map((k,i)=>icon(k,'dr'+(i%3))).join('')}</div>
-    <div class="stk" id="stk" aria-hidden="true">
-      <div class="st st-burst" id="stBurst">${starburst('100%','เนื้อแท้')}</div>
-      <div class="st st-ring" id="stRing">${ringBadge('SLOW BAKED ✦ อบช้า ✦ SLOW BAKED ✦ อบช้า ✦','rgP')}</div>
+    <div class="stk${HC.stickers === false ? ' stk--off' : ''}${HC.mascot ? ' stk--m-' + (HC.mascotSide === 'left' ? 'l' : 'r') : ''}" id="stk" aria-hidden="true">
+      ${HC.mascot ? `<div class="st st-mascot"><img src="${esc(HC.mascot)}" alt="" decoding="async"></div>` : ''}
+      <div class="st st-burst" id="stBurst">${starburst(HC.burst || '100%', HC.burstSub || '')}</div>
+      <div class="st st-ring" id="stRing">${ringBadge(`${HC.ring || 'SLOW BAKED ✦ อบช้า'} ✦ ${HC.ring || 'SLOW BAKED ✦ อบช้า'} ✦`,'rgP')}</div>
       <svg class="st st-scrib" id="stScrib" viewBox="0 0 170 110"><path pathLength="1" d="M10 70C4 40 30 18 66 18s62 14 62 34-24 26-42 22-22-20-4-26 46-2 60 24 6 30 6 30" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/></svg>
       <div class="st st-eyes" id="stEyes">${eyesSVG()}</div>
       <div class="st st-smile" id="stSmile">${smileySVG()}</div>
@@ -69,15 +80,15 @@ export function mountHome(app, withIntro) {
         <div class="txt"><h3 id="lvEn"></h3><p class="th" id="lvTh"></p><span class="price" id="lvPrice"></span>
           <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn--ink" id="lvAdd" type="button">ใส่ตะกร้า</button><a class="btn" id="lvMore" href="#">ดูสูตร</a></div></div>
         <div class="slot" id="slot"></div></article>
-      <a class="cell c-pet" href="#shop-dog" style="--c:#FFC23D" data-eyes><div><h3>DOGS</h3><p class="th">น้องหมา</p></div>${dog()}<span class="go" aria-hidden="true">${arrow()}</span></a>
-      <a class="cell c-pet" href="#shop-cat" style="--c:#5DB7F2" data-eyes><div><h3>CATS</h3><p class="th">น้องแมว</p></div>${cat()}<span class="go" aria-hidden="true">${arrow()}</span></a>
+      <a class="cell c-pet" href="#shop-dog" style="--c:#F1CD7E" data-eyes><div><h3>DOGS</h3><p class="th">น้องหมา</p></div>${dog()}<span class="go" aria-hidden="true">${arrow()}</span></a>
+      <a class="cell c-pet" href="#shop-cat" style="--c:#90C0DF" data-eyes><div><h3>CATS</h3><p class="th">น้องแมว</p></div>${cat()}<span class="go" aria-hidden="true">${arrow()}</span></a>
       <div class="cell c-calc"><div><h3>กินวันละเท่าไร</h3>
           <div class="seg" role="group" aria-label="ประเภทน้อง"><button type="button" data-pet="dog" aria-pressed="true">หมา</button><button type="button" data-pet="cat" aria-pressed="false">แมว</button></div>
           <label for="kg">น้ำหนักน้อง <b id="kgv">10</b> กก.</label><input id="kg" type="range" min="1" max="40" value="10" step="0.5">
           <label for="act">กิจกรรม</label><div class="seg" id="act" role="group" aria-label="กิจกรรม"><button type="button" data-a=".9" aria-pressed="false">ชิล</button><button type="button" data-a="1" aria-pressed="true">ปกติ</button><button type="button" data-a="1.25" aria-pressed="false">ซน</button></div></div>
         <div class="bowl"><canvas id="bowlCv" aria-hidden="true"></canvas><span class="bowl__tag disp" id="bowlTag">DOG BOWL</span></div>
         <div class="res"><output id="grams" for="kg">0</output><p>กรัมต่อวัน แบ่ง 2 มื้อ</p><div class="lasts" id="lasts" aria-live="polite"></div><p class="note">ค่าประมาณจากพลังงานของสูตรที่เลือก ปรึกษาสัตวแพทย์สำหรับน้องที่มีโรคประจำตัว</p></div></div>
-      <a class="cell c-pet" href="#shop-treat" style="--c:#FF9EC7"><div><h3>TREATS</h3><p class="th">ขนมรางวัล</p></div><img src="${bitURL('bone')}" alt="" style="width:46%;align-self:flex-end;transform:rotate(-14deg)"><span class="go" aria-hidden="true">${arrow()}</span></a>
+      <a class="cell c-pet" href="#shop-treat" style="--c:#E9B4CA"><div><h3>TREATS</h3><p class="th">ขนมรางวัล</p></div><img src="${bitURL('bone')}" alt="" style="width:46%;align-self:flex-end;transform:rotate(-14deg)"><span class="go" aria-hidden="true">${arrow()}</span></a>
       <div class="cell c-ship"><div><h3>FREE SHIP</h3><p class="th">ส่งฟรีครบ ${baht(SHIP_FREE)}</p></div><div><div class="meter"><i id="shipBar"></i></div><p id="shipTxt"></p></div></div>
       <div class="cell c-trial"><div class="packs"><img src="${thumb('chicken')}" alt=""><img src="${thumb('salmon')}" alt=""><img src="${thumb('tuna')}" alt=""></div>
         <div class="card"><h3 style="font-size:clamp(28px,2.6vw,40px)">ยังไม่แน่ใจ ลองก่อน</h3><p>ซองทดลอง 3 สูตร ซองละ 100 ก. ราคา ${baht(99)} ให้น้องเลือกเอง</p><button class="btn btn--ink" id="trial" type="button">ใส่ชุดทดลองลงตะกร้า</button></div></div>
@@ -112,10 +123,10 @@ export function mountHome(app, withIntro) {
   /* ---------- title / info ---------- */
   const title = $('#title');
   function setTitle(id, dir = 1, instant) {
-    const p = byId(id), [a, b] = p.en.split(' & '), { vw } = view();
+    const p = byId(id), { vw } = view();
     const ctx = setTitle.c || (setTitle.c = document.createElement('canvas').getContext('2d')); ctx.font = '400 100px Anton';
     const size = l => Math.min(PHONE() ? 120 : 300, (vw * .94) * 100 / ctx.measureText(l).width, innerHeight * (PHONE() ? .14 : .3));
-    const lines = [a, '& ' + b];
+    const lines = titleLines(heroTitle(id));
     const old = [...title.querySelectorAll('i')];
     old.forEach((el, k) => { el.style.transitionDelay = k * 11 + 'ms'; el.style.transitionTimingFunction = 'cubic-bezier(.45,0,.75,.3)'; el.style.transform = `translateY(${-110 * dir}%)`; el.style.opacity = 0; });
     const build = () => {
@@ -124,7 +135,7 @@ export function mountHome(app, withIntro) {
       ns.forEach((el, k) => { el.style.transition = 'none'; el.style.transform = `translateY(${110 * dir}%)`; el.style.opacity = 0; });
       title.offsetWidth;
       ns.forEach((el, k) => { el.style.transition = ''; el.style.transitionDelay = (instant ? 0 : 120 + k * 22) + 'ms'; el.style.transform = 'none'; el.style.opacity = 1; });
-      title.setAttribute('aria-label', p.en + ' ' + p.th);
+      title.setAttribute('aria-label', heroTitle(id) + ' ' + p.th);
     };
     if (instant || RM || !old.length) build(); else setTimeout(build, 300);
     $('#hTh').textContent = p.th; $('#hBlurb').textContent = p.blurb;
@@ -155,7 +166,15 @@ export function mountHome(app, withIntro) {
     tw = { tick(now) { const t = D ? clamp((now - t0) / D) : 1; pos = lerp(from, to, glide(t)); if (!fired && t >= .12) { fired = true; if (changed) change(dir); } if (t >= 1) tw = null; } };
     if (!D) tw.tick(t0);
   }
-  function change(dir) { const id = flav(target); sfx('step', { i: HERO.indexOf(id) }); live = HERO.indexOf(id); reveal(byId(id).color); setTitle(id, dir); reseal(); }
+  function change(dir) { const id = flav(target); sfx('step', { i: HERO.indexOf(id) }); live = HERO.indexOf(id); reveal(heroColor(id)); backdrop(id); setTitle(id, dir); reseal(); }
+  /* the backdrop picture of the product in front (crossfades; none = just the colour) */
+  function backdrop(id) {
+    const host = $('#heroBg'); if (!host) return; const u = HERO_X[id]?.bg || '';
+    if (host.dataset.u === u) return; host.dataset.u = u;
+    host.querySelectorAll('img').forEach(x => { x.classList.remove('on'); setTimeout(() => x.remove(), 700); });
+    if (!u) return; const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = u; host.append(im);
+    const show = () => requestAnimationFrame(() => im.classList.add('on')); im.complete ? show() : im.onload = show;
+  }
 
   /* ---------- input ---------- */
   const hero = $('#hero'); let drag = null, vel = 0;
@@ -182,7 +201,7 @@ export function mountHome(app, withIntro) {
 
   /* ---------- calculator ---------- */
   let pet = 'dog', act = 1, bowl = null, bowlOn = false;
-  function calc() { const kg = +$('#kg').value, p = byId(flav(target)); $('#kgv').textContent = kg;
+  function calc() { const kg = +$('#kg').value, p0 = byId(flav(target)), p = p0.kcal ? p0 : byId(HERO.find(id => byId(id)?.kcal) || PRODUCTS.find(x => x.kcal)?.id); $('#kgv').textContent = kg;
     const rer = 70 * Math.pow(kg, .75), mer = rer * (pet === 'dog' ? 1.6 : 1.2) * act, g = Math.round(mer / (p.kcal / 1000)); $('#grams').textContent = g;
     // how long each bag size lasts
     $('#lasts').innerHTML = `<span class="lasts__h">${esc(p.th)} 1 ถุงอยู่ได้</span>` + p.sizes.map(([lab]) => { const m = /([\d.]+)\s*(กก|ก)/.exec(lab); if (!m) return ''; const gr = +m[1] * (m[2] === 'กก' ? 1000 : 1), d = Math.floor(gr / g);
@@ -234,7 +253,7 @@ export function mountHome(app, withIntro) {
   function stormSrc() { const p = byId(flav(target)); if (stormFor === p.id) return; stormFor = p.id; pieces.forEach((pc, i) => pc.im.src = bitURL(pc.own ? p.bits[i % p.bits.length] : pc.k)); }
 
   /* ---------- entrance (called when the loader foam opens) ---------- */
-  setTitle(flav(target), 1, true); setFlav(byId(flav(target)).color);
+  setTitle(flav(target), 1, true); setFlav(heroColor(flav(target))); backdrop(flav(target));
   if (!withIntro) pos = 1;
   let entered = false, opened = false, tip = 0, tipTw = null;
   const pour = new Pour($('#pour'));

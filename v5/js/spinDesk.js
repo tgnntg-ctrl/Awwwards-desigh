@@ -2,9 +2,9 @@
    1 receipt = 1 spin. A gift group opens a picker for the customer. Points go out through LINE OA: staff open the QR for that
    one spin on this screen, the customer scans it, staff tick "scanned". The QR is never shown anywhere else, every opening is
    counted, and once ticked it can't be opened again, so one spin can't be scanned over and over.
-   Tabs: points + QR, online pickups, customers, history, stock, settings. Data: spinStore (Supabase or this browser).
+   Tabs: points + QR, online pickups, customers, history, stock (with each gift's tier), odds per branch, settings. Data: spinStore (Supabase or this browser).
    "จอลูกค้า" blows the wheel up to the whole screen so the customer can watch it turn. ---------- */
-import { TIERS, GIFT_TIERS, ids, items, live, inStock, giftsLeft, slots, pick, dayKey, wheelSVG, turn, picHTML, winPop, qrPop, slipPop, tint, canStore, fromFile, save } from './spin.js';
+import { TIERS, GIFT_TIERS, ids, items, live, inStock, giftsLeft, slots, draw, layout, oddsKeys, oddsOf, equalW, chances, r1, dayKey, wheelSVG, turn, picHTML, winPop, qrPop, slipPop, tint, canStore, fromFile, save } from './spin.js';
 import { store } from './spinStore.js';
 import { RM, esc, toast } from './main.js';
 import { sfx } from './sfx.js';
@@ -32,6 +32,7 @@ function customers(db) {
 export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
   let db = null, br = null, real = true, busy = false, rot = 0, pane = 'pts', big = false, choice = null, pendingFile = null;
   let q = '', lf = 'all', openCust = null, alive = true, poll = 0, pin = '';
+  let od = null, odB = null, obi = 0; /* odds draft for branch odB, selected band */
   const form = { bill: '', amount: '', staff: who || store.session()?.name || '', phone: '', name: '' };
   const S = () => store.session();
   const mgr = () => canEdit && (!store.cloud || S()?.role === 'manager');
@@ -115,9 +116,9 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
         </article>
       </div>
       <article class="acard spd__tabs">
-        <div class="spd__tabbar" role="tablist">${[['pts', `แต้ม · QR LINE`, ptsWait.length], ['web', 'รับของออนไลน์', webWait.length], ['cust', 'ลูกค้า', cs.length], ['log', 'ประวัติ'], ['stock', 'ของรางวัล'], ['set', 'ตั้งค่า']].map(([k, l, n]) => `<button type="button" role="tab" data-pane="${k}" aria-selected="${pane === k}">${l}${n != null ? `<em>${fmt(n)}</em>` : ''}</button>`).join('')}</div>
+        <div class="spd__tabbar" role="tablist">${[['pts', `แต้ม · QR LINE`, ptsWait.length], ['web', 'รับของออนไลน์', webWait.length], ['cust', 'ลูกค้า', cs.length], ['log', 'ประวัติ'], ['stock', 'ของรางวัล'], ['odds', 'โอกาส %'], ['set', 'ตั้งค่า']].map(([k, l, n]) => `<button type="button" role="tab" data-pane="${k}" aria-selected="${pane === k}">${l}${n != null ? `<em>${fmt(n)}</em>` : ''}</button>`).join('')}</div>
         ${['pts', 'web', 'cust', 'log'].includes(pane) ? `<div class="spd__find"><input id="spdQ" type="search" placeholder="${pane === 'cust' ? 'ค้นหาชื่อ หรือเบอร์' : 'ค้นหาโค้ด W… เลขรายการ เบอร์ หรือชื่อ'}" value="${esc(q)}" aria-label="ค้นหา">${pane === 'log' ? `<div class="spd__chips" role="group" aria-label="กรอง">${[['all', 'ทั้งหมด'], ['pts', 'แต้ม'], ['gift', 'ของรางวัล'], ['open', 'ยังไม่เสร็จ'], ['web', 'ออนไลน์']].map(([k, l]) => `<button type="button" data-lf="${k}" aria-pressed="${lf === k}">${l}</button>`).join('')}</div>` : ''}</div>` : ''}
-        <div class="spd__pane">${({ pts: paneP, web: paneW, cust: paneC, stock: paneS, log: paneL, set: paneSet })[pane](ptsWait, webWait, cs)}</div>
+        <div class="spd__pane">${({ pts: paneP, web: paneW, cust: paneC, stock: paneS, odds: paneO, log: paneL, set: paneSet })[pane](ptsWait, webWait, cs)}</div>
       </article>`;
     document.getElementById('spdRot').style.transform = `rotate(${rot}deg)`;
     document.body.classList.toggle('spd-big', big);
@@ -138,14 +139,65 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
         ${c.open ? `<i class="spd__tag">ค้าง ${c.open}</i>` : '<i class="spd__tag ok">ครบ</i>'}</button>
         ${openCust === c.phone ? `<ol class="spc__recs">${c.recs.slice().sort((a, b) => b.at - a.at).map(r => `<li><span>${tm(r.at)}</span><span>${esc(db.branches[r.b]?.name || r.b)}</span><span>${r.src === 'web' ? 'ออนไลน์' : 'หน้าร้าน'} · ${esc(r.bill)}</span><b>${esc(resultOf(r))}</b><i class="spd__tag${['pts-ok', 'done'].includes(r.st) ? ' ok' : ''}">${ST[r.st] || r.st}</i></li>`).join('')}</ol>` : ''}</li>`).join('')}</ul>` : `<p class="empty">${q ? 'ไม่พบลูกค้าที่ค้นหา' : 'ยังไม่มีลูกค้า ใส่เบอร์ตอนรับสิทธิ์เพื่อเก็บประวัติ'}</p>`)
       + (anon ? `<p class="spd__hint">มีอีก ${fmt(anon)} สิทธิ์ที่ไม่ได้ใส่เบอร์ลูกค้า (ดูในประวัติ)</p>` : ''); };
-  const paneS = () => { const ed = mgr(); return `<ul class="spd__stock">${items(db, br).map(x => { const T = TIERS[x.tier]; return `<li class="${x.active === false ? 'off' : ''}"><span class="spd__gi" style="--c:${tint(T)}">${esc(x.emoji)}</span><div><b>${esc(x.name)}</b><small>${T.th} · ตั้งต้น ${fmt(x.original)}</small></div>
-      ${ed ? `<input type="number" min="0" max="99999" step="1" value="${x.remaining}" data-q="${esc(x.id)}" aria-label="คงเหลือ ${esc(x.name)}"><button type="button" class="spd__mini" data-hide="${esc(x.id)}">ซ่อน</button>` : `<b class="disp spd__n">${fmt(x.remaining)}</b>`}</li>`; }).join('')}</ul>
-    ${ed ? `<div class="spd__row"><button type="button" class="abtn y" data-act="saveStock">บันทึกจำนวน</button></div>
+  const paneS = () => { const ed = mgr(); return `<ul class="spd__stock">${items(db, br).map(x => { const T = TIERS[x.tier]; return `<li class="${x.active === false ? 'off' : ''}"><span class="spd__gi" style="--c:${tint(T)}">${esc(x.emoji)}</span><div><b>${esc(x.name)}</b><small>${ed ? '' : T.th + ' · '}ตั้งต้น ${fmt(x.original)}</small></div>
+      ${ed ? `<label class="spd__tier" style="--c:${tint(T)}"><span class="sr">ระดับ ${esc(x.name)}</span><select data-tier="${esc(x.id)}">${giftTiers().map(t => `<option value="${t}"${t === x.tier ? ' selected' : ''}>${TIERS[t].th}</option>`).join('')}</select></label><input type="number" min="0" max="99999" step="1" value="${x.remaining}" data-q="${esc(x.id)}" aria-label="คงเหลือ ${esc(x.name)}"><button type="button" class="spd__mini" data-hide="${esc(x.id)}">ซ่อน</button>` : `<b class="disp spd__n">${fmt(x.remaining)}</b>`}</li>`; }).join('')}</ul>
+    ${ed ? `<div class="spd__row"><button type="button" class="abtn y" data-act="saveStock">บันทึกจำนวนและระดับ</button></div>
     <details class="spd__add"><summary>เพิ่มของรางวัลให้สาขา${esc(B().name)}</summary><div class="spd__addg">
       <label class="spd__f"><span>ชื่อ</span><input id="spdNN" maxlength="80"></label><label class="spd__f"><span>ไอคอน</span><input id="spdNE" maxlength="8" value="🎁"></label>
-      <label class="spd__f"><span>กลุ่ม</span><select id="spdNT">${(br === 'ekkamai' ? ['basic', 'special', 'grand'] : GIFT_TIERS).map(t => `<option value="${t}">${TIERS[t].th}</option>`).join('')}</select></label>
+      <label class="spd__f"><span>กลุ่ม</span><select id="spdNT">${giftTiers().map(t => `<option value="${t}">${TIERS[t].th}</option>`).join('')}</select></label>
       <label class="spd__f"><span>จำนวน</span><input id="spdNQ" type="number" min="1" max="99999" value="1"></label></div>
       <button type="button" class="abtn" data-act="addItem">เพิ่มรายการ</button></details>` : `<p class="spd__hint">${store.cloud ? 'แก้จำนวนของได้ด้วย PIN ผู้จัดการ' : 'บัญชีของคุณดูได้อย่างเดียว'}</p>`}`; };
+  const giftTiers = () => br === 'ekkamai' ? ['basic', 'special', 'grand'] : GIFT_TIERS;
+
+  /* ---------- odds: equal slots, or a % per group that can step up with the receipt total ---------- */
+  const draft = () => { if (odB !== br || !od) { od = JSON.parse(JSON.stringify(oddsOf(db, br))); odB = br; obi = 0; } return od; };
+  const sum = w => r1(oddsKeys(br).reduce((a, k) => a + (+w[k] || 0), 0));
+  const bandName = (o, i) => i === 0 ? `฿${fmt(db.threshold)} ขึ้นไป` : `฿${fmt(o.bands[i].min)} ขึ้นไป`;
+  const barHTML = w => { const t = sum(w) || 1; return oddsKeys(br).map(k => { const v = +w[k] || 0, T = TIERS[k];
+    return v > 0 ? `<i style="--c:${T.c};--k:${T.ink};flex:${v / t}" title="${T.th} ${v}%"><span>${v >= 10 ? `${T.short} ${v}%` : ""}</span></i>` : ''; }).join(''); };
+  const paneO = () => {
+    const o = draft(), ed = mgr(), L = layout(br), tier = o.mode === 'tier', bi = Math.min(obi, o.bands.length - 1), b = o.bands[bi], w = tier ? b.w : equalW(br);
+    const now = chances(db, br, tier ? (bi ? b.min : null) : null), sold = oddsKeys(br).filter(k => TIERS[k].gift && !(now[k] > 0));
+    const s0 = sum(w), good = Math.abs(s0 - 100) < .05;
+    return `<div class="spo">
+      <div class="spo__mode" role="radiogroup" aria-label="รูปแบบโอกาส">
+        <button type="button" role="radio" data-om="equal" aria-checked="${!tier}"${ed ? '' : ' disabled'}><i aria-hidden="true">⚖️</i><b>เท่ากันทุกช่อง</b><small>12 ช่อง ช่องละ 8.3% ทุกยอดซื้อ</small></button>
+        <button type="button" role="radio" data-om="tier" aria-checked="${tier}"${ed ? '' : ' disabled'}><i aria-hidden="true">🎯</i><b>ตั้ง % ตามระดับ</b><small>ยอดซื้อสูง ให้โอกาสดีขึ้นได้</small></button>
+      </div>
+      ${tier ? `<div class="spo__bands" role="tablist" aria-label="ขั้นยอดซื้อ">${o.bands.map((x, i) => `<button type="button" role="tab" data-ob="${i}" aria-selected="${i === bi}"><small>ขั้น ${i + 1}</small>${bandName(o, i)}</button>`).join('')}
+        ${ed && o.bands.length < 4 ? `<button type="button" class="spo__add" data-oa="add">+ เพิ่มขั้นยอดซื้อ</button>` : ''}</div>
+        ${bi > 0 ? `<div class="spo__min"><label class="spd__f"><span>ขั้นนี้ใช้กับยอดซื้อตั้งแต่ (บาท)</span><input id="spoMin" type="number" min="${db.threshold + 1}" step="1" value="${b.min}"${ed ? '' : ' disabled'}></label>${ed ? `<button type="button" class="spd__mini" data-oa="del">ลบขั้นนี้</button>` : ''}</div>`
+          : `<p class="spd__hint">ขั้นแรกใช้กับทุกบิลตั้งแต่ยอดขั้นต่ำ ฿${fmt(db.threshold)} และหมุนออนไลน์${o.bands.length > 1 ? ' · บิลที่ถึงขั้นถัดไปจะใช้ % ของขั้นนั้นแทน' : ''}</p>`}` : ''}
+      <div class="spo__bar" id="spoBar" aria-hidden="true">${barHTML(w)}</div>
+      <ul class="spo__rows">${oddsKeys(br).map(k => { const T = TIERS[k], n = L.filter(x => x === k).length, v = +w[k] || 0, out = sold.includes(k);
+        return `<li style="--c:${tint(T)}"><span class="spo__sw" style="--c:${T.c};--k:${T.ink}">${T.pts ? `<b class="disp">${T.pts}</b>` : esc(T.short)}</span>
+          <div><b>${T.th}</b><small>${n} ช่อง${out ? ' · <em>ของหมด ตกเป็น 1 แต้ม</em>' : ''}</small></div>
+          ${tier && ed ? `<input type="range" min="0" max="100" step="0.5" value="${v}" data-ok-r="${k}" aria-label="% ${T.th}"><label class="spo__n"><input type="number" min="0" max="100" step="0.1" value="${v}" data-ok-n="${k}" aria-label="% ${T.th}"><span>%</span></label>`
+            : `<span class="spo__meter"><i style="width:${Math.min(100, v)}%"></i></span><b class="disp spo__v">${v}%</b>`}</li>`; }).join('')}</ul>
+      <div class="spo__foot"><p class="spo__tot${good ? ' ok' : ''}" id="spoTot">รวม <b class="disp">${s0}%</b> <span>${good ? 'ครบ 100 พอดี' : 'ต้องรวมให้ได้ 100%'}</span></p>
+        ${tier && ed ? `<button type="button" class="spd__mini" data-oa="fit">ปรับให้รวม 100%</button><button type="button" class="spd__mini" data-oa="even">เริ่มจากค่าเท่ากัน</button>` : ''}</div>
+      ${ed ? `<div class="spd__row"><button type="button" class="abtn y" data-act="saveOdds">บันทึกโอกาส · ${esc(B().name)}</button></div>` : `<p class="spd__hint">${store.cloud ? 'ตั้งโอกาสได้ด้วย PIN ผู้จัดการ' : 'บัญชีของคุณดูได้อย่างเดียว'}</p>`}
+      <p class="spd__hint">วงล้อยังแบ่ง 12 ช่องเท่าเดิม แต่ระบบสุ่มตาม % ที่ตั้งไว้ (สุ่มบนเซิร์ฟเวอร์) ของรางวัลกลุ่มไหนหมด % ของกลุ่มนั้นจะออกเป็น 1 แต้มแทน</p>
+    </div>`;
+  };
+  function wireOdds() {
+    const $ = s => root.querySelector(s); if (!$('.spo')) return;
+    const o = draft(), b = () => o.bands[Math.min(obi, o.bands.length - 1)];
+    const live2 = () => { const w = b().w, s0 = sum(w), good = Math.abs(s0 - 100) < .05; $('#spoBar').innerHTML = barHTML(w);
+      const t = $('#spoTot'); t.classList.toggle('ok', good); t.innerHTML = `รวม <b class="disp">${s0}%</b> <span>${good ? 'ครบ 100 พอดี' : 'ต้องรวมให้ได้ 100%'}</span>`; };
+    root.querySelectorAll('[data-om]').forEach(x => x.onclick = () => { const m = x.dataset.om; if (m === o.mode) return; sfx('toggle');
+      o.mode = m; if (m === 'tier' && !(o.bands[0]?.w && sum(o.bands[0].w))) o.bands = [{ min: 0, w: equalW(br) }]; obi = 0; paint(); });
+    root.querySelectorAll('[data-ob]').forEach(x => x.onclick = () => { obi = +x.dataset.ob; sfx('tap'); paint(); });
+    root.querySelectorAll('[data-ok-r],[data-ok-n]').forEach(i => i.oninput = () => { const k = i.dataset.okR || i.dataset.okN, v = Math.max(0, Math.min(100, r1(+i.value || 0)));
+      b().w[k] = v; const pair = root.querySelector(i.dataset.okR ? `[data-ok-n="${k}"]` : `[data-ok-r="${k}"]`); if (pair) pair.value = v; live2(); });
+    const mi = $('#spoMin'); if (mi) mi.onchange = () => { b().min = Math.max(db.threshold + 1, Math.round(+mi.value || 0)); paint(); };
+    root.querySelectorAll('[data-oa]').forEach(x => x.onclick = () => { const a = x.dataset.oa; sfx('tap');
+      if (a === 'add') { const last = o.bands.reduce((m, y) => Math.max(m, y.min), db.threshold); o.bands.push({ min: Math.ceil((last + db.threshold) / 500) * 500 + (last < db.threshold * 2 ? 1000 : 0), w: { ...b().w } }); o.bands.sort((p, c) => p.min - c.min); obi = o.bands.length - 1; }
+      if (a === 'del') { o.bands.splice(obi, 1); obi = Math.max(0, obi - 1); }
+      if (a === 'even') b().w = equalW(br);
+      if (a === 'fit') { const w = b().w, t = sum(w); if (!(t > 0)) b().w = equalW(br); else { const ks = oddsKeys(br); ks.forEach(k => w[k] = r1((+w[k] || 0) * 100 / t)); const big = ks.reduce((m, k) => (+w[k] > +w[m] ? k : m), ks[0]); w[big] = r1(w[big] + 100 - sum(w)); } }
+      paint(); });
+  }
   const paneL = () => { const l = db.records.filter(r => r.real !== false).filter(hit).filter(r => lf === 'all' || (lf === 'pts' ? r.pts : lf === 'gift' ? !r.pts : lf === 'web' ? r.src === 'web' : ['choose', 'won', 'pts'].includes(r.st))).slice().sort((a, b) => b.at - a.at);
     return l.length ? `<div class="spd__tbl"><table><thead><tr><th>เวลา</th><th>สาขา</th><th>รายการ / โค้ด</th><th>ยอด</th><th>ลูกค้า</th><th>ผล</th><th>สถานะ</th><th>พนักงาน</th></tr></thead><tbody>${l.slice(0, 300).map(r => `<tr><td>${tm(r.at)}</td><td>${esc(db.branches[r.b]?.name || r.b)}</td><td>${esc(r.bill)}</td><td>${r.amount == null ? 'ออนไลน์' : '฿' + fmt(r.amount)}</td><td>${esc(r.name || '')} ${esc(r.acct || '')}</td><td>${esc(resultOf(r))}</td><td><i class="spd__tag${['pts-ok', 'done'].includes(r.st) ? ' ok' : ''}">${ST[r.st] || r.st}</i>${r.qrViews ? ` <small>QR ${r.qrViews}×</small>` : ''}</td><td>${esc(r.okBy || r.givenBy || r.staff || '')}</td></tr>`).join('')}</tbody></table></div>${l.length > 300 ? `<p class="spd__hint">แสดง 300 จาก ${fmt(l.length)} รายการ ดาวน์โหลด Excel เพื่อดูทั้งหมด</p>` : ''}` : `<p class="empty">${q || lf !== 'all' ? 'ไม่พบรายการ' : 'ยังไม่มีการใช้สิทธิ์จริง'}</p>`; };
   const paneSet = () => mgr() ? `<div class="spd__addg"><label class="spd__f"><span>ยอดซื้อขั้นต่ำ (บาท)</span><input id="spdTh" type="number" min="0" step="1" value="${db.threshold}"></label><label class="spd__f"><span>วันที่กิจกรรม</span><input id="spdDate" type="date" value="${esc(db.date)}"></label>
@@ -163,6 +215,7 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
     $('#spdGo').onclick = go;
     $('#spdGo2').onclick = () => { $('#spdStage').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); go(); };
     root.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
+    wireOdds();
     root.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => openQr(b.dataset.qr));
     root.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => ptsDone(b.dataset.ok));
     root.querySelectorAll('[data-give]').forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await store.give(b.dataset.give, who); log('spin', `มอบ ${r.itemName} ให้สมาชิก โค้ด ${r.bill}`, r.bill); sfx('bell'); toast(`มอบ ${r.itemName} แล้ว`); } catch (e) { fail(e); } refresh(); });
@@ -182,13 +235,21 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
     if (a === 'restoreNo') { pendingFile = null; return paint(); }
     if (a === 'restoreOk') { save(pendingFile.d); log('spin', `นำเข้าข้อมูลจาก ${pendingFile.name}`); pendingFile = null; rot = 0; toast('นำเข้าข้อมูลแล้ว'); return refresh(); }
     try {
-      if (a === 'saveStock') { const ch = []; root.querySelectorAll('[data-q]').forEach(i => { const x = B().items.find(y => y.id === i.dataset.q), v = Math.round(+i.value);
-          if (x && Number.isFinite(v) && v >= 0 && v !== x.remaining) ch.push({ id: x.id, remaining: v }); });
+      if (a === 'saveStock') { const ch = []; root.querySelectorAll('[data-q]').forEach(i => { const x = B().items.find(y => y.id === i.dataset.q), v = Math.round(+i.value), t = root.querySelector(`[data-tier="${CSS.escape(i.dataset.q)}"]`)?.value;
+          if (!x) return; const nv = Number.isFinite(v) && v >= 0 ? v : x.remaining, nt = t && t !== x.tier ? t : null; /* always send remaining: an older server function would read a missing one as 0 */
+          if (nv !== x.remaining || nt) ch.push({ id: x.id, remaining: nv, ...(nt ? { tier: nt } : {}) }); });
         if (!ch.length) return toast('ไม่มีอะไรเปลี่ยน');
         await store.setStock(br, ch, who); log('spin', `ปรับจำนวนของรางวัล ${ch.length} รายการ (${B().name})`); toast(`บันทึก ${ch.length} รายการแล้ว`); return refresh(); }
       if (a === 'addItem') { const name = $('#spdNN').value.trim(), qty = Math.round(+$('#spdNQ').value), tier = $('#spdNT').value;
         if (!name) return toast('ใส่ชื่อของรางวัลก่อน'); if (!(qty > 0)) return toast('จำนวนต้องมากกว่า 0');
         await store.addPrize(br, { name, emoji: $('#spdNE').value.trim() || '🎁', tier, qty }); log('spin', `เพิ่มของรางวัล ${name} ×${qty} (${B().name})`); toast('เพิ่มแล้ว'); return refresh(); }
+      if (a === 'saveOdds') { const o = draft();
+        if (o.mode === 'tier') { const bad = o.bands.findIndex(x => Math.abs(sum(x.w) - 100) >= .05);
+          if (bad >= 0) { obi = bad; paint(); return toast(`ขั้น ${bandName(o, bad)} รวมได้ ${sum(o.bands[bad].w)}% ต้องรวมเป็น 100%`); }
+          const mins = o.bands.slice(1).map(x => x.min); if (new Set(mins).size !== mins.length) return toast('มีขั้นยอดซื้อซ้ำกัน');
+          o.bands.sort((p, c) => p.min - c.min); o.bands[0].min = 0; }
+        const out = o.mode === 'tier' ? { mode: 'tier', bands: o.bands.map(x => ({ min: x.min, w: Object.fromEntries(oddsKeys(br).map(k => [k, r1(+x.w[k] || 0)])) })) } : { mode: 'equal' };
+        await store.setOdds(br, out, who); log('spin', `ตั้งโอกาส ${o.mode === 'tier' ? `ตามระดับ ${out.bands.length} ขั้น` : 'เท่ากันทุกช่อง'} (${B().name})`); sfx('bell'); toast('บันทึกโอกาสแล้ว'); od = null; return refresh(); }
       if (a === 'saveSet') { const th = Math.round(+$('#spdTh').value), d = $('#spdDate').value, webOpen = $('#spdWeb').value === '1';
         if (!(th >= 0)) return toast('ยอดขั้นต่ำไม่ถูกต้อง'); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('เลือกวันที่กิจกรรม');
         await store.setSettings({ threshold: th, date: d, webOpen }); log('spin', `ตั้งค่าขั้นต่ำ ฿${th} วันที่ ${d} ออนไลน์${webOpen ? 'เปิด' : 'ปิด'}`); toast('บันทึกการตั้งค่าแล้ว'); return refresh(); }
@@ -218,7 +279,7 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
     const lockUI = on => { btn.disabled = on; root.querySelectorAll('[data-b],[data-mode],#spdGo2').forEach(b => b.disabled = on); };
     if (!real) {
       busy = true; lockUI(true); res.className = 'spd__res'; res.textContent = 'กำลังหมุน…';
-      const sl = slots(db, br), i = pick(sl.length), t = sl[i], T = TIERS[t]; sfx('spin');
+      const amt0 = form.amount === '' ? null : +form.amount, sl = slots(db, br), i = draw(db, br, Number.isFinite(amt0) ? amt0 : null), t = sl[i], T = TIERS[t]; sfx('spin');
       rot = await turn(root.querySelector('#spdRot'), i, sl.length, { from: rot, reduce: RM, onTick: () => sfx('tap') });
       sfx(T.gift ? 'bell' : 'pop'); busy = false; lockUI(false);
       res.innerHTML = `<b>${T.th}</b> · ทดลอง ไม่บันทึก`; res.classList.add('on');

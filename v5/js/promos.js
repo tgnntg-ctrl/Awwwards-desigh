@@ -1,13 +1,15 @@
 /* ---------- promotions: one pinned scroll story (brand carousel -> brand promos -> manifesto -> lineup)
    followed by a plain list of every promo, filterable by brand. Promos and codes are samples. */
-import { BRANDS, byId, baht } from './data.js';
+import { BRANDS, byId, baht, ALL } from './data.js';
 import { Pack, raycast, view, thumb, PHONE } from './gl.js';
 import { RM, TOUCH, clamp, lerp, easeIO, esc, scrollY_, scrollTo, toast, setFlav } from './main.js';
 import { PROMOS, shown, condText } from './codes.js';
 import { sfx } from './sfx.js';
 
 export { PROMOS };
-const HEROP = { aap: 'chicken', kibbo: 'beef', neko: 'tuna', muncho: 'jerky', pawlab: 'senior' };
+const HEROP0 = { aap: 'chicken', kibbo: 'beef', neko: 'tuna', muncho: 'jerky', pawlab: 'senior' };
+/* a brand added later in the back office has no showcase pack: use its first product, else the house pack */
+const HEROP = new Proxy(HEROP0, { get: (o, k) => (o[k] && byId(o[k]) ? o[k] : (ALL.find(p => p.brand === k) || ALL[0])?.id) });
 const promosOf = b => shown(b);
 const maxOff = b => { const pc = promosOf(b).filter(p => p.off.endsWith('%')).map(p => parseInt(p.off)); return pc.length ? `ลดสูงสุด ${Math.max(...pc)}%` : 'ของแถมและส่วนลดพิเศษ'; };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -20,7 +22,7 @@ export function copyCode(code) {
   sfx('copy'); const ok = () => toast(`คัดลอกโค้ด ${code} แล้ว ใช้ตอนชำระเงินได้เลย`);
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(ok, () => toast(`โค้ดคือ ${code}`)); else toast(`โค้ดคือ ${code}`);
 }
-export const ALLB = { id: 'all', name: 'ทุกแบรนด์', th: 'ใช้ได้ทั้งร้าน', color: '#FFC23D' };
+export const ALLB = { id: 'all', name: 'ทุกแบรนด์', th: 'ใช้ได้ทั้งร้าน', color: '#F1CD7E' };
 export const coupon = (p, prev) => { const br = p.b === 'all' ? ALLB : BRANDS.find(b => b.id === p.b) || ALLB, c = condText(p), pid = p.pid && byId(p.pid) ? p.pid : ''; return `<article class="cp" style="--bc:${br.color}">
   <div class="cp__stub"><span class="cp__off disp">${esc(p.off)}</span><span class="cp__br">${esc(br.name)}</span></div>
   <div class="cp__body"><p class="cp__tag">${esc(p.tag)}</p><h3 class="cp__h">${esc(p.th)}</h3><p class="cp__p">${esc(p.body)}</p>

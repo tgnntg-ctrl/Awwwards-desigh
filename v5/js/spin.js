@@ -61,7 +61,7 @@ export function fromFile(o) {
   const branches = {};
   for (const [k, b] of Object.entries(o.branches)) {
     if (!b || !Array.isArray(b.items)) throw new Error(`ข้อมูลสาขา ${k} ไม่ครบ`);
-    branches[k] = { name: String(b.name || k), items: b.items.map(x => ({ id: String(x.id), name: String(x.name), emoji: String(x.emoji || '🎁'), tier: TIERS[x.tier] ? x.tier : 'basic',
+    branches[k] = { name: String(b.name || k), ...(b.odds && typeof b.odds === 'object' ? { odds: b.odds } : {}), items: b.items.map(x => ({ id: String(x.id), name: String(x.name), emoji: String(x.emoji || '🎁'), tier: TIERS[x.tier] ? x.tier : 'basic',
       original: Math.max(0, +x.original || 0), remaining: Math.max(0, +x.remaining || 0), ...(x.archived ? { archived: true } : {}), ...(x.active === false ? { active: false } : {}) })) };
   }
   if (!Object.keys(branches).length) throw new Error('ไฟล์นี้ไม่มีสาขา');
@@ -75,12 +75,44 @@ export const items = (d, b) => (d.branches[b]?.items || []).filter(x => !x.archi
 export const live = (d, b) => items(d, b).filter(x => x.active !== false);
 export const inStock = (d, b, tier) => live(d, b).filter(x => (tier === 'extras' ? ['basic', 'special', 'grand'].includes(x.tier) : x.tier === tier) && x.remaining > 0);
 export const giftsLeft = (d, b) => live(d, b).reduce((a, x) => a + x.remaining, 0);
+/* the wheel as drawn before stock is looked at: 9 point slots and the branch's 3 gift groups */
+export const layout = b => ['p1', 'p2', 'p1', 'p2', 'p1', 'p3', 'p1', 'p2', 'p3', ...(b === 'ekkamai' ? ['basic', 'special', 'grand'] : ['duck', 'scoop', 'extras'])];
+export const oddsKeys = b => [...new Set(layout(b))];
 export function slots(d, b) {
-  const bonus = b === 'ekkamai' ? ['basic', 'special', 'grand'] : ['duck', 'scoop', inStock(d, b, 'extras').length ? 'extras' : 'p3'];
-  return ['p1', 'p2', 'p1', 'p2', 'p1', 'p3', 'p1', 'p2', 'p3', ...bonus].map(v => !v.startsWith('p') && !inStock(d, b, v).length ? 'p1' : v);
+  return layout(b).map(v => v === 'extras' && !inStock(d, b, v).length ? 'p3' : v).map(v => !v.startsWith('p') && !inStock(d, b, v).length ? 'p1' : v);
 }
 /* fair pick: every slot has the same chance, from the browser's crypto source */
 export function pick(n) { const a = new Uint32Array(1), lim = Math.floor(2 ** 32 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; }
+
+/* ---------- odds. Per branch: { mode: 'equal' | 'tier', bands: [{ min, w: { p1: %, p2: %, … } }] }
+   equal: every one of the 12 slots has the same chance. tier: each group gets its %, shared by that group's slots.
+   bands: a bigger receipt uses the highest band it reaches (online spins have no receipt: first band).
+   A gift group that has run out keeps its % but lands as 1 point, like the wheel shows. The server does the same. ---------- */
+export const r1 = n => Math.round(n * 10) / 10;
+export function equalW(b) {
+  const L = layout(b), w = {}; for (const k of oddsKeys(b)) w[k] = r1(L.filter(x => x === k).length / L.length * 100);
+  w.p1 = r1(w.p1 + 100 - Object.values(w).reduce((a, v) => a + v, 0)); return w;
+}
+export const oddsOf = (d, b) => { const o = d.branches[b]?.odds; return o && o.mode === 'tier' && Array.isArray(o.bands) && o.bands.length ? o : { mode: 'equal', bands: [{ min: 0, w: equalW(b) }] }; };
+export function bandOf(o, amount) {
+  const bs = o.bands.slice().sort((a, c) => a.min - c.min); let k = bs[0];
+  if (amount != null) for (const x of bs) if (amount >= x.min) k = x;
+  return k;
+}
+/* weight of each of the 12 slots (integers, for a fair pick) */
+export function weights(d, b, amount) {
+  const L = layout(b), o = oddsOf(d, b); if (o.mode !== 'tier') return L.map(() => 1);
+  const w = bandOf(o, amount).w || {}; return L.map(k => Math.round(Math.max(0, +w[k] || 0) * 100000 / L.filter(x => x === k).length));
+}
+export function draw(d, b, amount) {
+  const ws = weights(d, b, amount), tot = ws.reduce((a, v) => a + v, 0); if (!(tot > 0)) return pick(ws.length);
+  let r = pick(tot); for (let i = 0; i < ws.length; i++) { if (r < ws[i]) return i; r -= ws[i]; } return ws.length - 1;
+}
+/* what actually comes out right now, by group, in % (sold-out groups fold into 1 point) */
+export function chances(d, b, amount) {
+  const ws = weights(d, b, amount), sl = slots(d, b), tot = ws.reduce((a, v) => a + v, 0) || 1, out = {};
+  sl.forEach((t, i) => { out[t] = (out[t] || 0) + ws[i] / tot * 100; }); return out;
+}
 export const normBill = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
 export const usedBill = (d, bill) => d.records.find(r => r.real && normBill(r.bill) === normBill(bill));
 export const dayKey = t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
@@ -99,7 +131,7 @@ export function wheelSVG(sl, { id = 'w', hub = true } = {}) {
     <defs><radialGradient id="${id}Rim" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3A3160"/><stop offset="1" stop-color="${INK}"/></radialGradient></defs><circle r="252" fill="url(#${id}Rim)"/>${bulbs}
     <g class="sw__rot" id="${id}">${slices}${seps}<circle r="${R}" fill="none" stroke="${INK}" stroke-width="5"/><circle r="${R - 9}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/></g>
     ${hub ? `<circle r="58" fill="${INK}"/><circle r="51" fill="#fff"/><circle r="45" fill="${INK}"/><text class="sw__hub" y="4">12.12</text><text class="sw__hs" y="24">SPIN</text>` : ''}
-    <g class="sw__ptr" transform="translate(0 -236)"><path d="M-24 -26H24L0 30Z" fill="${INK}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cy="-8" r="6" fill="#FF9EC7"/></g>
+    <g class="sw__ptr" transform="translate(0 -236)"><path d="M-24 -26H24L0 30Z" fill="${INK}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cy="-8" r="6" fill="#E9B4CA"/></g>
   </svg>`;
 }
 export function star(fill, r = 10) { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, q = i % 2 ? r * .45 : r; p.push(`${(Math.cos(a) * q).toFixed(1)},${(Math.sin(a) * q).toFixed(1)}`); } return `<polygon points="${p.join(' ')}" fill="${fill}" stroke="${INK}" stroke-width="1.5"/>`; }
@@ -129,7 +161,7 @@ export const webCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a =
    o: { kicker, title, item?, pts?, color, ink, sub, code, codeNote, actions: [{ label, href?, primary?, onClick? }] } → close() */
 export function winPop(o) {
   const el = document.createElement('div'); el.className = 'spw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spwH');
-  const cols = ['#FFD873', '#FF9EC7', '#9FDFA6', '#8CCBF7', '#B89BF5', '#FFB39E', '#fff'];
+  const cols = ['#FFD873', '#E9B4CA', '#9FDFA6', '#A0C8E3', '#BDAAE6', '#FFB39E', '#fff'];
   const conf = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : `<div class="spw__conf" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .12}s;--r:${(i * 53) % 360}deg;--c:${cols[i % cols.length]};--s:${.8 + (i % 4) * .2}"></i>`).join('')}</div>`;
   const pic = o.item ? picHTML(o.item, 'big') : o.pts ? `<span class="spic big pts"><b class="disp">+${o.pts}</b><small>แต้ม</small></span>` : '';
   el.innerHTML = `${conf}<div class="spw__card" style="--c:${o.color || '#D6C8FF'};--k:${o.ink || INK}">
