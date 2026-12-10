@@ -37,18 +37,37 @@ export class Pour {
     this.strip = null;
   }
   resize() { this.W = innerWidth; this.H = innerHeight; const dpr = DPR(2); this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0); this.u = Math.min(this.W / 1440, this.H / 900) * (this.W < 820 ? 1.6 : 1); }
-  start() { const now = performance.now(); this.on = true; this.K.forEach(k => { k.dead = true; k.born = now + 60 + k.d * 700; }); }
+  /* mode: how this pack opens. pour = torn bag pouring pieces · shake = box tipped out · spray = mist puffs from a nozzle
+     bubble = foam bubbles rising (shampoo, mousse, gel) · wipe = wet-wipe sheets pulled out of the lid · drop = drops from a dropper bottle */
+  setMode(m, color) { this.mode = m || 'pour'; this.col = color || '#ffffff'; }
+  start() { const now = performance.now(), m = this.mode || 'pour'; this.on = true;
+    this.K.forEach((k, i) => { k.dead = true; k.img = null;
+      k.born = m === 'spray' ? now + 40 + Math.floor(k.d * 3) * 520 + (k.d * 3 % 1) * 110 : m === 'bubble' ? now + 60 + k.d * 1600 : m === 'wipe' ? (i < 3 ? now + 120 + i * 750 : Infinity) : m === 'drop' ? now + 80 + k.d * 2000 : now + 60 + k.d * 700; }); }
+  again(q, now) { const m = this.mode || 'pour'; q.born = now + (m === 'spray' ? 1100 + Math.random() * 500 : m === 'wipe' ? 1600 + Math.random() * 600 : m === 'bubble' ? Math.random() * 900 : m === 'drop' ? 300 + Math.random() * 900 : Math.random() * 400); }
   rip(x, y, w, color, rz) { this.strip = { x, y, w, h: w * .13, color, vx: 4, vy: -9, a: rz * Math.PI / 180, va: .09, life: 1 }; }
-  spawn(o, p) { const sp = (1.6 + Math.random() * 2.4) * this.u * 2.2, ang = o.ang + (Math.random() - .5) * .5;
-    Object.assign(p, { dead: false, x: o.x + (Math.random() - .5) * 10 * this.u, y: o.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: (10 + Math.random() * 12) * this.u }); }
+  spawn(o, p) { const u = this.u, m = this.mode || 'pour', R = Math.random;
+    p.dead = false; p.x = o.x; p.y = o.y; p.life = 1; p.t0 = performance.now(); p.ph = R() * 6.28;
+    if (m === 'spray') { const ang = o.ang + (R() - .5) * .45, sp = (6 + R() * 6) * u * 2; Object.assign(p, { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: (3 + R() * 8) * u, dec: .016 + R() * .014 }); return; }
+    if (m === 'bubble') Object.assign(p, { x: o.x + (R() - .5) * 30 * u, vx: (R() - .5) * 1.4 * u, vy: -(1 + R() * 1.6) * u * 1.4, r: (6 + R() * 16) * u, dec: .005 + R() * .006 });
+    else if (m === 'wipe') Object.assign(p, { vx: (R() - .5) * 2 * u, vy: -(8.5 + R() * 2) * u, r: (62 + R() * 10) * u, a: (R() - .5) * .3, va: (R() - .5) * .01, dec: .004 });
+    else if (m === 'drop') { const ang = o.ang + (R() - .5) * .25, sp = (1.4 + R()) * u * 2; Object.assign(p, { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: (7 + R() * 5) * u, dec: 0 }); }
+    else { const sp = (1.6 + R() * 2.4) * u * 2.2, ang = o.ang + (R() - .5) * .5;
+      Object.assign(p, { x: o.x + (R() - .5) * 10 * u, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: (10 + R() * 12) * u * 1.2, a: (R() - .5) * .8, va: (R() - .5) * .03, dec: 0, img: bitImg(this.bits[Math.floor(R() * this.bits.length)]) }); }
+  }
   frame(o, dt, now) {
     const k = Math.min(3, dt / 16.67), g = .32 * this.u * 2 * k, { c, W, H } = this;
     c.clearRect(0, 0, W, H);
+    const m = this.mode || 'pour', u = this.u;
     for (const q of this.K) {
-      if (q.dead) { if (this.on && o && now >= q.born) { this.spawn(o, q); q.r *= 1.2; q.a = (Math.random() - .5) * .8; q.va = (Math.random() - .5) * .03; q.img = bitImg(this.bits[Math.floor(Math.random() * this.bits.length)]); } else continue; }
-      q.vy += g; q.x += q.vx * k; q.y += q.vy * k; q.a += q.va * k;
-      if (q.y > H + 60) { q.dead = true; q.born = now + Math.random() * 400; continue; }
-      if (q.img) { c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.drawImage(q.img, -q.r, -q.r, q.r * 2, q.r * 2); c.restore(); }
+      if (q.dead) { if (this.on && o && now >= q.born) this.spawn(o, q); else continue; }
+      if (m === 'spray') { const f = Math.pow(.93, k); q.vx *= f; q.vy = q.vy * f + g * .06; q.r += .5 * u * k; }
+      else if (m === 'bubble') { q.vx += Math.sin(now / 260 + q.ph) * .05 * u * k; q.vy *= Math.pow(.995, k); }
+      else if (m === 'wipe') { if (q.vy > 0) { q.vy = Math.min(q.vy + g * .12, 1.6 * u); q.vx = Math.sin(now / 420 + q.ph) * 1.8 * u; q.a = Math.sin(now / 380 + q.ph) * .35; } else q.vy += g * .5; }
+      else if (m === 'drop') q.vy += g * .8;
+      else q.vy += g;
+      q.x += q.vx * k; q.y += q.vy * k; q.a = (q.a || 0) + (q.va || 0) * k; q.life -= (q.dec || 0) * k;
+      if (q.y > H + 120 || q.y < -160 || q.life <= 0) { q.dead = true; this.again(q, now); continue; }
+      this.draw(q, m, now);
     }
     const st = this.strip;
     if (st && st.life > 0) {
@@ -59,6 +78,25 @@ export class Pour {
     }
   }
 }
+Pour.prototype.draw = function (q, m, now) {
+  const c = this.c, L = Math.max(0, Math.min(1, q.life));
+  c.save(); c.translate(q.x, q.y);
+  if (m === 'spray') { c.globalAlpha = L * .8; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(28,23,51,.35)'; c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, q.r, 0, 6.29); c.fill(); c.stroke(); }
+  else if (m === 'bubble') { const pop = L < .12; c.globalAlpha = pop ? L / .12 : 1; c.lineWidth = 2.5; c.strokeStyle = '#1C1733'; c.fillStyle = 'rgba(255,255,255,.55)';
+    c.beginPath(); c.arc(0, 0, q.r * (pop ? 1.25 : 1), 0, 6.29); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-q.r * .35, -q.r * .38, q.r * .26, q.r * .16, -.6, 0, 6.29); c.fill(); }
+  else if (m === 'wipe') { const s = Math.max(.05, Math.min(1, (now - q.t0) / 260)), w = q.r * 1.15 * s, h = q.r * .9 * s; c.rotate(q.a || 0); c.globalAlpha = Math.min(1, L * 3);
+    c.fillStyle = '#fff'; c.strokeStyle = '#1C1733'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-w / 2, -h / 2);
+    for (let i = 1; i <= 8; i++) c.lineTo(-w / 2 + w * i / 8, -h / 2 + (i % 2 ? -3 : 3) * s);
+    for (let i = 1; i <= 8; i++) c.lineTo(w / 2 - w * i / 8, h / 2 + (i % 2 ? 3 : -3) * s);
+    c.closePath(); c.fill(); c.stroke(); c.fillStyle = this.col; c.globalAlpha *= .55;
+    for (let y = -1; y <= 1; y++) for (let x = -2; x <= 2; x++) { c.beginPath(); c.arc(x * w / 6, y * h / 4, 2.2 * s, 0, 6.29); c.fill(); } }
+  else if (m === 'drop') { const r = q.r; c.rotate(Math.atan2(q.vy, q.vx) - Math.PI / 2); c.fillStyle = this.col; c.strokeStyle = '#1C1733'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(0, -r * 1.9); c.bezierCurveTo(r * .9, -r * .6, r, 0, r, r * .2); c.arc(0, r * .2, r, 0, Math.PI); c.bezierCurveTo(-r, 0, -r * .9, -r * .6, 0, -r * 1.9); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-r * .35, r * .1, r * .18, r * .32, .3, 0, 6.29); c.fill(); }
+  else if (q.img) { c.rotate(q.a); c.drawImage(q.img, -q.r, -q.r, q.r * 2, q.r * 2); }
+  c.restore();
+};
 export const hexRGB = (h, dark = 0) => [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - dark)));
 
 /* ---------- treat pile: rain from cursor, circle physics, grows on the floor ---------- */
