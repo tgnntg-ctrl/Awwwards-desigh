@@ -2,6 +2,8 @@
    A product = { shape, name, brand, grams | cm:{w,h,d}, photo (front shot, ideally a cut-out PNG), color? , count? }
    shapes: pouch (dry food bag) · litter (big gusset bag with a handle) · can (wet food, flat or tall by weight)
            stick (lickable treats, a fan of sticks) · tissue (box with a sheet popping out)
+           bottle (round bottle; cap = screw | spray | pump | foam | dropper, guessed from the name) · box (medicine / supplement box)
+           photo (the product's own cut-out photo made solid: works for any bottle, box, sachet or wipes pack)
    The front label is drawn on a canvas: brand band + the photo in a frame + name + weight. Colour comes from the photo
    unless one is given. Size follows weight (cube root, so 4x the weight = 1.6x the size), or exact cm when given. */
 import * as THREE from 'three';
@@ -12,7 +14,12 @@ export const SHAPES = {
   can: { th: 'กระป๋อง', base: 400, cm: { w: 7.3, h: 11, d: 7.3 } },
   stick: { th: 'แมวเลีย (ซอง)', base: 15, cm: { w: 3.2, h: 15, d: .7 } },
   tissue: { th: 'ทิชชู่', base: 300, cm: { w: 22, h: 9, d: 11 } },
+  bottle: { th: 'ขวด', base: 250, cm: { w: 6.5, h: 17, d: 6.5 } },
+  box: { th: 'กล่องยา', base: 100, cm: { w: 7, h: 12, d: 3.5 } },
+  photo: { th: 'รูปสินค้าจริง', base: 250, cm: { w: 7, h: 18, d: 5 } },
 };
+/* bottle cap from the product name when none is set */
+export const capOf = p => p.cap || (/spray|สเปรย์|kleans|fresh air/i.test(p.name || '') ? 'spray' : /foam|โฟม|mousse|มูส/i.test(p.name || '') ? 'foam' : /shampoo|แชมพู|pump/i.test(p.name || '') ? 'pump' : /otic|drop|หยด/i.test(p.name || '') ? 'dropper' : 'screw');
 
 /* "1.5 กก." → 1500, "70 ก." → 70, "2kg" → 2000; null when the label has no weight (e.g. "7 ชิ้น") */
 export function gramsOf(label = '') {
@@ -53,7 +60,7 @@ const ink = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * 299 +
 /* ---------- label artwork ---------- */
 function fit(c, txt, font, size, maxW) { c.font = font.replace('$', size); const w = c.measureText(txt).width; if (w > maxW) c.font = font.replace('$', size * maxW / w); }
 function contain(c, img, x, y, w, h) { const r = Math.min(w / img.width, h / img.height), iw = img.width * r, ih = img.height * r; c.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); }
-const wtTxt = p => p.cm && p.shape === 'tissue' ? (p.sheets ? `${p.sheets} แผ่น` : '') : p.shape === 'stick' ? `${p.grams || 15}g × ${p.count || 4}` : (p.grams >= 1000 ? `${+(p.grams / 1000).toFixed(1)} kg` : `${p.grams || ''} g`);
+const wtTxt = p => p.size ? p.size : p.cm && p.shape === 'tissue' ? (p.sheets ? `${p.sheets} แผ่น` : '') : p.shape === 'stick' ? `${p.grams || 15}g × ${p.count || 4}` : (p.grams >= 1000 ? `${+(p.grams / 1000).toFixed(1)} kg` : `${p.grams || ''} g`);
 
 /* one face: W×H px. frame = the coloured border; the photo sits on a white rounded card */
 function drawFace(c, x0, W, H, p, col, img, opt = {}) {
@@ -182,10 +189,70 @@ function tissuePack(p, sz, col, img) {
   return g;
 }
 
+/* ---------- bottle: label wraps the body, shoulder + neck turned on a lathe, cap by type ---------- */
+function bottlePack(p, sz, col, img) {
+  const r = sz.w / 2, bodyH = sz.h * .66, sh = sz.h * .08, neckH = sz.h * .05, capH = sz.h * .21, y0 = -sz.h / 2;
+  const circ = Math.PI * sz.w, W = 1400, H = Math.max(240, Math.round(W * bodyH / circ * .9));
+  const L = canvas(W, H), c = L.getContext('2d'); c.fillStyle = col; c.fillRect(0, 0, W, H);
+  const fw = Math.min(W * .36, H * .9); drawFace(c, W * .5 - fw / 2, fw, H, p, col, img, { top: H * .05, photoH: .46 });
+  c.fillStyle = ink(col); c.textAlign = 'center'; c.textBaseline = 'middle'; fit(c, p.name || '', '800 $px Kanit', H * .1, W * .24);
+  for (const u of [.15, .85]) c.fillText(p.name || '', W * u, H * .5);
+  const plastic = new THREE.MeshPhysicalMaterial({ color: shade(col, -.15), roughness: .3, clearcoat: .8, clearcoatRoughness: .2, envMapIntensity: .6 });
+  const white = new THREE.MeshPhysicalMaterial({ color: 0xf4f4f6, roughness: .35, clearcoat: .5, envMapIntensity: .6 });
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, bodyH, 72, 1, true, -Math.PI, Math.PI * 2), new THREE.MeshPhysicalMaterial({ map: tex(L), roughness: .32, clearcoat: .7, envMapIntensity: .5 }));
+  body.position.y = y0 + bodyH / 2; g.add(body);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(r, r * .94, sz.h * .02, 72), plastic); base.position.y = y0 + sz.h * .01 - sz.h * .01; g.add(base);
+  // shoulder + neck: one lathe profile
+  const pts = [], nr = r * .42; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(new THREE.Vector2(r - (r - nr) * (1 - Math.cos(t * Math.PI / 2)) , t * sh)); }
+  pts.push(new THREE.Vector2(nr, sh + neckH));
+  const neck = new THREE.Mesh(new THREE.LatheGeometry(pts, 72), plastic); neck.position.y = y0 + bodyH; g.add(neck);
+  const cy = y0 + bodyH + sh + neckH, cap = capOf(p);
+  const add = (geo, m, y, x = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+  if (cap === 'spray') { add(new THREE.CylinderGeometry(nr * 1.15, nr * 1.15, capH * .3, 48), white, cy + capH * .15); add(new THREE.BoxGeometry(nr * 1.1, capH * .26, nr * 1.3), white, cy + capH * .43); add(new THREE.CylinderGeometry(nr * .16, nr * .16, nr * .5, 16).rotateX(Math.PI / 2), white, cy + capH * .46, 0, nr * .8);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(nr * 1.2, nr * 1.2, capH * .62, 48), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .1, transmission: .0, transparent: true, opacity: .35, envMapIntensity: .8 })); lid.position.y = cy + capH * .62; g.add(lid); }
+  else if (cap === 'pump' || cap === 'foam') { const big = cap === 'foam'; add(new THREE.CylinderGeometry(nr * (big ? 1.5 : 1.1), nr * (big ? 1.5 : 1.1), capH * .32, 48), white, cy + capH * .16);
+    add(new THREE.CylinderGeometry(nr * .35, nr * .35, capH * .4, 24), white, cy + capH * .5); const head = add(new THREE.BoxGeometry(nr * 1.1, capH * .16, nr * 1.1), white, cy + capH * .74);
+    add(new THREE.BoxGeometry(nr * .3, capH * .1, nr * (big ? 1.2 : 2.4)), white, cy + capH * .76, 0, nr * (big ? .9 : 1.5)); void head; }
+  else if (cap === 'dropper') { add(new THREE.CylinderGeometry(nr * 1.2, nr * 1.25, capH * .35, 48), white, cy + capH * .17); add(new THREE.ConeGeometry(nr * .75, capH * .65, 40), white, cy + capH * .67); }
+  else add(new THREE.CylinderGeometry(nr * 1.2, nr * 1.2, capH * .55, 48), new THREE.MeshPhysicalMaterial({ color: shade(col, -.45), roughness: .45, clearcoat: .4 }), cy + capH * .27);
+  return g;
+}
+
+/* ---------- medicine / supplement box: printed carton with a tuck flap ---------- */
+function boxPack(p, sz, col, img) {
+  const px = 60, mk = (w, h, draw) => { const cv = canvas(Math.round(w * px), Math.round(h * px)); draw(cv.getContext('2d'), cv.width, cv.height); return new THREE.MeshPhysicalMaterial({ map: tex(cv), roughness: .55, clearcoat: .3, envMapIntensity: .45 }); };
+  const side = (w, h) => mk(w, h, (c, W, H) => { c.fillStyle = shade(col, -.06); c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, H / 2); c.rotate(-Math.PI / 2); c.fillStyle = ink(col); c.textAlign = 'center'; c.textBaseline = 'middle'; fit(c, p.name || '', '800 $px Kanit', W * .4, H * .8); c.fillText(p.name || '', 0, 0); c.restore(); });
+  const front = mk(sz.w, sz.h, (c, W, H) => { drawFace(c, 0, W, H, p, col, img, { top: H * .07, photoH: .5 }); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, 0, W, H * .025); });
+  const back = mk(sz.w, sz.h, (c, W, H) => { c.fillStyle = shade(col, -.08); c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(255,255,255,.92)'; c.beginPath(); c.roundRect(W * .1, H * .2, W * .8, H * .5, W * .05); c.fill();
+    c.fillStyle = '#14112A'; c.textAlign = 'center'; fit(c, p.name || '', '800 $px Kanit', W * .1, W * .7); c.fillText(p.name || '', W / 2, H * .32); c.font = `600 ${W * .06}px Anuphan`; c.fillText(wtTxt(p), W / 2, H * .42);
+    for (let i = 0; i < 22; i++) c.fillRect(W * .25 + i * W * .023, H * .5, i % 3 ? W * .006 : W * .012, H * .12); });
+  const top = mk(sz.w, sz.d, (c, W, H) => { c.fillStyle = shade(col, -.1); c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, H * .78); c.lineTo(W, H * .78); c.stroke(); });
+  const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(sz.w, sz.h, sz.d), [side(sz.d, sz.h), side(sz.d, sz.h), top, top, front, back]));
+  return g;
+}
+
+/* ---------- photo: the real product's cut-out photo, stacked into a thin solid so it turns like the real thing ----------
+   front = the photo, back = the back photo (or the front, darker), the edge = the same silhouette in a darker tint. */
+function photoPack(p, sz, col, img, imgB) {
+  if (!img) return boxPack(p, sz, col, null);
+  const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
+  let tb = t; if (imgB) { tb = new THREE.Texture(imgB); tb.colorSpace = THREE.SRGBColorSpace; tb.needsUpdate = true; }
+  const geo = new THREE.PlaneGeometry(sz.w, sz.h), n = 22, g = new THREE.Group();
+  const face = (map, color) => new THREE.MeshPhysicalMaterial({ map, color, alphaTest: .5, roughness: .38, clearcoat: .6, clearcoatRoughness: .25, envMapIntensity: .55, side: THREE.FrontSide });
+  const edge = new THREE.MeshStandardMaterial({ map: t, color: 0x9a96a8, alphaTest: .5, roughness: .6, side: THREE.DoubleSide });
+  for (let i = 1; i < n; i++) { const m = new THREE.Mesh(geo, edge); m.position.z = -sz.d / 2 + sz.d * i / n; g.add(m); }
+  const f = new THREE.Mesh(geo, face(t, 0xffffff)); f.position.z = sz.d / 2; g.add(f);
+  const bgeo = geo.clone(); if (!imgB) { const uv = bgeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); }
+  const b = new THREE.Mesh(bgeo, face(tb, imgB ? 0xffffff : 0xc9c6d2)); b.rotation.y = Math.PI; b.position.z = -sz.d / 2; g.add(b);
+  return g;
+}
+
 /* build: → THREE.Group centred on its middle, units = cm */
-export function buildPack(p, img) {
-  const sz = sizeOf(p), col = p.color || photoColor(img);
-  const g = p.shape === 'can' ? canPack(p, sz, col, img) : p.shape === 'stick' ? stickPack(p, sz, col, img) : p.shape === 'tissue' ? tissuePack(p, sz, col, img) : bagPack(p, sz, col, img, p.shape === 'litter');
+export function buildPack(p, img, imgB) {
+  let sz = sizeOf(p); const col = p.color || photoColor(img);
+  if (p.shape === 'photo' && img) { const a = img.width / img.height, h = +p.cm?.h || 18; sz = { w: h * a, h, d: +p.cm?.d || Math.max(.6, Math.min(h * a, h) * (a > 1.3 ? .22 : .55)) }; }
+  const g = p.shape === 'photo' ? photoPack(p, sz, col, img, imgB) : p.shape === 'bottle' ? bottlePack(p, sz, col, img) : p.shape === 'box' ? boxPack(p, sz, col, img) : p.shape === 'can' ? canPack(p, sz, col, img) : p.shape === 'stick' ? stickPack(p, sz, col, img) : p.shape === 'tissue' ? tissuePack(p, sz, col, img) : bagPack(p, sz, col, img, p.shape === 'litter');
   g.userData = { size: sz, color: col }; return g;
 }
 export function disposePack(g) { g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.map?.dispose(); m.dispose(); }); } }); }

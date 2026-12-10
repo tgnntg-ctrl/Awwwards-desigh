@@ -2062,7 +2062,7 @@ body:has(.bk.on) .toast{bottom:auto;top:84px;transform:translate(-50%,-160px)}bo
 @media (min-width:461px) and (max-width:920px){.nav a{padding:0 10px;font-size:15px}.menubtn{padding:0 12px 0 10px}}
 
 /* ---------- 12.12 SPIN & WIN: the wheel (shared), customer page #1212, promo banner, staff desk #admin-spin ---------- */
-.sw{display:block;width:100%;height:auto;overflow:visible}
+svg.sw{display:block;width:100%;height:auto;overflow:visible}
 .sw__rot{transform-box:fill-box;transform-origin:center;will-change:transform}
 .sw text{text-anchor:middle;dominant-baseline:middle}
 .sw__n{font:400 46px/1 'Anton',Impact,sans-serif}
@@ -2452,7 +2452,7 @@ body.spd-big .spq{z-index:700}
 /* 2 floor plan */
 .plan{position:relative;border:3px solid #000;padding:32px 12px 36px;background:#EFE6D2 conic-gradient(#E7DCC4 25%,transparent 0 50%,#E7DCC4 0 75%,transparent 0) 0 0/24px 24px}
 .plan__cash{position:absolute;top:7px;right:10px;font-size:11px;font-weight:800;background:#000;color:#fff;padding:2px 8px}
-.plan__row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.plan__row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .ais{position:relative;display:grid;justify-items:center;gap:6px;padding:12px 4px 8px;border:2px dashed rgba(0,0,0,.35);background:rgba(255,252,246,.55);border-radius:6px;transition:background-color .2s,box-shadow .25s}
 .ais__racks{display:flex;gap:12px;height:100px}
 .ais__racks i{width:22px;border:2px solid #000;background:repeating-linear-gradient(180deg,var(--ac) 0 10px,#000 10px 12px,color-mix(in oklab,var(--ac) 60%,#fff) 12px 22px,#000 22px 24px);filter:saturate(.25) brightness(1.08);transition:filter .3s}
@@ -2796,3 +2796,5 @@ body.menu-open.has-bar .hd{top:0}
   .bnrs--many .bnrs__track{transition:none}
   .bnrs--many .bnr:not(.on){transform:none;opacity:.85}
 }
+
+.pdl__cost{display:block;font-size:11px;opacity:.65;font-weight:500;margin-top:2px}
