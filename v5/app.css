@@ -2941,3 +2941,6 @@ body.menu-open.has-bar .hd{top:0}
 .hed__save.on{background:#FFE7A8}.hed__save.on p{color:#000}
 @media(max-width:1000px){.hed{grid-template-columns:minmax(0,1fr)}.hed__stage{position:static}}
 @media(max-width:600px){.hed__g3{grid-template-columns:1fr 1fr}.hed__g3 label:last-child{grid-column:1/-1}.hed__i{grid-template-columns:minmax(0,1fr)}.hed__a{justify-content:flex-end}.hed__save{bottom:calc(76px + env(safe-area-inset-bottom))}}
+
+/* home bento without the repeated product card: two even rows (pets + calculator, treats + ship + trial) */
+.bgrid{grid-auto-rows:minmax(260px,auto)}
