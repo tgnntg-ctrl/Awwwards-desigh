@@ -117,3 +117,15 @@ An address book per signed-in member (`aap-addr-<phone>`; guests share `aap-addr
 
 ## 12.12 Spin & Win wheel (`/wheel`)
 Stand-alone staff page for the 12.12 in-store event: `v5/wheel/index.html` (V6). Records and stock live in that browser's localStorage. `v5/wheel/AAP_12-12_reset.json` is a clean starting file (no spins, full stock) that can be loaded with the page's restore button.
+
+## Shop filter map (แผนที่ตัวกรอง) and smooth mode (โหมดลื่น)
+- Shop → "แผนที่ตัวกรอง": a paper store map that unfolds panel by panel (quicker after the first open):
+  - 1 pet faces (dog / cat)
+  - 2 budget from a wallet: notes, coins and a black card for unlimited; steps only below the most expensive pack, plus a custom amount (กำหนดเอง)
+  - 3 aisle floor plan
+  The live count updates as you pick; pills under the bar show and clear each choice.
+- Page wipes are full for the first three, then shorter, with a "แตะเพื่อข้าม" hint.
+- Menu → "โหมดลื่น" (`js/perf.js`): turns on by itself on machines with ≤4 CPU cores or <4 GB memory, or after a heavy scene drops frames.
+  - The map unfolds as one sheet instead of six 3D panels.
+  - WebGL and canvases draw at 1x pixels, Lenis smooth scroll is off, and looping decorations stop.
+  - The switch is remembered (`aap-lite`).
