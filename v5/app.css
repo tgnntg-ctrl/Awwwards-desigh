@@ -2787,3 +2787,12 @@ button.pager__n:focus-visible,.pager__arw:focus-visible,.pp button:focus-visible
 body.menu-open.has-bar .hd{top:0}
 /* banner board swipes sideways only: no up/down scrolling inside it, a vertical swipe scrolls the page */
 .bnrs__track{overflow-y:hidden;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
+/* smooth page scrolling past the board: nothing animates while it is off screen, layout stays inside it */
+.bnrs{contain:layout}
+.bnrs:not(.vis) .bnr__tag,.bnrs:not(.vis) .bnr__p,.bnrs:not(.vis) .bnrs__mq>div,.bnrs:not(.vis) .bnrs__dots i{animation-play-state:paused!important}
+.bnr__p,.bnr__tag{will-change:transform}
+@media(max-width:700px){
+  .bnr__p{filter:none}
+  .bnrs--many .bnrs__track{transition:none}
+  .bnrs--many .bnr:not(.on){transform:none;opacity:.85}
+}
