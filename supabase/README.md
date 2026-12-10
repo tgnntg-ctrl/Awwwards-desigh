@@ -66,3 +66,7 @@ Limits:
 
 - Old photos stay in the bucket when you replace them. Clean them up in Storage if you need to.
 - "คืนค่าเดิม" in the editor does not remove the cloud pack. Choose "ซองวาดเดิม" and save to remove it.
+
+## Banners (`migrations/20261211000000_banners.sql`)
+Run after the pack photos file. Adds table `shop_banner` (public read) and `banner_set` / `banner_del` (manager PIN). Banner pictures reuse the `pack-photos` bucket and `pack_ticket(token, 'banner-<id>', ext)`.
+After running it the shop shows no banners until someone adds them in หลังร้าน → แบนเนอร์ (there is a button that adds the 6 examples).

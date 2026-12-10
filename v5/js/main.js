@@ -1,5 +1,6 @@
 import { initGL, render, thumb } from './gl.js';
 import { fetchPacks } from './packStore.js';
+import { fetchBanners, mountBar } from './banners.js';
 import { PRODUCTS, byId, baht, SHIP_FREE, SHIP, bitURL, HERO, setCloudPacks } from './data.js';
 import { foam } from './fx.js';
 import { mountHome } from './home.js';
@@ -271,7 +272,7 @@ addEventListener('aap-auth', () => { const u = !!me(); if (u !== wasIn) sfx(u ? 
 
 /* ---------- header hide on scroll down ---------- */
 let lastY = 0;
-function header() { const y = scrollY_(); $('#hd').classList.toggle('up', y > lastY + 2 && y > 200); if (y < lastY - 2) $('#hd').classList.remove('up'); lastY = y; }
+function header() { const y = scrollY_(); document.documentElement.classList.toggle('bar-gone', y > 40); $('#hd').classList.toggle('up', y > lastY + 2 && y > 200); if (y < lastY - 2) $('#hd').classList.remove('up'); lastY = y; }
 
 /* ---------- boot ---------- */
 let prev = performance.now();
@@ -310,7 +311,8 @@ async function leave(color, enter) {
   letters(); staffEgg();
   const skipIntro = () => { if (!intro.isConnected || leaving) return; leaving = true; intro.remove(); unlock(); cur?.enter?.(); };
   intro.querySelector('.intro__skip').onclick = skipIntro; intro.addEventListener('pointerdown', skipIntro); // tap anywhere skips
-  try { setCloudPacks(await fetchPacks()); } catch (e) { console.error(e); } // before initGL, so their photos load with the fonts
+  try { const [packs] = await Promise.all([fetchPacks(), fetchBanners()]); setCloudPacks(packs); } catch (e) { console.error(e); } // before initGL, so their photos load with the fonts
+  mountBar();
   try { await initGL(); } catch (e) { console.error(e); }
   window.__p = 80;
   footer(); drawCart(); buildMenu(); drawAcct();

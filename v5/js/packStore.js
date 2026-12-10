@@ -24,7 +24,7 @@ export async function managerLogin(pin) {
 }
 
 const EXT = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' };
-async function upload(id, dataURL) {
+export async function upload(id, dataURL) {
   const blob = await (await fetch(dataURL)).blob(), ext = EXT[blob.type];
   if (!ext) throw new Error('รองรับรูป webp png jpg เท่านั้น');
   const { name } = await rpc('pack_ticket', { p_token: token()?.token, p_product: id, p_ext: ext });

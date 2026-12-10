@@ -129,3 +129,9 @@ Stand-alone staff page for the 12.12 in-store event: `v5/wheel/index.html` (V6).
   - The map unfolds as one sheet instead of six 3D panels.
   - WebGL and canvases draw at 1x pixels, Lenis smooth scroll is off, and looping decorations stop.
   - The switch is remembered (`aap-lite`).
+
+## Banners (`js/banners.js`, back office → แบนเนอร์)
+- Three places: **แถบประกาศบนสุด** (one-line strip above the header, rotates, can be closed), **PROMO BOARD** on the home page (after "ได้เวลากินแล้ว": marquee edge, arrows, counter, swipe, auto-advance 6 s), and a card at the top of the shop.
+- A banner is either **finished artwork** (any wide ratio, shown whole, optional separate phone image 1080 × 1080 / 1350) or a **card the site lays out** (title, text, button, sticker tag, colour, up to 3 of our 3D packs).
+- Start / end dates, on/off, order. New banners go to the top.
+- Shared through Supabase after running `supabase/migrations/20261211000000_banners.sql` (manager PIN to save; pictures go to the `pack-photos` bucket under `banner-<id>/`). Before that, banners are kept in the browser and start from 6 examples.
