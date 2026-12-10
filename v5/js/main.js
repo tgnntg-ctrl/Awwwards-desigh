@@ -1,7 +1,8 @@
 import { initGL, render, thumb } from './gl.js';
 import { fetchPacks } from './packStore.js';
 import { fetchBanners, mountBar } from './banners.js';
-import { PRODUCTS, byId, baht, SHIP_FREE, SHIP, bitURL, HERO, setCloudPacks } from './data.js';
+import { PRODUCTS, byId, baht, SHIP_FREE, SHIP, bitURL, HERO, setCloudPacks, heroColor } from './data.js';
+import { fetchHero } from './heroStore.js';
 import { foam } from './fx.js';
 import { mountHome } from './home.js';
 import { mountShop } from './shop.js';
@@ -182,7 +183,7 @@ addEventListener('keydown', e => {
 /* ---------- router + page wipe ---------- */
 let cur = null, first = true, transit = false; // transit: the old page is frozen under the cover, so the cover animates on a free main thread
 function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'admin' || h.startsWith('admin-')) return { v: 'admin', tab: h.slice(6) || 'dash' }; if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === '1212') return { v: 'spin' }; if (h === 'desk') return { v: 'desk' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h === 'cart') return { v: 'cart' }; if (h === 'checkout') return { v: 'checkout' }; if (h.startsWith('order-')) return { v: 'done', no: h.slice(6) }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
-function colorOf(r) { return r.v === 'spin' ? '#B89BF5' : r.v === 'admin' || r.v === 'desk' ? '#FFC23D' : r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
+function colorOf(r) { return r.v === 'spin' ? '#B89BF5' : r.v === 'admin' || r.v === 'desk' ? '#FFC23D' : r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : heroColor(HERO[1 % HERO.length]); }
 /* wait until the browser has drawn two frames of the newly mounted page (layout, images, first paint happen under the cover) */
 export const decoded = (root, n = 14, ms = 400) => { const imgs = [...root.querySelectorAll('img')].slice(0, n).map(i => i.decode ? i.decode().catch(() => {}) : 0);
   return Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, ms))]); };
@@ -288,7 +289,7 @@ let letterEnd = 0;
 function letters() {
   const word = intro.querySelector('.intro__word');
   word.querySelectorAll('span').forEach(s => s.innerHTML = [...s.textContent].map(c => `<i>${c}</i>`).join(''));
-  const cols = HERO.map(id => byId(id).color).concat('#000'), ls = [...word.querySelectorAll('i')];
+  const cols = HERO.map(heroColor).concat('#000'), ls = [...word.querySelectorAll('i')];
   if (RM) { ls.forEach(l => { l.style.color = '#000'; l.style.transform = 'none'; }); return; }
   ls.forEach((l, i) => {
     l.animate([{ transform: 'translateY(110%) scaleY(.4)' }, { transform: 'translateY(-8%) scaleY(1.15)', offset: .6 }, { transform: 'none' }], { duration: 700, delay: 300 + i * 70, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards' });
@@ -311,7 +312,7 @@ async function leave(color, enter) {
   letters(); staffEgg();
   const skipIntro = () => { if (!intro.isConnected || leaving) return; leaving = true; intro.remove(); unlock(); cur?.enter?.(); };
   intro.querySelector('.intro__skip').onclick = skipIntro; intro.addEventListener('pointerdown', skipIntro); // tap anywhere skips
-  try { const [packs] = await Promise.all([fetchPacks(), fetchBanners()]); setCloudPacks(packs); } catch (e) { console.error(e); } // before initGL, so their photos load with the fonts
+  try { const [packs] = await Promise.all([fetchPacks(), fetchBanners(), fetchHero()]); setCloudPacks(packs); } catch (e) { console.error(e); } // before initGL, so their photos load with the fonts
   mountBar();
   try { await initGL(); } catch (e) { console.error(e); }
   window.__p = 80;

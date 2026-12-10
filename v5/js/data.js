@@ -131,7 +131,7 @@ export const HERO = ['chicken','salmon','lamb','tuna','duck'];
    The arrays and product objects are updated in place, so every module that imported them sees the change. */
 export const ALL = [];
 PRODUCTS.forEach(p => { p.shape ??= { w: 1, h: 1.42, d: .2 }; p.bits ??= []; p.nut ??= {}; });
-const BASE = PRODUCTS.map(p => JSON.parse(JSON.stringify(p))), HERO0 = [...HERO], OBJ = {};
+const BASE = PRODUCTS.map(p => JSON.parse(JSON.stringify(p))), HERO0 = [...HERO], HERO_DEF = [...HERO], OBJ = {};
 export const DEF = { dry: { shape: { w: 1, h: 1.42, d: .2 }, bits: ['kibble', 'leaf', 'drum'] }, wet: { shape: { w: 1, h: 1.3, d: .1 }, bits: ['fish', 'leaf'] }, treat: { shape: { w: 1, h: 1.2, d: .16 }, bits: ['bone', 'drum'] } };
 export const catalog = () => { try { const c = JSON.parse(localStorage.getItem('aap-catalog')); return { edits: c?.edits || {}, added: c?.added || [] }; } catch { return { edits: {}, added: [] }; } };
 export const isBase = id => BASE.some(p => p.id === id);
@@ -144,6 +144,16 @@ export function applyCatalog(c = catalog()) {
   list.forEach(n => { const o = OBJ[n.id] || (OBJ[n.id] = {}); Object.keys(o).forEach(k => delete o[k]); Object.assign(o, n); ALL.push(o); if (!o.hidden) PRODUCTS.push(o); });
   const hv = HERO0.filter(id => !OBJ[id]?.hidden); HERO.length = 0; HERO.push(...(hv.length ? hv : HERO0));
 }
+/* ---------- home showcase (back office → หน้าแรก): which products the hero shows, in order, with per-product overrides ---------- */
+export const HERO_X = {}; // id → { color, title, bg }
+export function setHero(ids, extra = {}) {
+  const l = (ids || []).filter((id, i, a) => byId(id) && a.indexOf(id) === i);
+  HERO0.length = 0; HERO0.push(...(l.length >= 2 ? l : HERO_DEF));
+  Object.keys(HERO_X).forEach(k => delete HERO_X[k]); Object.assign(HERO_X, extra);
+  const hv = HERO0.filter(id => !OBJ[id]?.hidden); HERO.length = 0; HERO.push(...(hv.length ? hv : HERO_DEF));
+}
+export const heroColor = id => HERO_X[id]?.color || byId(id)?.color || '#FFC23D';
+export const heroTitle = id => HERO_X[id]?.title || byId(id)?.en || '';
 export const CLOUD_PACKS = {};
 export function setCloudPacks(rows, replace = true) { if (replace) Object.keys(CLOUD_PACKS).forEach(k => delete CLOUD_PACKS[k]); rows.forEach(r => { if (r.pack) CLOUD_PACKS[r.product_id] = { pack: r.pack, color: r.color }; else delete CLOUD_PACKS[r.product_id]; }); applyCatalog(); }
 export function saveCatalog(c) { localStorage.setItem('aap-catalog', JSON.stringify(c)); applyCatalog(c); }

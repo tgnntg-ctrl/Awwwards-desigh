@@ -70,3 +70,37 @@ Limits:
 ## Banners (`migrations/20261211000000_banners.sql`)
 Run after the pack photos file. Adds table `shop_banner` (public read) and `banner_set` / `banner_del` (manager PIN). Banner pictures reuse the `pack-photos` bucket and `pack_ticket(token, 'banner-<id>', ext)`.
 After running it the shop shows no banners until someone adds them in หลังร้าน → แบนเนอร์ (there is a button that adds the 6 examples).
+
+## 12.12 odds and prize tiers (`migrations/20261212000000_spin_odds.sql`)
+
+Run once, after `20261209000000_spin1212.sql`. It can safely be run again.
+
+- **Odds per branch**, set by a manager PIN in หลังบ้าน → วงล้อ 12.12 → แท็บ "โอกาส %":
+  - **เท่ากันทุกช่อง** (the default): each of the 12 slots has the same chance, as before.
+  - **ตั้ง % ตามระดับ**: each group (1, 2 or 3 points, and each gift group) gets a %. The group's slots share it.
+  - Up to 4 purchase bands. A receipt uses the highest band it reaches. Online spins (no receipt) use the first band.
+  - Each band must total 100%. This is checked on the server.
+- **The pick still happens on the server.** The wheel still shows 12 equal slots. If a gift group runs out, its % lands as 1 point.
+- **Prize tier:** a manager can change a prize's tier in the "ของรางวัล" tab. Stock stays the same.
+- The customer page does not receive the odds. Only the staff desk does.
+
+## Home showcase (`migrations/20261213000000_home_hero.sql`)
+
+Run once, after `20261210000000_pack_photos.sql`. It can safely be run again.
+
+Managers set this up in หลังบ้าน → **หน้าแรก**.
+
+- **Products:** pick 2–8 products for the home hero and set their order. Any product works, including the Nano / V-Four items.
+- **Per product:**
+  - backdrop colour
+  - the big backdrop word (default is the product's English name; " & " starts a second line)
+  - an optional backdrop picture
+- **For the whole hero:**
+  - stickers on or off
+  - the stickers' text
+  - a mascot picture (transparent PNG), shown on the left or right
+- **Storage:**
+  - The settings live in table `shop_hero`, one row. Anyone can read it.
+  - Writes go through `hero_set(token, cfg)` with a manager PIN. It rebuilds the settings from known fields only.
+  - Pictures go to bucket `pack-photos` under `hero-bg/` and `hero-mascot/`, uploaded with `pack_ticket`. Picture links from anywhere else are refused.
+- Until the SQL is run, the page saves to the current browser only, and the admin page says so.
