@@ -70,3 +70,16 @@ Limits:
 ## Banners (`migrations/20261211000000_banners.sql`)
 Run after the pack photos file. Adds table `shop_banner` (public read) and `banner_set` / `banner_del` (manager PIN). Banner pictures reuse the `pack-photos` bucket and `pack_ticket(token, 'banner-<id>', ext)`.
 After running it the shop shows no banners until someone adds them in หลังร้าน → แบนเนอร์ (there is a button that adds the 6 examples).
+
+## 12.12 odds and prize tiers (`migrations/20261212000000_spin_odds.sql`)
+
+Run once, after `20261209000000_spin1212.sql`. It can safely be run again.
+
+- **Odds per branch**, set by a manager PIN in หลังบ้าน → วงล้อ 12.12 → แท็บ "โอกาส %":
+  - **เท่ากันทุกช่อง** (the default): each of the 12 slots has the same chance, as before.
+  - **ตั้ง % ตามระดับ**: each group (1, 2 or 3 points, and each gift group) gets a %. The group's slots share it.
+  - Up to 4 purchase bands. A receipt uses the highest band it reaches. Online spins (no receipt) use the first band.
+  - Each band must total 100%. This is checked on the server.
+- **The pick still happens on the server.** The wheel still shows 12 equal slots. If a gift group runs out, its % lands as 1 point.
+- **Prize tier:** a manager can change a prize's tier in the "ของรางวัล" tab. Stock stays the same.
+- The customer page does not receive the odds. Only the staff desk does.

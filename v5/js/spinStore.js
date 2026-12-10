@@ -2,7 +2,7 @@
    cloud: Supabase RPCs from supabase/migrations/…_spin1212.sql (random pick, one spin per phone, stock and QR on the server)
    local: this browser's localStorage, same rules, same record shape. Picked by spinConfig.js (empty key = local). ---------- */
 import { SUPABASE, LOCAL_QR } from './spinConfig.js';
-import { TIERS, load, save, slots, inStock, pick, usedBill, webCode } from './spin.js';
+import { TIERS, load, save, slots, inStock, draw, usedBill, webCode } from './spin.js';
 
 export const cloud = !!(SUPABASE.url && SUPABASE.key);
 const TK = 'aap-spin-token';
@@ -41,7 +41,7 @@ function localChoose(d, r, item, stAfter) {
   x.remaining--; Object.assign(r, { st: stAfter, item: x.id, itemName: x.name, emoji: x.emoji });
   return r;
 }
-const spinOut = (d, b) => { const sl = slots(d, b), i = pick(sl.length), t = sl[i]; return { sl, i, t, gift: !!TIERS[t].gift }; };
+const spinOut = (d, b, amount) => { const sl = slots(d, b), i = draw(d, b, amount), t = sl[i]; return { sl, i, t, gift: !!TIERS[t].gift }; };
 const persist = d => { if (!save(d)) throw new Error('บันทึกไม่สำเร็จ พื้นที่ในเบราว์เซอร์อาจเต็ม'); };
 
 /* =========================================================================================================== */
@@ -99,7 +99,7 @@ export const store = {
     if (!(amount >= d.threshold)) throw new Error(`ยอดซื้อยังไม่ถึงขั้นต่ำ ฿${Number(d.threshold).toLocaleString('th-TH')}`);
     const u = usedBill(d, bill); if (u && u.src !== 'web') throw new Error(`ใบเสร็จ ${bill} ใช้สิทธิ์แล้ว`);
     if (d.records.some(r => r.src !== 'web' && r.b === b && r.st === 'choose')) throw new Error('มีรางวัลรอลูกค้าเลือกอยู่ เลือกให้เสร็จก่อน');
-    const { sl, i, t, gift } = spinOut(d, b);
+    const { sl, i, t, gift } = spinOut(d, b, amount);
     const r = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now(), src: 'desk', real: true, b, bill: String(bill).trim().toUpperCase().replace(/\s+/g, ''), amount, staff, acct: p, name: name || null, slot: t, qrViews: 0 };
     if (gift) r.st = 'choose'; else { r.pts = TIERS[t].pts; r.st = 'pts'; }
     d.records.push(r); touchCustomer(d, p, name); persist(d);
@@ -135,7 +135,9 @@ export const store = {
     if (cloud) return rpc('spin_set_stock', { p_token: tk(), p_branch: b, p_changes: changes });
     const d = load(); let n = 0;
     for (const c of changes) { const x = d.branches[b]?.items.find(y => y.id === c.id); if (!x) continue;
-      d.adjustments.push({ at: Date.now(), b, id: x.id, from: x.remaining, to: c.remaining, by }); x.remaining = c.remaining; x.original = Math.max(x.original, c.remaining); n++; }
+      if (c.remaining != null && c.remaining !== x.remaining) { d.adjustments.push({ at: Date.now(), b, id: x.id, from: x.remaining, to: c.remaining, by }); x.remaining = c.remaining; x.original = Math.max(x.original, c.remaining); }
+      if (c.tier && TIERS[c.tier]?.gift && c.tier !== x.tier) { d.adjustments.push({ at: Date.now(), b, id: x.id, tierFrom: x.tier, tier: c.tier, by }); x.tier = c.tier; }
+      n++; }
     persist(d); return n;
   },
   async hidePrize(b, id, by) {
@@ -146,6 +148,12 @@ export const store = {
   async addPrize(b, { name, emoji, tier, qty }) {
     if (cloud) return rpc('spin_add_prize', { p_token: tk(), p_branch: b, p_name: name, p_emoji: emoji, p_tier: tier, p_qty: qty });
     const d = load(); d.branches[b].items.push({ id: 'x' + Date.now().toString(36), name, emoji: emoji || '🎁', tier, original: qty, remaining: qty }); persist(d);
+  },
+  /* odds: { mode: 'equal' | 'tier', bands: [{ min, w: { p1: %, … } }] } for one branch */
+  async setOdds(b, odds, by) {
+    if (cloud) return rpc('spin_set_odds', { p_token: tk(), p_branch: b, p_odds: odds });
+    const d = load(); if (!d.branches[b]) throw new Error('ไม่พบสาขานี้');
+    d.branches[b].odds = odds; d.adjustments.push({ at: Date.now(), b, odds: odds.mode, by }); persist(d);
   },
   async setSettings({ threshold, date, webOpen }) {
     if (cloud) return rpc('spin_set_settings', { p_token: tk(), p_threshold: threshold, p_date: date, p_web_open: webOpen });
