@@ -25,7 +25,7 @@ export function mountProfile(app) {
   const petLine = () => prof.pet ? `${prof.type === 'cat' ? 'ทาสของ' : 'เจ้าของ'}น้อง${prof.pet} · ${prof.type === 'cat' ? 'น้องแมว' : 'น้องหมา'}` : 'ยังไม่ได้ใส่ชื่อน้อง แตะ "ข้อมูลน้อง" ด้านล่าง';
 
   const paw = `<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="8" ry="7"/><circle cx="9" cy="17" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="24" cy="9" r="4"/><circle cx="31" cy="17" r="4"/></svg>`;
-  const ACOL = ['#FFC23D', '#E8664A', '#5DB7F2', '#FF9EC7', '#B89BF5', '#8BD17C'];
+  const ACOL = ['#F1CD7E', '#DF9E90', '#90C0DF', '#E9B4CA', '#BDAAE6', '#8BD17C'];
   app.innerHTML = `<section class="pfp" id="pfp"><div class="grid-bg" aria-hidden="true"></div>
     <p class="pf__k disp">MY PROFILE · สมาชิก ALLABOUTPET</p>
     <div class="pf__grid">

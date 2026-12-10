@@ -25,7 +25,7 @@ const trackHTML = o => { const t = o.how === 'home' && trackOf(o); return t ? `<
 /* ---------- 3D box ---------- */
 const PAW = '<img class="bx__paw" src="img/mark.svg" alt="">';
 const ICONS = ['<path d="M8 20V6M4 10l4-4 4 4M18 20V6M14 10l4-4 4 4"/>', '<path d="M4 13a9 9 0 0 1 18 0zM13 13v6a2 2 0 0 1-4 0M13 4v0"/>', '<path d="M8 4h10l-1 7a4 4 0 0 1-8 0zM13 15v6M9 21h8"/>'].map(p => `<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`).join('');
-const CUTTER = '<svg viewBox="0 0 120 30" aria-hidden="true"><path d="M92 9 L118 15 L92 21 Z" fill="#DDE3EA" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M96 12 L112 15 L96 18" fill="none" stroke="#9AA6B2" stroke-width="1.5"/><rect x="4" y="4" width="90" height="22" rx="6" fill="#FFC23D" stroke="#000" stroke-width="2.5"/><rect x="12" y="9" width="44" height="12" rx="3" fill="#000"/><rect x="62" y="1" width="14" height="8" rx="2" fill="#E8664A" stroke="#000" stroke-width="2"/><path d="M16 15h36" stroke="#FFC23D" stroke-width="2" stroke-dasharray="3 4"/></svg>';
+const CUTTER = '<svg viewBox="0 0 120 30" aria-hidden="true"><path d="M92 9 L118 15 L92 21 Z" fill="#DDE3EA" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M96 12 L112 15 L96 18" fill="none" stroke="#9AA6B2" stroke-width="1.5"/><rect x="4" y="4" width="90" height="22" rx="6" fill="#F1CD7E" stroke="#000" stroke-width="2.5"/><rect x="12" y="9" width="44" height="12" rx="3" fill="#000"/><rect x="62" y="1" width="14" height="8" rx="2" fill="#DF9E90" stroke="#000" stroke-width="2"/><path d="M16 15h36" stroke="#F1CD7E" stroke-width="2" stroke-dasharray="3 4"/></svg>';
 const dims = n => n <= 3 ? [220, 150, 110] : n <= 8 ? [280, 190, 130] : [340, 228, 150];
 const ANG = { closed: [0, 0], loose: [104, 118], open: [178, 184] }; // [short, long] flap angles
 export function makeBox({ items = [], state = 'loose', taped = false, tag = '', label = null, card = null, basket = false }) {
@@ -127,7 +127,7 @@ const PAINT = {
   deck(c, W, H) { c.fillStyle = '#6C727A'; c.fillRect(0, 0, W, H); c.fillStyle = '#9AA0A8'; for (let x = 0; x < W; x += 14) c.fillRect(x, 0, 3, H); edge(c, W, H, 2); },
   // shop wall: cream boards, a yellow wainscot, warm light pools under the lamps
   shop(c, W, H) { c.fillStyle = '#F1E6D2'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(120,90,50,.08)'; for (let x = 0; x < W; x += 46) c.fillRect(x, 0, 2, H * .9);
-    c.fillStyle = '#FFC23D'; c.fillRect(0, H * .9, W, H * .1); c.fillStyle = '#000'; c.fillRect(0, H * .9, W, 5);
+    c.fillStyle = '#F1CD7E'; c.fillRect(0, H * .9, W, H * .1); c.fillStyle = '#000'; c.fillRect(0, H * .9, W, 5);
     for (let x = 300; x < W; x += 600) glow(c, x, H * .12, 300, 420, 'rgba(255,236,170,.6)');
     const g = c.createLinearGradient(0, H * .6, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); c.fillStyle = g; c.fillRect(0, 0, W, H); },
   // the cashier counter top: long warm planks with grain, darker seams, a soft light pool in the middle
@@ -161,11 +161,11 @@ function till() {
   return `<div class="wh whsign whsign--s" style="transform:translate3d(-150px,-372px,74px) rotateX(-90deg)"><b class="disp">CASHIER</b><span>จ่ายเงินที่นี่</span></div>` + cub(70, -400, 0, 150, 110, 56, '#2E2A26', { front: 'linear-gradient(transparent 58%,#000 58% 62%,transparent 62%),' })
     + cub(96, -392, 56, 100, 18, 70, '#3A3530', { front: 'linear-gradient(#9FE07C,#9FE07C) 50% 40%/76% 46% no-repeat,' })
     + cub(184, -372, 56, 30, 30, 26, '#F4ECDD')
-    + cub(-210, -330, 0, 52, 72, 22, '#3A3530', { front: 'linear-gradient(#FFC23D,#FFC23D) 50% 50%/70% 40% no-repeat,' });
+    + cub(-210, -330, 0, 52, 72, 22, '#3A3530', { front: 'linear-gradient(#F1CD7E,#F1CD7E) 50% 50%/70% 40% no-repeat,' });
 }
 const ZS = 250; // zone seam: left = cashier (wood counter, cream shop wall), right = back room with the shelf of paid boxes (packing mat, warehouse wall)
 function warehouse(x0, x1) {
-  const FZ = -90, RY = -860, RD = 150, RW = 520, LV = [0, 230, 460], TOP = 690, C = ['#FFC23D', '#E8664A', '#5DB7F2', '#FF9EC7', '#B89BF5', '#8BD17C'];
+  const FZ = -90, RY = -860, RD = 150, RW = 520, LV = [0, 230, 460], TOP = 690, C = ['#F1CD7E', '#DF9E90', '#90C0DF', '#E9B4CA', '#BDAAE6', '#8BD17C'];
   let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   const WY = -1520, W = x1 - x0;
   // back wall + floor (concrete, slab joints, light pools, safety line)
@@ -180,7 +180,7 @@ function warehouse(x0, x1) {
     s += cv('back', RW, TOP + 20, .4, `translate3d(${x}px,${RY + 4}px,${FZ + TOP + 20}px) rotateX(-90deg)`);
     // decks + orange beams
     for (const z of [...LV, TOP]) { s += cv('deck', RW, RD, .4, `translate3d(${x}px,${RY}px,${FZ + z + 1}px)`);
-      if (z) s += cub(x, RY + RD - 12, FZ + z - 18, RW, 12, 18, '#E8664A', { sides: false }); }
+      if (z) s += cub(x, RY + RD - 12, FZ + z - 18, RW, 12, 18, '#DF9E90', { sides: false }); }
     // items on each level
     for (const z of LV) { let ix = x + 16;
       while (ix < x + RW - 70) { const sack = rnd() < .55, c = C[Math.floor(rnd() * C.length)];
@@ -189,11 +189,11 @@ function warehouse(x0, x1) {
           s += cub(ix, RY + RD - d - 18, FZ + z + 1, w, d, h, c, { cls: 'q1', sides: false, noTop: z < 460, front: 'radial-gradient(circle at 50% 64%,#000 0 7%,#fff 7% 19%,transparent 20%),linear-gradient(transparent 14%,#000 14% 27%,transparent 27%),' }); ix += w + 10; }
         else { const w = 110 + rnd() * 40, h = 70 + rnd() * 40, d = 104;
           if (ix + w > x + RW - 12) break;
-          s += cub(ix, RY + RD - d - 16, FZ + z + 1, w, d, h, '#D7A263', { cls: 'q1', sides: false, top: 'linear-gradient(90deg,transparent 42%,#FFC23D 42% 58%,transparent 58%),', front: 'linear-gradient(#fff,#fff) 78% 70%/26% 26% no-repeat,' });
-          if (rnd() < .5) s += cub(ix + 10, RY + RD - d - 6, FZ + z + 1 + h, w - 20, d - 20, 56, '#D7A263', { cls: 'q0', sides: false, top: 'linear-gradient(90deg,transparent 42%,#FFC23D 42% 58%,transparent 58%),' });
+          s += cub(ix, RY + RD - d - 16, FZ + z + 1, w, d, h, '#D7A263', { cls: 'q1', sides: false, top: 'linear-gradient(90deg,transparent 42%,#F1CD7E 42% 58%,transparent 58%),', front: 'linear-gradient(#fff,#fff) 78% 70%/26% 26% no-repeat,' });
+          if (rnd() < .5) s += cub(ix + 10, RY + RD - d - 6, FZ + z + 1 + h, w - 20, d - 20, 56, '#D7A263', { cls: 'q0', sides: false, top: 'linear-gradient(90deg,transparent 42%,#F1CD7E 42% 58%,transparent 58%),' });
           ix += w + 10; } } }
     // two big cartons on top
-    s += cub(x + 30, RY + 20, FZ + TOP + 1, 200, 120, 110, '#D7A263', { cls: 'q0', top: 'linear-gradient(transparent 42%,#FFC23D 42% 58%,transparent 58%),' }) + cub(x + 280, RY + 26, FZ + TOP + 1, 180, 110, 90, '#C99757', { cls: 'q0' });
+    s += cub(x + 30, RY + 20, FZ + TOP + 1, 200, 120, 110, '#D7A263', { cls: 'q0', top: 'linear-gradient(transparent 42%,#F1CD7E 42% 58%,transparent 58%),' }) + cub(x + 280, RY + 26, FZ + TOP + 1, 180, 110, 90, '#C99757', { cls: 'q0' });
     // blue uprights (front pair full, back pair front face only)
     for (const ux of [x - 14, x + RW]) { s += cub(ux, RY + RD - 14, FZ, 14, 14, TOP + 30, '#2F5DA8', { noTop: true }); s += cub(ux, RY, FZ, 14, 14, TOP + 30, '#2F5DA8', { sides: false, noTop: true }); }
   }
@@ -246,7 +246,7 @@ export function mountCart(app) {
   const maxS = () => (boxes.length - 1) * GAP;
   /* the square block: at the counter it points right to the shelf of paid boxes; on the shelf it points back */
   let zone = '';
-  const SHELF = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3 37H45M3 21H45" stroke="#000" stroke-width="3"/><rect x="7" y="7" width="15" height="13" fill="#D7A263" stroke="#000" stroke-width="2.5"/><rect x="25" y="10" width="15" height="10" fill="#D7A263" stroke="#000" stroke-width="2.5"/><rect x="12" y="25" width="20" height="11" fill="#D7A263" stroke="#000" stroke-width="2.5"/><path d="M14.5 7V20M32.5 10V20M22 25V36" stroke="#FFC23D" stroke-width="3"/></svg>';
+  const SHELF = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3 37H45M3 21H45" stroke="#000" stroke-width="3"/><rect x="7" y="7" width="15" height="13" fill="#D7A263" stroke="#000" stroke-width="2.5"/><rect x="25" y="10" width="15" height="10" fill="#D7A263" stroke="#000" stroke-width="2.5"/><rect x="12" y="25" width="20" height="11" fill="#D7A263" stroke="#000" stroke-width="2.5"/><path d="M14.5 7V20M32.5 10V20M22 25V36" stroke="#F1CD7E" stroke-width="3"/></svg>';
   function peek() {
     const n = boxes.length - 1, z = scroll >= GAP / 2 ? 'o' : 'c'; if (z + n === zone) return; zone = z + n;
     const el = $('#bxPeek'); el.classList.toggle('back', z === 'o'); el.classList.toggle('none', !n);
