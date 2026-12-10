@@ -81,9 +81,27 @@ export function mountProduct(app, id) {
   h.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') nudge -= Math.PI / 2; if (e.key === 'ArrowRight') nudge += Math.PI / 2; });
   const ease3 = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   let sOff = 0;
+  /* phone: sections 2-4 put the text at the top, so the pack goes in the middle of the empty space under it, as big as
+     that space allows; if the text fills the section, it sits beside the heading instead (under the ribbon, not on it).
+     Measured once per screen size (and again once the web fonts have loaded) */
+  let pm = null, pmKey = '';
+  addEventListener('resize', () => pm = null); document.fonts?.ready.then(() => pm = null); setTimeout(() => pm = null, 1200);
+  function phonePoses(secs, vh) {
+    const key = innerWidth + 'x' + vh; if (pm && pmKey === key) return pm;
+    pm = POSE_M.map((base, i) => {
+      if (!i) return base;
+      const sec = secs[i], c = sec?.querySelector('.pcopy'); if (!c) return base;
+      /* keep clear of the white wave / ribbon at the foot of the section and the basket tag */
+      const H = Math.min(sec.offsetHeight, vh) - 96, below = c.offsetTop + c.offsetHeight + 18, free = H - below;
+      if (free > vh * .22) { const h = Math.min(vh * .38, free * .86); return [.5, (below + free / 2) / vh, h / vh, base[3] * .4, base[4] * .4]; }
+      const h2 = c.querySelector('h2'), cy = c.offsetTop + h2.offsetTop + h2.offsetHeight / 2;
+      return [.77, Math.max(cy, 150) / vh, Math.min(.22, h2.offsetHeight * 1.5 / vh), base[3], base[4]];
+    });
+    pmKey = key; return pm;
+  }
   function frame(now, dt) {
     const { vw, vh } = view(), d = dt / 1000, y = scrollY_();
-    const secs = [...app.querySelectorAll('.ps')], tops = secs.map(s => s.offsetTop), P = PHONE() ? POSE_M : POSE;
+    const secs = [...app.querySelectorAll('.ps')], tops = secs.map(s => s.offsetTop), P = PHONE() ? phonePoses(secs, vh) : POSE;
     let i = 0; while (i < 2 && y >= tops[i + 1]) i++;
     const u = clamp((y - tops[i]) / (tops[i + 1] - tops[i])), k = ease3(clamp((u - .04) / .68));
     const T = P[i].map((v, n) => lerp(v, P[i + 1][n], k));
