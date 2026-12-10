@@ -83,3 +83,24 @@ Run once, after `20261209000000_spin1212.sql`. It can safely be run again.
 - **The pick still happens on the server.** The wheel still shows 12 equal slots. If a gift group runs out, its % lands as 1 point.
 - **Prize tier:** a manager can change a prize's tier in the "ของรางวัล" tab. Stock stays the same.
 - The customer page does not receive the odds. Only the staff desk does.
+
+## Home showcase (`migrations/20261213000000_home_hero.sql`)
+
+Run once, after `20261210000000_pack_photos.sql`. It can safely be run again.
+
+Managers set this up in หลังบ้าน → **หน้าแรก**.
+
+- **Products:** pick 2–8 products for the home hero and set their order. Any product works, including the Nano / V-Four items.
+- **Per product:**
+  - backdrop colour
+  - the big backdrop word (default is the product's English name; " & " starts a second line)
+  - an optional backdrop picture
+- **For the whole hero:**
+  - stickers on or off
+  - the stickers' text
+  - a mascot picture (transparent PNG), shown on the left or right
+- **Storage:**
+  - The settings live in table `shop_hero`, one row. Anyone can read it.
+  - Writes go through `hero_set(token, cfg)` with a manager PIN. It rebuilds the settings from known fields only.
+  - Pictures go to bucket `pack-photos` under `hero-bg/` and `hero-mascot/`, uploaded with `pack_ticket`. Picture links from anywhere else are refused.
+- Until the SQL is run, the page saves to the current browser only, and the admin page says so.
