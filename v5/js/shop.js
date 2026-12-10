@@ -13,10 +13,14 @@ export function bindAdd(root) { root.addEventListener('click', e => { const b = 
 
 const F = [['all', 'ทั้งหมด'], ['dog', 'หมา'], ['cat', 'แมว'], ['treat', 'ขนม']];
 const WORD = f => f === 'dog' ? 'DOGS' : f === 'cat' ? 'CATS' : f === 'treat' ? 'TREATS' : 'SHOP';
+const PER = [20, 50];
 const letters = w => [...w].map((c, i) => `<i style="--k:${i}">${c}</i>`).join('');
 
 export function mountShop(app, f0, b0) {
-  let f = F.some(x => x[0] === f0) ? f0 : 'all', q = '', budget = 0, first = true;
+  let f = F.some(x => x[0] === f0) ? f0 : 'all', q = '', budget = 0, first = true, pg = 1, per = 20;
+  try { per = PER.includes(+localStorage.getItem('aap-per')) ? +localStorage.getItem('aap-per') : 20; } catch {}
+  // coming back from a product page lands on the same page of the same list
+  let back = null; try { back = JSON.parse(sessionStorage.getItem('aap-shop-pg') || 'null'); sessionStorage.removeItem('aap-shop-pg'); } catch {}
   const brands = new Set(b0 && BRANDS.some(b => b.id === b0) ? [b0] : []), kinds = new Set();
   app.innerHTML = `<section class="shead"><h1 class="disp" id="sWord" aria-label="${WORD(f)}">${letters(WORD(f))}</h1>
       <p>อาหารเม็ด อาหารเปียก และขนม ${BRANDS.length} แบรนด์ ทุกสูตรเนื้อแท้มาก่อน</p></section>
@@ -30,10 +34,12 @@ export function mountShop(app, f0, b0) {
       <select id="sort" class="sr" tabindex="-1" aria-hidden="true"><option value="pop">แนะนำ</option><option value="lo">ราคาต่ำไปสูง</option><option value="hi">ราคาสูงไปต่ำ</option><option value="pro">โปรตีนสูงสุด</option></select>
       <div class="dd" id="dd"><button type="button" class="dd__btn" id="ddBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="ddList"><span class="dd__k">เรียงตาม</span><b id="ddVal">แนะนำ</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
         <ul class="dd__list" id="ddList" role="listbox" aria-label="เรียงตาม" tabindex="-1">${[['pop', 'แนะนำ', 'ขายดีและสูตรใหม่ก่อน'], ['lo', 'ราคาต่ำไปสูง', 'เริ่มจากถุงที่ถูกที่สุด'], ['hi', 'ราคาสูงไปต่ำ', 'สูตรพรีเมียมก่อน'], ['pro', 'โปรตีนสูงสุด', 'เนื้อแน่นที่สุดก่อน']].map(([v, l, d], i) => `<li role="option" id="dd-${v}" data-v="${v}" aria-selected="${i === 0}"><b>${l}</b><small>${d}</small></li>`).join('')}</ul></div>
+      <div class="pp" role="group" aria-label="จำนวนสินค้าต่อหน้า"><span class="pp__k">ต่อหน้า</span>${PER.map(n => `<button type="button" data-per="${n}" aria-pressed="false">${n}</button>`).join('')}</div>
       <span class="cnt" id="cnt" aria-live="polite"></span>
       <div class="actf" id="actf" aria-label="ตัวกรองที่เลือก"></div>
     </div>
-    <section class="pgrid" id="grid" aria-label="รายการสินค้า"></section>`;
+    <section class="pgrid" id="grid" aria-label="รายการสินค้า"></section>
+    <nav class="pager" id="pager" aria-label="เลือกหน้าสินค้า" hidden></nav>`;
   wireSlots(app, RM);
   const $ = s => app.querySelector(s), grid = $('#grid');
 
@@ -59,20 +65,48 @@ export function mountShop(app, f0, b0) {
     const pills = [...[...brands].map(id => ['brand', id, BRANDS.find(b => b.id === id).name]), ...[...kinds].map(k => ['kind', k, KIND[k]]), ...(budget ? [['bud', budget, 'งบ ≤ ' + budLabel(budget)]] : [])];
     $('#actf').innerHTML = pills.map(([t, v, l]) => `<button type="button" class="pill" data-rm="${t}:${v}" aria-label="เอา ${esc(l)} ออก">${esc(l)} <span aria-hidden="true">✕</span></button>`).join('') + (pills.length > 1 ? '<button type="button" class="lnk" data-rm="all">ล้างทั้งหมด</button>' : '');
   }
-  function draw() {
+  const sig = () => JSON.stringify([f, q, budget, [...brands], [...kinds], $('#sort').value, per]);
+  function draw(keep) {
     const L = list(); sync();
-    $('#cnt').textContent = `${L.length} รายการ`; map.sync();
-    grid.innerHTML = L.length ? L.map(card).join('') : `<div class="empty"><h2>ไม่มีสินค้าตรงกับที่เลือก</h2><p>ลองเอาตัวกรองออกบางอัน <button class="btn" type="button" id="clr" style="margin-top:12px">ล้างตัวกรองและการค้นหา</button></p></div>`;
+    if (!keep) pg = 1;
+    if (back) { if (back.sig === sig()) pg = back.pg; back = null; }
+    const pages = Math.max(1, Math.ceil(L.length / per)); pg = Math.min(Math.max(1, pg), pages);
+    const a = (pg - 1) * per, P = L.slice(a, a + per);
+    app.querySelectorAll('[data-per]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.per === per));
+    $('#cnt').innerHTML = pages > 1 ? `${L.length} รายการ <span class="cnt__pg">หน้า <b>${pg}</b>/${pages}</span>` : `${L.length} รายการ`; map.sync();
+    pager(pages, a, P.length, L.length);
+    grid.innerHTML = L.length ? P.map(card).join('') : `<div class="empty"><h2>ไม่มีสินค้าตรงกับที่เลือก</h2><p>ลองเอาตัวกรองออกบางอัน <button class="btn" type="button" id="clr" style="margin-top:12px">ล้างตัวกรองและการค้นหา</button></p></div>`;
     $('#clr') && ($('#clr').onclick = clearAll);
     // entrance only on the first paint; filter changes swap instantly (no page animation)
-    if (first && !RM) grid.querySelectorAll('.pc').forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: i * 50, easing: 'cubic-bezier(.22,.9,.24,1)', fill: 'backwards' }));
+    if ((first || keep === 'go') && !RM) grid.querySelectorAll('.pc').forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: i * 50, easing: 'cubic-bezier(.22,.9,.24,1)', fill: 'backwards' }));
     first = false;
+  }
+  // pager: ← ก่อนหน้า  1 … 4 [5] 6 … 12  ถัดไป →  with "สินค้า 81–100 จาก 230" under it
+  function pager(pages, a, n, total) {
+    const nav = $('#pager'); nav.hidden = pages < 2; if (pages < 2) { nav.innerHTML = ''; return; }
+    const show = new Set([1, pages, pg - 1, pg, pg + 1].filter(x => x >= 1 && x <= pages)); if (pg <= 3) [2, 3, 4].forEach(x => x <= pages && show.add(x)); if (pg >= pages - 2) [pages - 1, pages - 2, pages - 3].forEach(x => x >= 1 && show.add(x));
+    const L = [...show].sort((x, y) => x - y); let h = '', last = 0;
+    for (const x of L) { if (x - last > 1) h += '<span class="pager__gap" aria-hidden="true">…</span>'; h += x === pg ? `<span class="pager__n on disp" aria-current="page">${x}</span>` : `<button type="button" class="pager__n disp" data-pg="${x}" aria-label="ไปหน้า ${x}">${x}</button>`; last = x; }
+    const ARW = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>`;
+    nav.innerHTML = `<div class="pager__big disp" aria-hidden="true"><b>${String(pg).padStart(2, '0')}</b><span>/ ${String(pages).padStart(2, '0')}</span></div>
+      <div class="pager__row"><button type="button" class="pager__arw" data-pg="${pg - 1}" ${pg === 1 ? 'disabled' : ''}>${ARW('M20 12H5M11 6l-6 6 6 6')}<span>ก่อนหน้า</span></button>
+      <div class="pager__ns">${h}</div>
+      <button type="button" class="pager__arw" data-pg="${pg + 1}" ${pg === pages ? 'disabled' : ''}><span>ถัดไป</span>${ARW('M4 12h15M13 6l6 6-6 6')}</button></div>
+      <p class="pager__info">สินค้า ${a + 1}–${a + n} จาก ${total} · หน้า ${pg} จาก ${pages}</p>`;
+  }
+  function go(n) {
+    pg = n; draw('go');
+    const t = $('#tools'), y = grid.getBoundingClientRect().top + scrollY - (getComputedStyle(t).position === 'sticky' ? t.offsetHeight : 0) - 10;
+    scrollTo({ top: y, behavior: RM ? 'auto' : 'smooth' });
+    $('#pager').querySelector('[aria-current]')?.focus?.();
   }
   function clearAll() { brands.clear(); kinds.clear(); budget = 0; q = ''; $('#q').value = ''; draw(); }
   const toggle = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
 
   app.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t || !app.contains(t)) return;
+    if (t.dataset.pg) { go(+t.dataset.pg); return; }
+    if (t.dataset.per) { per = +t.dataset.per; try { localStorage.setItem('aap-per', per); } catch {} draw(); return; }
     if (t.dataset.f) { location.hash = t.dataset.f === 'all' ? 'shop' : 'shop-' + t.dataset.f; return; } // router calls setFilter in place
     if (t.dataset.brand) { toggle(brands, t.dataset.brand); draw(); return; }
     if (t.dataset.kind) { toggle(kinds, t.dataset.kind); draw(); return; }
@@ -104,6 +138,7 @@ export function mountShop(app, f0, b0) {
   ddB.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); ddOpen(true); } };
   document.addEventListener('pointerdown', e => { if (dd.isConnected && !dd.contains(e.target)) ddOpen(false); });
   bindAdd(grid); draw();
+  grid.addEventListener('click', e => { if (e.target.closest('a[href^="#p-"]')) try { sessionStorage.setItem('aap-shop-pg', JSON.stringify({ sig: sig(), pg })); } catch {} });
 
   function setFilter(nf, nb) {
     const word = WORD(nf);
