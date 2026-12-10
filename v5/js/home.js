@@ -270,22 +270,34 @@ export function mountHome(app, withIntro) {
     }
     setTimeout(() => { if (!opened && hero.getBoundingClientRect().bottom > innerHeight * .5) tear(); }, RM ? 400 : 2500);
   }
+  /* how this product opens: a bag tears, a spray bottle sprays, a shampoo foams, wet wipes pull out of the lid */
+  const OPEN = { pour: ['ฉีกซองเลย', 26, [.3, -.5, -.25]], shake: ['เปิดกล่องเลย', 38, [0, -.5, -.6]], spray: ['กดสเปรย์เลย', -6, [-.12, -.47, Math.PI + .45]],
+    bubble: ['ปั๊มดูฟองเลย', -4, [0, -.42, -Math.PI / 2]], wipe: ['ดึงทิชชู่เลย', 0, [0, -.12, -Math.PI / 2]], drop: ['หยดดูเลย', 32, [.04, -.5, -Math.PI / 2]] };
+  function openOf(id) { const p = byId(id), pk = p.pack || {}, en = (p.en || '') + ' ' + (pk.label || '');
+    if (p.kind === 'wipe' || pk.shape === 'tissue') return 'wipe';
+    if (pk.cap === 'spray' || /SPRAY|FRESH AIR/i.test(en)) return 'spray';
+    if (p.kind === 'care' || /GEL|SHAMPOO|MOUSSE|FOAM/i.test(en)) return 'bubble';
+    if (pk.shape === 'bottle') return 'drop';
+    if (pk.shape === 'box') return 'shake';
+    return 'pour'; }
+  let om = openOf(flav(target)); $('#tear').textContent = OPEN[om][0];
   function tear() {
     const st = arcState(0, Math.round(target), performance.now()), id = flav(target);
     if (!opened) { opened = true; $('#tear').textContent = 'เลื่อนลงไปดูข้างใน'; $('#tearA').style.transform = 'rotate(180deg)'; }
     else { scrollTo($('#inside').offsetTop); return; }
     const t0 = performance.now(); tipTw = { tick(now) { const t = clamp((now - t0) / (RM ? 1 : 650)); tip = 1 - Math.pow(1 - t, 3) * Math.cos(t * 9) ; if (t >= 1) { tip = 1; tipTw = null; } } };
-    sfx('rip'); pour.rip(st.x + st.h * .05, st.y - st.h * .47, st.h * .66, byId(id).color, 0);
-    startT = setTimeout(() => { if (opened) { pour.start(); sfx('pour', { n: 24 }); } }, RM ? 0 : 320); lastAct = Math.max(lastAct, performance.now() + 2600);
+    om = openOf(id); pour.setMode(om, byId(id).color);
+    if (om === 'pour') { sfx('rip'); pour.rip(st.x + st.h * .05, st.y - st.h * .47, st.h * .66, byId(id).color, 0); } else sfx(om === 'wipe' ? 'peel' : 'pop');
+    startT = setTimeout(() => { if (opened) { pour.start(); sfx({ pour: 'pour', shake: 'pour', spray: 'spray', bubble: 'bubble', drop: 'drip', wipe: 'fly' }[om], { n: 24 }); } }, RM ? 0 : om === 'pour' ? 320 : 220); lastAct = Math.max(lastAct, performance.now() + 2600);
   }
   $('#tear').onclick = tear;
   // switching product: close the bag again, then tear the new one once it has settled
   let tearT = 0, startT = 0;
   function reseal() {
-    clearTimeout(tearT); clearTimeout(startT);
+    clearTimeout(tearT); clearTimeout(startT); om = openOf(flav(target)); $('#tear').textContent = OPEN[om][0];
     if (opened) {
       opened = false; pour.on = false;
-      $('#tear').textContent = 'ฉีกซองเลย'; $('#tearA').style.transform = '';
+      $('#tearA').style.transform = '';
       const from = tip, t0 = performance.now(); tipTw = { tick(now) { const t = clamp((now - t0) / (RM ? 1 : 380)); tip = from * (1 - easeIO(t)); if (t >= 1) { tip = 0; tipTw = null; } } };
     }
     if (entered) tearT = setTimeout(function again() { if (opened) return; if (tw || drag) { tearT = setTimeout(again, 200); return; } if (hero.getBoundingClientRect().bottom > innerHeight * .5) tear(); }, RM ? 300 : 900);
@@ -389,11 +401,11 @@ export function mountHome(app, withIntro) {
     }
     tipTw?.tick(now);
     const tipK = tip * (1 - clamp(p1 * 2.5));
-    if (tipK > 0.001) { st.rz += 26 * tipK; st.y -= st.h * .04 * tipK; }
+    if (tipK > 0.001) { st.rz += OPEN[om][1] * tipK; st.y -= st.h * .04 * tipK; }
     trav.place(st);
     // pour from the torn corner (top-right of the traveller, rotated with it)
     if (opened || pour.strip) {
-      const a = st.rz * Math.PI / 180, lx = st.h * .3, ly = -st.h * .5, o = hr.bottom > 0 && p1 < .35 ? { x: st.x + lx * Math.cos(a) - ly * Math.sin(a), y: st.y + lx * Math.sin(a) + ly * Math.cos(a), ang: a - .25 } : null;
+      const [ox, oy, oa] = OPEN[om][2], a = st.rz * Math.PI / 180, lx = st.h * ox, ly = st.h * oy, o = hr.bottom > 0 && p1 < .35 ? { x: st.x + lx * Math.cos(a) - ly * Math.sin(a), y: st.y + lx * Math.sin(a) + ly * Math.cos(a), ang: a + oa } : null;
       const p = byId(flav(jT)); pour.bits = p.bits.concat('kibble', 'kibble', 'kibble', 'kibble', 'kibble', 'kibble');
       pour.on = opened && !!o; pour.frame(o, dt, now);
     }

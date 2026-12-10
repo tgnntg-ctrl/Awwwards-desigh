@@ -234,17 +234,39 @@ function boxPack(p, sz, col, img) {
 
 /* ---------- photo: the real product's cut-out photo, stacked into a thin solid so it turns like the real thing ----------
    front = the photo, back = the back photo (or the front, darker), the edge = the same silhouette in a darker tint. */
+/* where the body of a cut-out photo starts: the first row (from the top) at least 70% as wide as the widest row.
+   Above it is a pump, cap or nozzle, which is far thinner than the body, so it gets a thin slab of its own. */
+function bodyTop(img) {
+  const W = 96, H = Math.max(8, Math.round(W * img.height / img.width)), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0, W, H); let d;
+  try { d = c.getImageData(0, 0, W, H).data; } catch { return 0; }
+  const wid = []; for (let y = 0; y < H; y++) { let a = -1, b = -1; for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 128) { if (a < 0) a = x; b = x; } wid.push(a < 0 ? 0 : b - a + 1); }
+  const max = Math.max(...wid); const y = wid.findIndex(w => w >= max * .7); return y > 0 ? y / H : 0;
+}
+/* back photo cut to the front's (mirrored) outline, so front and back never show two different shapes */
+function backFit(img, imgB) {
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const c = cv.getContext('2d');
+  c.drawImage(imgB, 0, 0, cv.width, cv.height); c.globalCompositeOperation = 'destination-in'; c.translate(cv.width, 0); c.scale(-1, 1); c.drawImage(img, 0, 0); return cv;
+}
 function photoPack(p, sz, col, img, imgB) {
   if (!img) return boxPack(p, sz, col, null);
   const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
-  let tb = t; if (imgB) { tb = new THREE.Texture(imgB); tb.colorSpace = THREE.SRGBColorSpace; tb.needsUpdate = true; }
-  const geo = new THREE.PlaneGeometry(sz.w, sz.h), n = 22, g = new THREE.Group();
+  let tb = t; if (imgB) { tb = new THREE.Texture(backFit(img, imgB)); tb.colorSpace = THREE.SRGBColorSpace; tb.anisotropy = 8; tb.needsUpdate = true; }
+  const ft = (+p.pack?.head || bodyTop(img)), split = ft > .1 && ft < .6, n = 22, g = new THREE.Group();
+  const dh = Math.min(sz.d, Math.max(sz.d * .3, sz.w * .12));
+  /* a plane for the rows v0..v1 of the photo (0 = top), uv mirrored for the back */
+  const part = (v0, v1, flip) => { const ge = new THREE.PlaneGeometry(sz.w, sz.h * (v1 - v0)); ge.translate(0, sz.h * (.5 - (v0 + v1) / 2), 0);
+    const uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) { uv.setY(i, 1 - v1 + uv.getY(i) * (v1 - v0)); if (flip) uv.setX(i, 1 - uv.getX(i)); } return ge; };
   const face = (map, color) => new THREE.MeshPhysicalMaterial({ map, color, alphaTest: .5, roughness: .38, clearcoat: .6, clearcoatRoughness: .25, envMapIntensity: .55, side: THREE.FrontSide });
   const edge = new THREE.MeshStandardMaterial({ map: t, color: 0x9a96a8, alphaTest: .5, roughness: .6, side: THREE.DoubleSide });
-  for (let i = 1; i < n; i++) { const m = new THREE.Mesh(geo, edge); m.position.z = -sz.d / 2 + sz.d * i / n; g.add(m); }
-  const f = new THREE.Mesh(geo, face(t, 0xffffff)); f.position.z = sz.d / 2; g.add(f);
-  const bgeo = geo.clone(); if (!imgB) { const uv = bgeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); }
-  const b = new THREE.Mesh(bgeo, face(tb, imgB ? 0xffffff : 0xc9c6d2)); b.rotation.y = Math.PI; b.position.z = -sz.d / 2; g.add(b);
+  const body = split ? part(ft, 1) : part(0, 1), head = split ? part(0, ft) : null;
+  const slab = (geo, z) => { const me = new THREE.Mesh(geo, edge); me.position.z = z; g.add(me); };
+  for (let i = 1; i < n; i++) { const z = -sz.d / 2 + sz.d * i / n; slab(body, z); if (head && Math.abs(z) < dh / 2) slab(head, z); }
+  const fm = face(t, 0xffffff), bm = face(tb, imgB ? 0xffffff : 0xc9c6d2);
+  const put = (geo, m, z, back) => { const me = new THREE.Mesh(geo, m); me.position.z = z; if (back) me.rotation.y = Math.PI; g.add(me); };
+  put(body, fm, sz.d / 2); put(split ? part(ft, 1, !imgB) : part(0, 1, !imgB), bm, -sz.d / 2, 1);
+  /* the pump/cap: front photo on both sides (it is the same part seen from behind), close to the middle */
+  if (head) { put(head, fm, dh / 2); put(part(0, ft, true), face(t, 0xffffff), -dh / 2, 1); }
   return g;
 }
 
