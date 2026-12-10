@@ -80,15 +80,15 @@ export function mountHome(app, withIntro) {
         <div class="txt"><h3 id="lvEn"></h3><p class="th" id="lvTh"></p><span class="price" id="lvPrice"></span>
           <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn--ink" id="lvAdd" type="button">ใส่ตะกร้า</button><a class="btn" id="lvMore" href="#">ดูสูตร</a></div></div>
         <div class="slot" id="slot"></div></article>
-      <a class="cell c-pet" href="#shop-dog" style="--c:#FFC23D" data-eyes><div><h3>DOGS</h3><p class="th">น้องหมา</p></div>${dog()}<span class="go" aria-hidden="true">${arrow()}</span></a>
-      <a class="cell c-pet" href="#shop-cat" style="--c:#5DB7F2" data-eyes><div><h3>CATS</h3><p class="th">น้องแมว</p></div>${cat()}<span class="go" aria-hidden="true">${arrow()}</span></a>
+      <a class="cell c-pet" href="#shop-dog" style="--c:#F1CD7E" data-eyes><div><h3>DOGS</h3><p class="th">น้องหมา</p></div>${dog()}<span class="go" aria-hidden="true">${arrow()}</span></a>
+      <a class="cell c-pet" href="#shop-cat" style="--c:#90C0DF" data-eyes><div><h3>CATS</h3><p class="th">น้องแมว</p></div>${cat()}<span class="go" aria-hidden="true">${arrow()}</span></a>
       <div class="cell c-calc"><div><h3>กินวันละเท่าไร</h3>
           <div class="seg" role="group" aria-label="ประเภทน้อง"><button type="button" data-pet="dog" aria-pressed="true">หมา</button><button type="button" data-pet="cat" aria-pressed="false">แมว</button></div>
           <label for="kg">น้ำหนักน้อง <b id="kgv">10</b> กก.</label><input id="kg" type="range" min="1" max="40" value="10" step="0.5">
           <label for="act">กิจกรรม</label><div class="seg" id="act" role="group" aria-label="กิจกรรม"><button type="button" data-a=".9" aria-pressed="false">ชิล</button><button type="button" data-a="1" aria-pressed="true">ปกติ</button><button type="button" data-a="1.25" aria-pressed="false">ซน</button></div></div>
         <div class="bowl"><canvas id="bowlCv" aria-hidden="true"></canvas><span class="bowl__tag disp" id="bowlTag">DOG BOWL</span></div>
         <div class="res"><output id="grams" for="kg">0</output><p>กรัมต่อวัน แบ่ง 2 มื้อ</p><div class="lasts" id="lasts" aria-live="polite"></div><p class="note">ค่าประมาณจากพลังงานของสูตรที่เลือก ปรึกษาสัตวแพทย์สำหรับน้องที่มีโรคประจำตัว</p></div></div>
-      <a class="cell c-pet" href="#shop-treat" style="--c:#FF9EC7"><div><h3>TREATS</h3><p class="th">ขนมรางวัล</p></div><img src="${bitURL('bone')}" alt="" style="width:46%;align-self:flex-end;transform:rotate(-14deg)"><span class="go" aria-hidden="true">${arrow()}</span></a>
+      <a class="cell c-pet" href="#shop-treat" style="--c:#E9B4CA"><div><h3>TREATS</h3><p class="th">ขนมรางวัล</p></div><img src="${bitURL('bone')}" alt="" style="width:46%;align-self:flex-end;transform:rotate(-14deg)"><span class="go" aria-hidden="true">${arrow()}</span></a>
       <div class="cell c-ship"><div><h3>FREE SHIP</h3><p class="th">ส่งฟรีครบ ${baht(SHIP_FREE)}</p></div><div><div class="meter"><i id="shipBar"></i></div><p id="shipTxt"></p></div></div>
       <div class="cell c-trial"><div class="packs"><img src="${thumb('chicken')}" alt=""><img src="${thumb('salmon')}" alt=""><img src="${thumb('tuna')}" alt=""></div>
         <div class="card"><h3 style="font-size:clamp(28px,2.6vw,40px)">ยังไม่แน่ใจ ลองก่อน</h3><p>ซองทดลอง 3 สูตร ซองละ 100 ก. ราคา ${baht(99)} ให้น้องเลือกเอง</p><button class="btn btn--ink" id="trial" type="button">ใส่ชุดทดลองลงตะกร้า</button></div></div>

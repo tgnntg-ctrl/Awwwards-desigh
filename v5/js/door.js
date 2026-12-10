@@ -45,7 +45,7 @@ export async function shopDoors(color, mid) {
         <div class="sd__in"><i class="sd__lamp" style="left:28%"></i><i class="sd__lamp" style="left:72%"></i>${shelves(per)}
           <div class="sd__floor"></div><div class="sd__ctr"><div class="sd__bk">${basketHTML([])}</div><b class="disp">CASHIER · จ่ายเงิน</b></div><i class="sd__dim"></i></div>
         <div class="sd__doors">${DOOR('l')}${DOOR('r')}</div>
-        <div class="sd__bell"><i></i><svg viewBox="0 0 40 40"><path d="M20 6c-7 0-11 6-11 14v6l-4 5h30l-4-5v-6c0-8-4-14-11-14z" fill="#FFC23D" stroke="#000" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="34" r="3.4" fill="#000"/></svg></div>
+        <div class="sd__bell"><i></i><svg viewBox="0 0 40 40"><path d="M20 6c-7 0-11 6-11 14v6l-4 5h30l-4-5v-6c0-8-4-14-11-14z" fill="#F1CD7E" stroke="#000" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="34" r="3.4" fill="#000"/></svg></div>
         <b class="sd__ding disp">กริ๊ง!</b>
       </div>
       <div class="sd__walk"></div><div class="sd__mat"><span class="disp">WELCOME</span> ยินดีต้อนรับ</div>
