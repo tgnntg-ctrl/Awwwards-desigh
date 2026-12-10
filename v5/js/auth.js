@@ -227,7 +227,7 @@ export function mountAuth(app, mode0) {
         <h2 class="wel__big disp">${lines.map(l => `<span class="ln">${graphemes(l).map(c => c === ' ' ? '<i class="sp"> </i>' : `<i style="--k:${k};--c:${cols[k++ % cols.length]}">${c}</i>`).join('')}</span>`).join('')}</h2>
         <p class="wel__hi"><span id="welHi"></span><span class="caret" aria-hidden="true"></span></p>
         <p class="wel__sub">${kind === 'signup' ? `บัญชีพร้อมแล้ว ครั้งหน้าเข้าระบบด้วยเบอร์ <span class="nw">${esc(fmtPhone(normPhone(F().phone.value)))}</span>` : 'เข้าสู่ระบบแล้ว ของในตะกร้ายังอยู่ครบ'}</p>
-        <div class="wel__cta">${(() => { let nx = null; try { nx = sessionStorage.getItem('aap-next'); sessionStorage.removeItem('aap-next'); } catch {} return nx === '#1212' ? '<a class="auth__go" href="#1212" id="welGo">กลับไปหมุนวงล้อ <span aria-hidden="true">→</span></a>' : '<a class="auth__go" href="#shop" id="welGo">ไปช้อปเลย <span aria-hidden="true">→</span></a>'; })()}<a class="auth__ghost" href="#profile">ดูโปรไฟล์</a></div>
+        <div class="wel__cta"><a class="auth__go" href="#shop" id="welGo">ไปช้อปเลย <span aria-hidden="true">→</span></a><a class="auth__ghost" href="#profile">ดูโปรไฟล์</a></div>
       </div>
       <div class="wel__st" aria-hidden="true">${starburst(kind === 'signup' ? 'สมาชิก' : 'ยินดี', kind === 'signup' ? 'ใหม่!' : 'ต้อนรับ', '#fff', '#000')}</div>`;
     document.body.appendChild(wel);

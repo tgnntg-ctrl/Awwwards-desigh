@@ -1,6 +1,5 @@
 import { initGL, render, thumb } from './gl.js';
-import { fetchPacks } from './packStore.js';
-import { PRODUCTS, byId, baht, SHIP_FREE, SHIP, bitURL, HERO, setCloudPacks } from './data.js';
+import { PRODUCTS, byId, baht, SHIP_FREE, SHIP, bitURL, HERO } from './data.js';
 import { foam } from './fx.js';
 import { mountHome } from './home.js';
 import { mountShop } from './shop.js';
@@ -11,11 +10,8 @@ import { mountProfile } from './profile.js';
 import { mountAuth, me, firstName, initial } from './auth.js';
 import { mountCart, mountCheckout, mountDone } from './boxes.js';
 import { mountAdmin, staffEgg } from './admin.js';
-import { mountDeskPage } from './deskPage.js';
 import { shopDoors, basket, basketTarget } from './door.js';
 import { sfx, setSound, soundOn } from './sfx.js';
-import { mountSpinPage } from './spinPage.js';
-import { lite, setLite } from './perf.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const TOUCH = matchMedia('(pointer: coarse)').matches;
@@ -42,7 +38,7 @@ export function setFlav(c) { document.documentElement.style.setProperty('--flav'
 
 /* ---------- smooth scroll ---------- */
 export let lenis = null;
-if (!RM && !TOUCH && !lite() && window.Lenis) { lenis = new Lenis({ duration: 1.2, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true }); lenis.stop(); }
+if (!RM && !TOUCH && window.Lenis) { lenis = new Lenis({ duration: 1.2, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true }); lenis.stop(); }
 export const scrollY_ = () => lenis ? lenis.scroll : scrollY;
 export function scrollTo(y, opt = {}) { if (lenis) lenis.scrollTo(y, { duration: 1.4, ...opt }); else scrollTo_(y, opt.immediate); }
 function scrollTo_(y, imm) { window.scrollTo({ top: y, behavior: imm || RM ? 'instant' : 'smooth' }); }
@@ -180,8 +176,8 @@ addEventListener('keydown', e => {
 
 /* ---------- router + page wipe ---------- */
 let cur = null, first = true, transit = false; // transit: the old page is frozen under the cover, so the cover animates on a free main thread
-function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'admin' || h.startsWith('admin-')) return { v: 'admin', tab: h.slice(6) || 'dash' }; if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === '1212') return { v: 'spin' }; if (h === 'desk') return { v: 'desk' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h === 'cart') return { v: 'cart' }; if (h === 'checkout') return { v: 'checkout' }; if (h.startsWith('order-')) return { v: 'done', no: h.slice(6) }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
-function colorOf(r) { return r.v === 'spin' ? '#B89BF5' : r.v === 'admin' || r.v === 'desk' ? '#FFC23D' : r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
+function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'admin' || h.startsWith('admin-')) return { v: 'admin', tab: h.slice(6) || 'dash' }; if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h === 'cart') return { v: 'cart' }; if (h === 'checkout') return { v: 'checkout' }; if (h.startsWith('order-')) return { v: 'done', no: h.slice(6) }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
+function colorOf(r) { return r.v === 'admin' ? '#FFC23D' : r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
 /* wait until the browser has drawn two frames of the newly mounted page (layout, images, first paint happen under the cover) */
 export const decoded = (root, n = 14, ms = 400) => { const imgs = [...root.querySelectorAll('img')].slice(0, n).map(i => i.decode ? i.decode().catch(() => {}) : 0);
   return Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, ms))]); };
@@ -191,22 +187,19 @@ export const settle = () => decoded($('#app')).then(() => new Promise(r => reque
    Everything that moves is transform-only, so the compositor runs it even while the main thread is busy mounting. */
 /* rush mode page change: new page mounts, then fades up in 160 ms */
 async function quick(color, mid) { await mid(); if (RM || first) return; sfx('tap'); $('#app').animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' }); }
-/* page wipe: the first few play in full (with a "tap to skip" hint), after that a quicker version so browsing never drags */
-let wipes = 0;
 async function wipe(color, mid) {
   if (RM || first) return mid();
-  const full = wipes++ < 3, K = full ? 1 : .55;
-  const w = $('#wipe'); w.innerHTML = `<i class="wp wp--k"></i><i class="wp" style="background:${color}"><img src="img/mark.svg" alt=""></i>${full ? '<p class="pk__skip wp__skip">แตะเพื่อข้าม</p>' : ''}`;
+  const w = $('#wipe'); w.innerHTML = `<i class="wp wp--k"></i><i class="wp" style="background:${color}"><img src="img/mark.svg" alt=""></i>`;
   const [k, c] = w.children, IN = 'cubic-bezier(.7,0,.25,1)', OUT = 'cubic-bezier(.65,0,.3,1)';
   let skip = false; const fin = () => { skip = true; w.getAnimations({ subtree: true }).forEach(a => a.finish()); $('#app').getAnimations().forEach(a => a.finish()); }, off = onSkip(fin);
   sfx('cover');
-  k.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420 * K, easing: IN, fill: 'forwards' });
-  await c.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420 * K, delay: 70 * K, easing: IN, fill: 'forwards' }).finished;
+  k.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, easing: IN, fill: 'forwards' });
+  await c.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, delay: 70, easing: IN, fill: 'forwards' }).finished;
   await mid(); await settle(); // the new page lays out, decodes its first images and paints while covered
   const app = $('#app'); sfx('reveal');
-  app.animate([{ transform: 'translateY(60px)' }, { transform: 'none' }], { duration: 620 * K, easing: 'cubic-bezier(.2,.7,.2,1)' });
-  k.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460 * K, easing: OUT, fill: 'forwards' });
-  const last = c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460 * K, easing: OUT, fill: 'forwards' }); if (skip) fin();
+  app.animate([{ transform: 'translateY(60px)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  k.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' });
+  const last = c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' }); if (skip) fin();
   await last.finished; off(); w.innerHTML = '';
 }
 async function go() {
@@ -230,13 +223,13 @@ async function go() {
   transit = !first;
   await run(colorOf(r), async () => {
     closeMenuNow(); cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
-    const app = $('#app'); app.innerHTML = ''; document.body.classList.remove('spd-big'); document.querySelectorAll('.spd__sheet,.spq,.spw').forEach(x => x.remove());
+    const app = $('#app'); app.innerHTML = '';
     setFlav(colorOf(r));
-    cur = r.v === 'admin' ? mountAdmin(app, r.tab) : r.v === 'desk' ? mountDeskPage(app) : r.v === 'spin' ? mountSpinPage(app) : r.v === 'cart' ? mountCart(app) : r.v === 'checkout' ? mountCheckout(app) : r.v === 'done' ? mountDone(app, r.no) : r.v === 'profile' ? mountProfile(app) : r.v === 'promos' ? mountPromos(app) : r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f, r.b) : mountHome(app, first && !RM);
+    cur = r.v === 'admin' ? mountAdmin(app, r.tab) : r.v === 'cart' ? mountCart(app) : r.v === 'checkout' ? mountCheckout(app) : r.v === 'done' ? mountDone(app, r.no) : r.v === 'profile' ? mountProfile(app) : r.v === 'promos' ? mountPromos(app) : r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f, r.b) : mountHome(app, first && !RM);
     if (!first) cur.enter?.();
     basket(r.v === 'shop' || r.v === 'product');
     cur.key = JSON.stringify(r);
-    document.title = r.v === 'admin' ? 'หลังร้าน | ALLABOUTPET' : r.v === 'desk' ? 'วงล้อ 12.12 พนักงาน | ALLABOUTPET' : r.v === 'spin' ? '12.12 Spin & Win | ALLABOUTPET' : r.v === 'cart' ? 'ตะกร้าของฉัน | ALLABOUTPET' : r.v === 'checkout' ? 'ชำระเงิน | ALLABOUTPET' : r.v === 'done' ? 'สั่งซื้อสำเร็จ | ALLABOUTPET' : r.v === 'profile' ? 'โปรไฟล์ของฉัน | ALLABOUTPET' : r.v === 'promos' ? 'โปรโมชั่น | ALLABOUTPET' : r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
+    document.title = r.v === 'admin' ? 'หลังร้าน | ALLABOUTPET' : r.v === 'cart' ? 'ตะกร้าของฉัน | ALLABOUTPET' : r.v === 'checkout' ? 'ชำระเงิน | ALLABOUTPET' : r.v === 'done' ? 'สั่งซื้อสำเร็จ | ALLABOUTPET' : r.v === 'profile' ? 'โปรไฟล์ของฉัน | ALLABOUTPET' : r.v === 'promos' ? 'โปรโมชั่น | ALLABOUTPET' : r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
     if (!first) $('#app').focus({ preventScroll: true });
     transit = false;
   });
@@ -261,11 +254,6 @@ addEventListener('aap-auth', () => { const u = !!me(); if (u !== wasIn) sfx(u ? 
   b.onclick = () => { FAST = !FAST; try { localStorage.setItem('aap-fast', FAST ? '1' : '0'); } catch {} paint(); document.documentElement.classList.toggle('fast', FAST);
     toast(FAST ? 'โหมดรีบเปิดแล้ว: ข้ามฉากทั้งหมด เปลี่ยนหน้าทันที' : 'ปิดโหมดรีบแล้ว: กลับมาดูฉากเต็ม'); };
   document.documentElement.classList.toggle('fast', FAST); }
-/* smooth mode switch (js/perf.js): on by itself for weaker machines, the person can override it */
-{ const b = $('#liteBtn'), paint = () => { b.classList.toggle('on', lite()); b.setAttribute('aria-checked', lite()); }; paint();
-  addEventListener('aap-lite', () => { paint(); if (lite()) { lenis?.destroy(); lenis = null; } });
-  b.onclick = () => { setLite(!lite()); paint(); if (!lite() && !lenis && !RM && !TOUCH && window.Lenis) toast('ปิดโหมดลื่นแล้ว: รีเฟรชหน้าเพื่อให้เอฟเฟกต์เต็มกลับมาครบ');
-    else toast(lite() ? 'โหมดลื่นเปิดแล้ว: ลดเอฟเฟกต์หนัก เครื่องไม่กระตุก' : 'ปิดโหมดลื่นแล้ว: เอฟเฟกต์เต็ม'); }; }
 /* sound on/off */
 { const b = $('#sndBtn'); b.classList.toggle('off', !soundOn()); b.setAttribute('aria-pressed', soundOn()); b.setAttribute('aria-label', soundOn() ? 'ปิดเสียงเว็บ' : 'เปิดเสียงเว็บ'); b.onclick = () => setSound(!soundOn()); }
 
@@ -310,7 +298,6 @@ async function leave(color, enter) {
   letters(); staffEgg();
   const skipIntro = () => { if (!intro.isConnected || leaving) return; leaving = true; intro.remove(); unlock(); cur?.enter?.(); };
   intro.querySelector('.intro__skip').onclick = skipIntro; intro.addEventListener('pointerdown', skipIntro); // tap anywhere skips
-  try { setCloudPacks(await fetchPacks()); } catch (e) { console.error(e); } // before initGL, so their photos load with the fonts
   try { await initGL(); } catch (e) { console.error(e); }
   window.__p = 80;
   footer(); drawCart(); buildMenu(); drawAcct();

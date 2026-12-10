@@ -57,7 +57,6 @@ export function mountPromos(app) {
       </div>
     </div>
   </section>
-  <a class="sp-ad" href="#1212"><span class="sp-ad__d disp">12.12</span><span class="sp-ad__t"><b>SPIN &amp; WIN ที่หน้าร้าน</b><small>ช้อปครบ ฿1,212 ต่อบิล หมุนวงล้อ ทุกช่องมีรางวัล</small></span><span class="sp-ad__go" aria-hidden="true">→</span></a>
   <section class="plist" id="plist" aria-labelledby="plistH">
     <div class="plist__head"><h2 class="disp" id="plistH">ALL DEALS</h2><p>โปรทั้งหมด ${shown().length} รายการ แยกตามแบรนด์ กดโค้ดเพื่อคัดลอก</p>
       <div class="plist__chips" role="group" aria-label="กรองตามแบรนด์"><button type="button" data-lb="" aria-pressed="true" style="--bc:#000">ทุกแบรนด์<b>${shown().length}</b></button>${BRANDS.map(b => `<button type="button" data-lb="${b.id}" aria-pressed="false" style="--bc:${b.color}"><i aria-hidden="true"></i>${b.name}<b>${promosOf(b.id).length}</b></button>`).join('')}</div></div>

@@ -9,16 +9,15 @@ export const PERMS = [
   ['stock', 'สต็อก', 'ดูสต็อกและวันหมดอายุ'], ['stock.edit', 'สต็อก', 'รับของเข้า ปรับยอด ตัดทิ้ง'],
   ['customers', 'ลูกค้า', 'ดูรายชื่อและยอดซื้อลูกค้า'],
   ['promos', 'โปรโมชั่น', 'ดูโค้ดและผลการใช้'], ['promos.edit', 'โปรโมชั่น', 'สร้าง แก้ไข เปิด/ปิดโค้ด'],
-  ['spin', 'วงล้อ 12.12', 'หมุนวงล้อให้ลูกค้า บันทึกแต้ม ดูประวัติ'], ['spin.edit', 'วงล้อ 12.12', 'แก้จำนวนของรางวัล ตั้งค่ากิจกรรม'],
   ['report', 'รายงาน', 'ดาวน์โหลดรายงาน Excel'],
   ['staff', 'ทีมงาน', 'จัดการพนักงานและดูประวัติการใช้งาน'],
 ];
 const ALLP = PERMS.map(p => p[0]);
 export const ROLES = {
   mgr: { th: 'ผู้จัดการ', d: 'ทำได้ทุกอย่าง รวมถึงเพิ่มพนักงานและดูประวัติ', p: ALLP },
-  front: { th: 'พนักงานหน้าร้าน', d: 'ดูแลออเดอร์ ตอบลูกค้า ดูสต็อกได้', p: ['dash', 'orders', 'orders.edit', 'products', 'stock', 'customers', 'promos', 'spin'] },
+  front: { th: 'พนักงานหน้าร้าน', d: 'ดูแลออเดอร์ ตอบลูกค้า ดูสต็อกได้', p: ['dash', 'orders', 'orders.edit', 'products', 'stock', 'customers', 'promos'] },
   store: { th: 'พนักงานคลัง', d: 'แพ็กของ ใส่เลขพัสดุ รับของเข้า ดูแลวันหมดอายุ', p: ['orders', 'orders.edit', 'products', 'stock', 'stock.edit'] },
-  mkt: { th: 'การตลาด', d: 'ดูยอดขาย จัดการโค้ดส่วนลด ดูแลหน้าสินค้า', p: ['dash', 'products', 'products.edit', 'customers', 'promos', 'promos.edit', 'spin', 'spin.edit', 'report'] },
+  mkt: { th: 'การตลาด', d: 'ดูยอดขาย จัดการโค้ดส่วนลด ดูแลหน้าสินค้า', p: ['dash', 'products', 'products.edit', 'customers', 'promos', 'promos.edit', 'report'] },
   acct: { th: 'บัญชี', d: 'ดูอย่างเดียว ดาวน์โหลดรายงานได้', p: ['dash', 'orders', 'products', 'stock', 'customers', 'promos', 'report'] },
 };
 export const roleTh = s => s.role === 'custom' ? 'กำหนดเอง' : ROLES[s.role]?.th || s.role;
@@ -40,7 +39,7 @@ export const managers = (m = staffAll()) => Object.keys(m).filter(u => m[u].on &
 
 /* ---------- activity log ---------- */
 const LK = 'aap-audit', MAX = 3000;
-export const ACTS = { auth: 'เข้า-ออกระบบ', order: 'ออเดอร์', product: 'สินค้า', stock: 'สต็อก', promo: 'โปรโมชั่น', staff: 'ทีมงาน', report: 'รายงาน', spin: 'วงล้อ 12.12' };
+export const ACTS = { auth: 'เข้า-ออกระบบ', order: 'ออเดอร์', product: 'สินค้า', stock: 'สต็อก', promo: 'โปรโมชั่น', staff: 'ทีมงาน', report: 'รายงาน' };
 export const audit = () => { try { return JSON.parse(localStorage.getItem(LK)) || []; } catch { return []; } };
 export function logAct(e) { const l = audit(); l.unshift({ at: Date.now(), ...e }); try { localStorage.setItem(LK, JSON.stringify(l.slice(0, MAX))); } catch {} }
 export const lastSeen = u => audit().find(e => e.u === u && e.t === 'auth' && e.ok)?.at || 0;
