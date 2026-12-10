@@ -2374,7 +2374,7 @@ body.spd-big{overflow:hidden}
 .spq__b{height:48px;border:2px solid #1C1733;border-radius:999px;background:#fff;color:#1C1733;font:700 15px/1 var(--th);cursor:pointer}
 .spq__ok+.spq__b:last-child{grid-column:1/-1}
 body.spd-big .spq{z-index:700}
-.spq.slip .spq__card{--c:#06C755}
+.spq--line .spq__card{--c:#06C755}
 .spq__steps{width:100%;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;font:700 13px/1.25 'Anuphan',sans-serif}
 .spq__steps li{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:14px;background:#F2F0F7;color:#555;text-align:left}
 .spq__steps i{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#C9C3D9;color:#fff;font-style:normal;font-size:12px}
@@ -2805,6 +2805,15 @@ body.menu-open.has-bar .hd{top:0}
 .spq__x:focus-visible{outline:3px solid #06C755;outline-offset:2px}
 .spq__card:has(.spq__x) .spq__k{min-height:44px;padding-right:54px;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;text-align:left}
 
+/* LINE QR popups fit the phone screen: the card never runs off the top, and the QR takes whatever height is left */
+.spq{display:flex;overflow:auto;overscroll-behavior:contain;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.spq__card{margin:auto;width:min(100%,420px);max-height:none;overflow:visible;gap:10px;padding:16px 16px 18px}
+.spq__qr{--rest:330px;width:clamp(190px,calc(100dvh - var(--rest)),340px);max-width:100%;padding:4px}
+.spq--line .spq__qr{--rest:360px}.spq--join .spq__qr{--rest:300px}
+.spq__h b{font-size:clamp(40px,8dvh,64px)}
+.spq__ok{height:54px}
+@media(max-height:700px){.spq__card{gap:7px;padding:12px 14px 14px}.spq__h{font-size:19px}.spq__h--s{font-size:20px}.spq__h small{font-size:13px}
+  .spq__say{padding:8px 12px;font-size:14px}.spq__steps li{padding:5px 8px}.spq__ok{height:50px}.spq__b{height:44px}}
 /* ---------- 12.12 desk: gift tier per prize + odds tab ---------- */
 .spd__stock li:has(.spd__tier){grid-template-columns:46px minmax(0,1fr) 150px 88px auto}
 .spd__tier{position:relative;display:block}

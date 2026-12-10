@@ -217,9 +217,9 @@ export function qrPop(o) {
    It is the public add-friend link, so it does not time out and is not counted.
    o: { mode: 'slip' | 'join', pts, bill, onClose } */
 export function slipPop(o = {}) {
-  document.querySelector('.spq.slip')?.remove();
+  document.querySelector('.spq--line')?.remove();
   const join = o.mode === 'join', el = document.createElement('div');
-  el.className = 'spq slip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spqS');
+  el.className = 'spq spq--line' + (join ? ' spq--join' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spqS');
   el.innerHTML = `<div class="spq__card">
       <button type="button" class="spq__x" data-close aria-label="ปิด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <p class="spq__k"><span>LINE OA · ALLABOUTPET ${escH(LINE_OA.id)}</span><span>${join ? 'สมาชิกใหม่' : 'ขั้นที่ 2/2'}</span></p>
