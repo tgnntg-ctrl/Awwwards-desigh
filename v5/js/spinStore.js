@@ -16,7 +16,7 @@ export async function rpc(fn, args = {}) {
   } catch { throw new Error('ต่อฐานข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    const e = new Error(body?.message || `ฐานข้อมูลตอบกลับผิดพลาด (${res.status})`);
+    const e = new Error(body?.code === 'PGRST202' ? `ฐานข้อมูลยังไม่มีคำสั่ง ${fn} ให้ผู้ดูแลรัน SQL อัปเดตล่าสุดใน Supabase ก่อน` : body?.message || `ฐานข้อมูลตอบกลับผิดพลาด (${res.status})`);
     if (body?.code === '28000') { e.auth = true; try { sessionStorage.removeItem(TK); } catch {} }
     throw e;
   }

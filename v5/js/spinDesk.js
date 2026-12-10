@@ -236,7 +236,8 @@ export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
     if (a === 'restoreOk') { save(pendingFile.d); log('spin', `นำเข้าข้อมูลจาก ${pendingFile.name}`); pendingFile = null; rot = 0; toast('นำเข้าข้อมูลแล้ว'); return refresh(); }
     try {
       if (a === 'saveStock') { const ch = []; root.querySelectorAll('[data-q]').forEach(i => { const x = B().items.find(y => y.id === i.dataset.q), v = Math.round(+i.value), t = root.querySelector(`[data-tier="${CSS.escape(i.dataset.q)}"]`)?.value;
-          if (!x) return; const c = { id: x.id }; if (Number.isFinite(v) && v >= 0 && v !== x.remaining) c.remaining = v; if (t && t !== x.tier) c.tier = t; if (Object.keys(c).length > 1) ch.push(c); });
+          if (!x) return; const nv = Number.isFinite(v) && v >= 0 ? v : x.remaining, nt = t && t !== x.tier ? t : null; /* always send remaining: an older server function would read a missing one as 0 */
+          if (nv !== x.remaining || nt) ch.push({ id: x.id, remaining: nv, ...(nt ? { tier: nt } : {}) }); });
         if (!ch.length) return toast('ไม่มีอะไรเปลี่ยน');
         await store.setStock(br, ch, who); log('spin', `ปรับจำนวนของรางวัล ${ch.length} รายการ (${B().name})`); toast(`บันทึก ${ch.length} รายการแล้ว`); return refresh(); }
       if (a === 'addItem') { const name = $('#spdNN').value.trim(), qty = Math.round(+$('#spdNQ').value), tier = $('#spdNT').value;
