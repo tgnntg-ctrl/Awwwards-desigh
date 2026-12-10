@@ -161,7 +161,10 @@ export function mountEvents(app) {
     /* site-style offset shadow block behind the frame */
     add(round ? new THREE.CircleGeometry(pw / 2 + .07, 64) : new THREE.PlaneGeometry(pw + .14, ph + .14), black, .06, PY - .06, .012);
     if (!labelT.has(i)) { const t = labelTex(e); labelT.set(i, t); keep(null, null, t); }
-    const lw = 1.12, lh = lw * 300 / 760; add(new THREE.PlaneGeometry(lw, lh), new THREE.MeshBasicMaterial({ map: labelT.get(i), transparent: true }), -pw / 2 + lw / 2 - (round ? .1 : .13), PY - ph / 2 - .3 - lh / 2, .02);
+    const lw = 1.12, lh = lw * 300 / 760, lx = -pw / 2 + lw / 2 - (round ? .1 : .13);
+    /* a flat card on a curved wall: lift it by the wall's bow at its far edge, or that edge sinks into the wall and the text is cut */
+    const far = Math.abs(lx) + lw / 2, lift = .03 + far * far / (2 * (outer ? R : RIN));
+    add(new THREE.PlaneGeometry(lw, lh), new THREE.MeshBasicMaterial({ map: labelT.get(i), transparent: true }), lx, PY - ph / 2 - .3 - lh / 2, lift);
     photo.userData = { i, ang, outer }; picks.push(photo); frames.push(g); scene.add(g);
   }
   const N = EV.length;
