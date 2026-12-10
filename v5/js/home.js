@@ -2,6 +2,7 @@ import { Pack, raycast, view, thumb, PHONE } from './gl.js';
 import { HERO, byId, baht, bitURL, SHIP_FREE, BRANDS, PRODUCTS } from './data.js';
 import { RM, TOUCH, clamp, lerp, easeIO, bezier, setFlav, addToCart, subtotal, onCart, scrollY_, scrollTo, esc } from './main.js';
 import { sfx } from './sfx.js';
+import { slotHTML, wireSlots } from './banners.js';
 import { Pour, Pile, Bowl, hexRGB, starburst, ringBadge, eyesSVG, smileySVG, icon, jiggle } from './fx.js';
 
 const SLOTS = [[0, 0, 430, 0, 0], [245, 24, 330, 4, 16], [452, 44, 312, 8, 26], [660, 80, 296, 12, 34], [860, 118, 280, 15, 40]];
@@ -58,6 +59,7 @@ export function mountHome(app, withIntro) {
         <nav class="hbr" aria-label="แบรนด์ในร้าน"><span class="hbr__k">${BRANDS.length} แบรนด์ในร้าน</span><div class="hbr__row">${BRANDS.map((b, i) => `<a class="hbt" href="#brand-${b.id}" style="--bc:${b.color};--i:${i}"><span class="hbt__n disp">${b.name}</span><span class="hbt__c">${PRODUCTS.filter(p => p.brand === b.id).length} สินค้า <span aria-hidden="true">→</span></span></a>`).join('')}</div></nav></div>
     </div>
   </section>
+  ${slotHTML('home', 'bnrs--home')}
   <div class="ribbon" aria-hidden="true"><svg viewBox="0 0 1440 240" preserveAspectRatio="none"><path id="rbP" d="M-260 120 C 120 40, 380 220, 760 190 S 1300 40, 1700 110" fill="none" stroke="#fff" stroke-width="110"/><text dy="22"><textPath id="rbT" href="#rbP">${'REAL FOOD FOR REAL PETS ✦ อบช้า เนื้อแท้ ✦ '.repeat(6)}</textPath></text></svg></div>
   <section class="bento" id="bento" aria-label="เลือกให้น้อง">
     <div class="sechead"><h2><span class="kin"><span>PICK FOR</span></span><span class="kin"><span>YOUR PET</span></span></h2>
@@ -91,6 +93,7 @@ export function mountHome(app, withIntro) {
     </div>
   </section>`;
   const $ = s => app.querySelector(s);
+  wireSlots(app, RM);
 
   /* ---------- state ---------- */
   let pos = withIntro && !RM ? -2.6 : 1, target = 1, tw = null, revealRun = null, autoOn = !RM, lastAct = withIntro && !RM ? Infinity : performance.now(), live = 1;
