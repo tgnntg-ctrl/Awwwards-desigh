@@ -2798,3 +2798,9 @@ body.menu-open.has-bar .hd{top:0}
 }
 
 .pdl__cost{display:block;font-size:11px;opacity:.65;font-weight:500;margin-top:2px}
+.spq__card{position:relative}
+.spq__x{position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;display:grid;place-items:center;padding:0;border:2px solid #1C1733;border-radius:50%;background:#fff;color:#1C1733;cursor:pointer;transition:background .15s,transform .2s var(--ease)}
+.spq__x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.spq__x:hover{background:#1C1733;color:#fff;transform:rotate(90deg)}
+.spq__x:focus-visible{outline:3px solid #06C755;outline-offset:2px}
+.spq__card:has(.spq__x) .spq__k{min-height:44px;padding-right:54px;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;text-align:left}
