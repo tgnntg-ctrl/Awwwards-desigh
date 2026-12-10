@@ -2785,3 +2785,5 @@ button.pager__n:focus-visible,.pager__arw:focus-visible,.pp button:focus-visible
 /* the full-screen menu needs the whole screen: the announcement strip slides away and the header goes back to the top */
 .menu-open .tbar{transform:translateY(-105%)}
 body.menu-open.has-bar .hd{top:0}
+/* banner board swipes sideways only: no up/down scrolling inside it, a vertical swipe scrolls the page */
+.bnrs__track{overflow-y:hidden;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
