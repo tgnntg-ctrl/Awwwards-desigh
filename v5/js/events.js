@@ -28,7 +28,7 @@ function wrap(c, text, maxW) { const out = []; let line = ''; for (const ch of [
 /* an event without a photo yet: a poster in the site's style */
 function posterTex(e) {
   const a = aspectOf(e.shape), W = 900, Hh = Math.round(W / a), cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const c = cv.getContext('2d');
-  c.fillStyle = e.color || '#FFC23D'; c.fillRect(0, 0, W, Hh);
+  c.fillStyle = e.color || '#F1CD7E'; c.fillRect(0, 0, W, Hh);
   c.strokeStyle = 'rgba(0,0,0,.09)'; c.lineWidth = 3; for (let x = 0; x < W; x += 60) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, Hh); c.stroke(); } for (let y = 0; y < Hh; y += 60) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
   c.fillStyle = '#000'; c.font = `400 ${Math.round(W * .2)}px Anton, Impact, sans-serif`; c.textBaseline = 'alphabetic';
   c.fillText('EVENT', W * .07, Hh * (e.shape === 'wide' ? .42 : .3));
@@ -42,7 +42,7 @@ function labelTex(e) {
   const W = 760, Hh = 300, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const c = cv.getContext('2d');
   c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 8; c.fillRect(4, 4, W - 20, Hh - 20); c.fillStyle = '#000'; c.fillRect(20, Hh - 16, W - 20, 12); c.fillRect(W - 16, 20, 12, Hh - 20);
   c.strokeRect(4, 4, W - 20, Hh - 20);
-  const d = thDate(e.date); c.fillStyle = e.color || '#FFC23D'; c.fillRect(30, 30, Math.max(150, c.measureText(d).width + 40), 56);
+  const d = thDate(e.date); c.fillStyle = e.color || '#F1CD7E'; c.fillRect(30, 30, Math.max(150, c.measureText(d).width + 40), 56);
   c.fillStyle = '#000'; c.font = '700 34px Kanit, sans-serif'; c.fillText(d || 'กิจกรรม', 46, 70);
   c.font = '800 54px Kanit, sans-serif'; wrap(c, e.title, W - 90).slice(0, 2).forEach((l, i) => c.fillText(l, 34, 150 + i * 60));
   c.font = '500 32px Kanit, sans-serif'; c.fillStyle = 'rgba(0,0,0,.65)'; c.fillText(e.place || '', 34, 258);
@@ -66,12 +66,12 @@ export function mountEvents(app) {
           <h1 class="evx__h disp"><span class="m"><span>OUR</span></span> <span class="m"><span>EVENTS</span></span></h1>
           <a class="evx__all m" href="#evList" id="evAll"><span>ดูทั้งหมด ${EV.length} กิจกรรม ↓</span></a></div>
         <p class="evx__pill" id="evPill" aria-hidden="true">กดเพื่อเปิดดู</p>
-        <button type="button" class="evx__wt" id="evWalkTip">กดลูกศรเพื่อเดินต่อ · หรือเลื่อนเมาส์</button>
+        <button type="button" class="evx__wt" id="evWalkTip">${matchMedia('(pointer: coarse)').matches ? 'แตะลูกศรเพื่อเดินต่อ · หรือปัดขึ้น' : 'กดลูกศรเพื่อเดินต่อ · หรือเลื่อนเมาส์'}</button>
         <p class="evx__tip" id="evTip" aria-hidden="true"><span>กดที่รูปเพื่อดูรายละเอียด</span><svg viewBox="0 0 40 40"><path d="M6 6c10 2 20 12 26 26M32 32l-1-10M32 32l-10-2"/></svg></p>
       </div></div></div>` : ''}
     <div class="evx__list" id="evList">
       <header class="evx__lh"><p class="evx__k">ALLABOUTPET · ON THE ROAD</p><h2 class="disp">ALL EVENTS</h2><p>เราไม่ได้มีแค่หน้าเว็บ นี่คือที่ที่เราเคยไปเจอน้องๆ และเจ้าของตัวจริง</p></header>
-      ${EV.length ? `<ol class="evx__cards">${EV.map((e, i) => `<li><button type="button" class="evc evc--${e.shape || 'portrait'}" data-ev="${i}" style="--c:${e.color || '#FFC23D'}">
+      ${EV.length ? `<ol class="evx__cards">${EV.map((e, i) => `<li><button type="button" class="evc evc--${e.shape || 'portrait'}" data-ev="${i}" style="--c:${e.color || '#F1CD7E'}">
         <span class="evc__ph">${e.photo ? `<img src="${esc(e.photo)}" alt="" loading="lazy">` : `<span class="evc__po disp">EVENT</span>`}${e.sample ? '<i class="evc__s">ตัวอย่าง</i>' : ''}</span>
         <span class="evc__t"><small>${esc(thDate(e.date) || 'กิจกรรม')}</small><b>${esc(e.title)}</b><span>${esc(e.place || '')}</span></span></button></li>`).join('')}</ol>`
         : '<p class="evx__none">ยังไม่มีกิจกรรม เร็วๆ นี้เจอกัน</p>'}
@@ -86,7 +86,7 @@ export function mountEvents(app) {
     sheetClose?.(); const e = EV[i]; if (!e) return; sfx('open');
     const el = document.createElement('div'); el.className = 'evs'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'evsT');
     const pics = [e.photo, ...(e.more || [])].filter(Boolean);
-    el.innerHTML = `<div class="evs__card" style="--c:${e.color || '#FFC23D'}">
+    el.innerHTML = `<div class="evs__card" style="--c:${e.color || '#F1CD7E'}">
       <button type="button" class="evs__x" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="evs__ph evs__ph--${e.shape || 'portrait'}">${pics.length ? `<img id="evsImg" src="${esc(pics[0])}" alt="${esc(e.title)}">` : `<span class="evc__po disp">EVENT</span>`}</div>
       ${pics.length > 1 ? `<div class="evs__more" role="group" aria-label="รูปทั้งหมด">${pics.map((u, k) => `<button type="button" data-pic="${k}" aria-pressed="${!k}" aria-label="รูปที่ ${k + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
@@ -147,7 +147,7 @@ export function mountEvents(app) {
     const add = (geo, mat, x, y, z) => { const m = mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
     add(new THREE.PlaneGeometry(pw * 2.1, ph * 1.75), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false }), 0, PY + .05, .005);
     add(new THREE.PlaneGeometry(pw * 1.3, ph * 1.2), new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }), .07, PY - .08, .01);
-    const col = new THREE.Color(e.color || '#FFC23D'), black = new THREE.MeshBasicMaterial({ color: 0x111111 }), mat = new THREE.MeshBasicMaterial({ color: col });
+    const col = new THREE.Color(e.color || '#F1CD7E'), black = new THREE.MeshBasicMaterial({ color: 0x111111 }), mat = new THREE.MeshBasicMaterial({ color: col });
     let photo;
     if (round) {
       const fr = add(new THREE.CylinderGeometry(pw / 2 + .07, pw / 2 + .07, .06, 96), black, 0, PY, .045); fr.rotation.x = Math.PI / 2;

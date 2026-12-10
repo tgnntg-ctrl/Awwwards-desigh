@@ -10,12 +10,12 @@ import { upload } from './packStore.js';
 export const EV_MAX = 40, EV_MORE = 8;
 export const SHAPES = [['portrait', 'แนวตั้ง', 3 / 4], ['square', 'สี่เหลี่ยม', 1], ['round', 'วงกลม', 1], ['wide', 'แนวนอน', 16 / 9]];
 export const aspectOf = s => (SHAPES.find(x => x[0] === s) || SHAPES[0])[2];
-export const EV_COLORS = ['#FFC23D', '#FF7E6B', '#FF9EC7', '#8FD16F', '#5DB7F2', '#B89BF5'];
+export const EV_COLORS = ['#F1CD7E', '#DF9A90', '#E9B4CA', '#ABDC93', '#90C0DF', '#BDAAE6'];
 
 /* samples until the shop adds its own: no photos, clearly marked, so nothing here pretends to be a real record */
 export const EV_SAMPLE = [
-  ['ตัวอย่าง: วันเปิดสาขา', 'portrait', '#FFC23D'], ['ตัวอย่าง: ชิมอาหารอบช้า', 'wide', '#FF7E6B'], ['ตัวอย่าง: ออกบูธงานสัตว์เลี้ยง', 'square', '#5DB7F2'],
-  ['ตัวอย่าง: วันรับเลี้ยงน้องหมาแมว', 'round', '#8FD16F'], ['ตัวอย่าง: เวิร์กช็อปอ่านฉลาก', 'portrait', '#B89BF5'], ['ตัวอย่าง: 12.12 หมุนวงล้อ', 'wide', '#FF9EC7'],
+  ['ตัวอย่าง: วันเปิดสาขา', 'portrait', '#F1CD7E'], ['ตัวอย่าง: ชิมอาหารอบช้า', 'wide', '#DF9A90'], ['ตัวอย่าง: ออกบูธงานสัตว์เลี้ยง', 'square', '#90C0DF'],
+  ['ตัวอย่าง: วันรับเลี้ยงน้องหมาแมว', 'round', '#ABDC93'], ['ตัวอย่าง: เวิร์กช็อปอ่านฉลาก', 'portrait', '#BDAAE6'], ['ตัวอย่าง: 12.12 หมุนวงล้อ', 'wide', '#E9B4CA'],
 ].map(([title, shape, color], i) => ({ id: 'sample-' + (i + 1), title, place: 'สถานที่จัดงาน', date: '', shape, color, photo: '', more: [], sample: true,
   text: 'นี่คือกิจกรรมตัวอย่าง ใส่รูปจริง ชื่องาน สถานที่ และเรื่องราวของงานได้ที่หลังร้าน → กิจกรรม' }));
 

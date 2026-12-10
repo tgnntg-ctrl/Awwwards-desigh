@@ -24,7 +24,7 @@ export function mountEventAdmin(M, o) {
   let d = clone(savedEvents() || []), init = JSON.stringify(d), sel = d.length ? 0 : -1, saving = false;
   const dirty = () => JSON.stringify(d) !== init, cur = () => d[sel];
 
-  const thumbOf = e => `<span class="eva__th eva__th--${e.shape}" style="--c:${e.color || '#FFC23D'}">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : '<b class="disp">EV</b>'}</span>`;
+  const thumbOf = e => `<span class="eva__th eva__th--${e.shape}" style="--c:${e.color || '#F1CD7E'}">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : '<b class="disp">EV</b>'}</span>`;
   function editor() {
     const e = cur(); if (!e) return `<div class="eva__empty"><p>ยังไม่มีกิจกรรม</p>${ed() ? '<button type="button" class="abtn y" data-new>+ เพิ่มกิจกรรมแรก</button>' : ''}</div>`;
     const dis = ed() ? '' : 'disabled';
@@ -37,7 +37,7 @@ export function mountEventAdmin(M, o) {
       <div class="hed__f"><span>รูปหลัก <small>(รูปที่แขวนบนผนัง · ระบบเลือกทรงกรอบจากรูปให้ เปลี่ยนเองได้)</small></span>
         <div class="hed__up">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : ''}${ed() ? `<label class="abtn sm"><input type="file" accept="image/*" data-main hidden>${e.photo ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}</label>${e.photo ? '<button type="button" class="abtn sm" data-mainx>เอารูปออก</button>' : ''}` : ''}</div></div>
       <div class="hed__f"><span>ทรงกรอบ</span><div class="spd__seg" role="group" aria-label="ทรงกรอบ">${SHAPES.map(([k, l]) => `<button type="button" data-shape="${k}" aria-pressed="${e.shape === k}" ${dis}><i class="eva__sh eva__sh--${k}" aria-hidden="true"></i>${l}</button>`).join('')}</div></div>
-      <div class="hed__f"><span>สีกรอบ</span><div class="hed__sw">${EV_COLORS.map(c => `<button type="button" data-col="${c}" style="--c:${c}" aria-pressed="${(e.color || '').toLowerCase() === c.toLowerCase()}" aria-label="สี ${c}" ${dis}></button>`).join('')}<input type="color" data-colin value="${esc(e.color || '#FFC23D')}" aria-label="เลือกสีเอง" ${dis}></div></div>
+      <div class="hed__f"><span>สีกรอบ</span><div class="hed__sw">${EV_COLORS.map(c => `<button type="button" data-col="${c}" style="--c:${c}" aria-pressed="${(e.color || '').toLowerCase() === c.toLowerCase()}" aria-label="สี ${c}" ${dis}></button>`).join('')}<input type="color" data-colin value="${esc(e.color || '#F1CD7E')}" aria-label="เลือกสีเอง" ${dis}></div></div>
       <div class="hed__f"><span>รูปเพิ่มเติม <small>(${(e.more || []).length}/${EV_MORE} · เห็นเมื่อลูกค้าเปิดดูกิจกรรม)</small></span>
         <div class="eva__more">${(e.more || []).map((u, k) => `<span><img src="${esc(u)}" alt="">${ed() ? `<button type="button" data-morex="${k}" aria-label="ลบรูปที่ ${k + 1}">✕</button>` : ''}</span>`).join('')}
           ${ed() && (e.more || []).length < EV_MORE ? `<label class="eva__add"><input type="file" accept="image/*" multiple data-more hidden>+ เพิ่มรูป</label>` : ''}</div></div>
