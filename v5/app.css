@@ -2189,6 +2189,10 @@ svg.sw{display:block;width:100%;height:auto;overflow:visible}
 .spd__seg button[disabled],.spd__mode button[disabled]{opacity:.5}
 .spd__x,.spd__bigt{display:none}
 .spd__w{width:min(100%,500px);filter:drop-shadow(0 24px 30px rgba(46,30,110,.35))}
+/* the 12.12 wheel can be tapped to spin */
+.spd__w,#sppW{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .25s var(--ease)}
+@media(hover:hover){.spd__w:hover,#sppW:hover{transform:scale(1.015) rotate(-1deg)}}
+.spd__w:active,#sppW:active{transform:scale(.985)}
 .spd__res{min-height:2.8em;text-align:center;font:600 16px/1.4 'Anuphan',sans-serif;max-width:30em}
 .spd__res b{display:inline-block;background:#000;color:#F1CD7E;padding:1px 10px;font:800 19px/1.35 var(--th)}
 .spd__go{justify-self:stretch;width:100%;max-width:480px;justify-self:center;height:64px;border:var(--line);background:#000;color:#fff;font:800 22px/1 var(--th);box-shadow:5px 5px 0 #fff,5px 5px 0 2px #000;transition:transform .15s var(--ease),box-shadow .15s var(--ease)}
@@ -2942,10 +2946,6 @@ body.menu-open.has-bar .hd{top:0}
 @media(max-width:1000px){.hed{grid-template-columns:minmax(0,1fr)}.hed__stage{position:static}}
 @media(max-width:600px){.hed__g3{grid-template-columns:1fr 1fr}.hed__g3 label:last-child{grid-column:1/-1}.hed__i{grid-template-columns:minmax(0,1fr)}.hed__a{justify-content:flex-end}.hed__save{bottom:calc(76px + env(safe-area-inset-bottom))}}
 
-/* the 12.12 wheel can be tapped to spin */
-.spd__w,#sppW{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .25s var(--ease)}
-@media(hover:hover){.spd__w:hover,#sppW:hover{transform:scale(1.015) rotate(-1deg)}}
-.spd__w:active,#sppW:active{transform:scale(.985)}
 /* ---------- product grid: black tiles with thin white lines, so a wall of products reads calm instead of a rainbow ----------
    The product's own colour stays only as a soft glow behind the pack and a thin line under the photo. */
 .pgrid{background:#0B0B0C;border-left:2px solid #fff;border-top:2px solid #fff}
