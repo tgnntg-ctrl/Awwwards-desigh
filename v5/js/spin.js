@@ -163,6 +163,7 @@ export function qrPop(o) {
   const T = TIERS['p' + Math.min(3, o.pts)] || TIERS.p1; let timer = 0, left = 60, cur = o;
   const draw = () => {
     el.innerHTML = `<div class="spq__card" style="--c:${T.c}">
+      <button type="button" class="spq__x" data-close aria-label="ปิด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <p class="spq__k"><span>LINE OA · ALLABOUTPET</span><span>${escH(cur.bill)}</span></p>
       <h2 id="spqH" class="spq__h"><b class="disp">+${cur.pts}</b> แต้ม <small>สแกนด้วยกล้องหรือแอป LINE</small></h2>
       <div class="spq__qr${left <= 0 ? ' off' : ''}">${left > 0 ? qrSVG(cur.url) : '<p>ซ่อน QR แล้ว<br><small>กดแสดงอีกครั้งถ้าลูกค้ายังไม่ได้สแกน</small></p>'}</div>
@@ -170,7 +171,7 @@ export function qrPop(o) {
       <div class="spq__act"><button type="button" class="spq__ok" data-ok>ลูกค้าสแกนรับแต้มแล้ว</button>${left > 0 ? '' : '<button type="button" class="spq__b" data-again>แสดงอีกครั้ง</button>'}<button type="button" class="spq__b" data-x>ปิด</button></div>
     </div>`;
     el.querySelector('[data-ok]').onclick = async e => { e.target.disabled = true; try { await o.onDone(); close(); } catch (err) { e.target.disabled = false; o.onError?.(err); } };
-    el.querySelector('[data-x]').onclick = close;
+    el.querySelector('[data-x]').onclick = el.querySelector('[data-close]').onclick = close;
     const ag = el.querySelector('[data-again]'); if (ag) ag.onclick = async () => { ag.disabled = true; try { const r = await o.onAgain(); cur = { ...cur, ...r }; left = 60; tick(); draw(); } catch (err) { ag.disabled = false; o.onError?.(err); } };
   };
   const tick = () => { clearInterval(timer); timer = setInterval(() => { left--; const t = el.querySelector('.spq__t b'); if (t) t.textContent = left; if (left <= 0) { clearInterval(timer); draw(); } }, 1000); };
@@ -188,6 +189,7 @@ export function slipPop(o = {}) {
   const join = o.mode === 'join', el = document.createElement('div');
   el.className = 'spq slip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spqS');
   el.innerHTML = `<div class="spq__card">
+      <button type="button" class="spq__x" data-close aria-label="ปิด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <p class="spq__k"><span>LINE OA · ALLABOUTPET ${escH(LINE_OA.id)}</span><span>${join ? 'สมาชิกใหม่' : 'ขั้นที่ 2/2'}</span></p>
       ${join ? '' : `<ol class="spq__steps" aria-label="ขั้นตอน"><li class="ok"><i>✓</i>สแกนรับ +${escH(o.pts || '')} แต้มแล้ว</li><li class="on"><i>2</i>ส่งสลิปรับแต้มเพิ่ม</li></ol>`}
       <h2 id="spqS" class="spq__h spq__h--s">${join ? 'สแกนแอดไลน์ <small>เป็นสมาชิกแล้วสะสมแต้มได้ทันที</small>' : 'ส่งสลิปรับแต้มเพิ่ม <small>สแกนเพื่อเปิดแชท LINE OA</small>'}</h2>
@@ -197,7 +199,7 @@ export function slipPop(o = {}) {
     </div>`;
   const key = e => { if (e.key === 'Escape') close(); };
   function close() { el.remove(); removeEventListener('keydown', key); o.onClose?.(); }
-  el.querySelector('[data-x]').onclick = close;
+  el.querySelector('[data-x]').onclick = el.querySelector('[data-close]').onclick = close;
   el.addEventListener('click', e => { if (e.target === el) close(); });
   addEventListener('keydown', key); document.body.append(el); el.querySelector('[data-x]').focus();
   return close;
