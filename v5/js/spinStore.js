@@ -2,6 +2,7 @@
    cloud: Supabase RPCs from supabase/migrations/…_spin1212.sql (random pick, one spin per phone, stock and QR on the server)
    local: this browser's localStorage, same rules, same record shape. Picked by spinConfig.js (empty key = local). ---------- */
 import { SUPABASE, LOCAL_QR } from './spinConfig.js';
+import { kget, kset, kdel, remembered } from './keep.js';
 import { TIERS, load, save, slots, inStock, draw, usedBill, webCode } from './spin.js';
 
 export const cloud = !!(SUPABASE.url && SUPABASE.key);
@@ -17,12 +18,12 @@ export async function rpc(fn, args = {}) {
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const e = new Error(body?.code === 'PGRST202' ? `ฐานข้อมูลยังไม่มีคำสั่ง ${fn} ให้ผู้ดูแลรัน SQL อัปเดตล่าสุดใน Supabase ก่อน` : body?.message || `ฐานข้อมูลตอบกลับผิดพลาด (${res.status})`);
-    if (body?.code === '28000') { e.auth = true; try { sessionStorage.removeItem(TK); } catch {} }
+    if (body?.code === '28000') { e.auth = true; kdel(TK); }
     throw e;
   }
   return body;
 }
-export const token = () => { try { return JSON.parse(sessionStorage.getItem(TK) || 'null'); } catch { return null; } };
+export const token = () => { try { return JSON.parse(kget(TK) || 'null'); } catch { return null; } };
 const tk = () => { const t = token(); if (!t) { const e = new Error('ใส่ PIN พนักงานก่อน'); e.auth = true; throw e; } return t.token; };
 
 /* ---------- local helpers ---------- */
@@ -79,12 +80,16 @@ export const store = {
   /* ---------- staff ---------- */
   session: () => cloud ? token() : { name: null, role: 'manager', branch: null },
   async login(pin) {
-    const r = await rpc('spin_staff_login', { p_pin: String(pin || '') });
+    const p_pin = String(pin || '');
+    // remembered device → 30-day server session (spin_staff_remember); falls back to the 14-hour login until that SQL is run
+    let r = null;
+    if (remembered()) r = await rpc('spin_staff_remember', { p_pin }).catch(e => { if (/spin_staff_remember/.test(e.message)) return null; throw e; });
+    if (!r) r = await rpc('spin_staff_login', { p_pin });
     if (r?.error) throw new Error(r.error);
-    try { sessionStorage.setItem(TK, JSON.stringify(r)); } catch {}
+    kset(TK, JSON.stringify(r));
     return r;
   },
-  async logout() { const t = token(); try { sessionStorage.removeItem(TK); } catch {} if (cloud && t) await rpc('spin_staff_logout', { p_token: t.token }).catch(() => {}); },
+  async logout() { const t = token(); kdel(TK); if (cloud && t) await rpc('spin_staff_logout', { p_token: t.token }).catch(() => {}); },
 
   /* everything the desk shows: board (hidden items too) + records + customers */
   async desk() {

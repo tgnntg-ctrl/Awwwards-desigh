@@ -19,12 +19,14 @@ import { mountSpinDesk } from './spinDesk.js';
 import { mountBanners } from './bannerAdmin.js';
 import { mountHeroAdmin } from './heroAdmin.js';
 import { mountEventAdmin } from './eventAdmin.js';
+import { kget, kset, kdel, remembered, setRemember } from './keep.js';
+import { store as spinStore } from './spinStore.js';
 let spinOff = null;
 
 /* ---------- staff session ---------- */
 const AK = 'aap-admin';
 const who = () => session()?.name || 'พนักงาน';
-const session = () => { try { const s = JSON.parse(sessionStorage.getItem(AK)); return s && s.exp > Date.now() ? s : null; } catch { return null; } };
+const session = () => { try { const s = JSON.parse(kget(AK)); return s && s.exp > Date.now() ? s : null; } catch { return null; } };
 /* the signed-in person, read fresh from the staff list so a changed role or a switched-off account applies at once */
 const me = () => { const s = session(); if (!s) return null; const r = staffAll()[s.u]; return r && r.on ? { u: s.u, ...r } : null; };
 const can = k => permsOf(me()).includes(k === 'banners' || k === 'hero' || k === 'events' ? 'promos' : k === 'banners.edit' || k === 'hero.edit' || k === 'events.edit' ? 'promos.edit' : k);
@@ -80,6 +82,7 @@ export function mountAdmin(app, tab = 'dash') {
         <label for="adgU">ชื่อผู้ใช้พนักงาน</label><input id="adgU" name="u" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="เช่น admin">
         <label for="adgP0">รหัส PIN 6 หลัก</label>
         <div class="adg__pin" id="adgPin" role="group" aria-label="รหัส PIN 6 หลัก">${Array.from({ length: 6 }, (_, i) => `<input id="adgP${i}" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="${i ? 'off' : 'one-time-code'}" aria-label="หลักที่ ${i + 1}">`).join('')}</div>
+        <label class="adg__keep"><input type="checkbox" id="adgK"${remembered() ? ' checked' : ''}> <span>จำเครื่องนี้ไว้ 30 วัน <small>ไม่ต้องใส่ PIN ใหม่ทุกครั้ง · เครื่องที่ใช้ร่วมกับคนอื่นไม่ควรติ๊ก</small></span></label>
         <p class="adg__err" id="adgE" role="alert"></p>
         <button class="adg__go" id="adgGo" type="submit">เข้าหลังร้าน <span aria-hidden="true">→</span></button>
         <a class="adg__back" href="#home">← กลับหน้าร้าน</a>
@@ -109,14 +112,15 @@ export function mountAdmin(app, tab = 'dash') {
       }
       if (!s.on) { err.textContent = 'บัญชีนี้ถูกปิดใช้งาน ติดต่อผู้จัดการร้าน'; logAct({ u: name, name: s.name, t: 'auth', msg: 'พยายามเข้าสู่ระบบด้วยบัญชีที่ปิดอยู่', bad: true }); pins.forEach(p => p.value = ''); return; }
       sessionStorage.setItem('aap-admin-fail', 0);
-      sessionStorage.setItem(AK, JSON.stringify({ u: name, name: s.name, role: roleTh(s), exp: Date.now() + 8 * 36e5 }));
+      setRemember(app.querySelector('#adgK').checked);
+      kset(AK, JSON.stringify({ u: name, name: s.name, role: roleTh(s), exp: Date.now() + (remembered() ? 30 * 864e5 : 8 * 36e5) }));
       logAct({ u: name, name: s.name, t: 'auth', msg: 'เข้าสู่ระบบ', ok: true });
       shell();
     };
   }
 
   function shell() {
-    const s = me(); if (!s) { sessionStorage.removeItem(AK); return gate(); }
+    const s = me(); if (!s) { kdel(AK); return gate(); }
     app.innerHTML = `<section class="adm" id="adm">
       <header class="adm__top"><a class="adm__logo" href="#admin"><img src="img/mark.svg" alt="" width="34" height="34"><span class="disp">ALLABOUTPET</span><b class="disp">STAFF</b></a>
         <span class="adm__who"><i aria-hidden="true">${esc(s.name.slice(0, 1))}</i><span>${esc(s.name)}<small>${esc(roleTh(s))}</small></span></span>
@@ -125,7 +129,7 @@ export function mountAdmin(app, tab = 'dash') {
       <div class="adm__main" id="admMain" tabindex="-1"></div>
       <div class="adm__tip" id="admTip" role="tooltip" hidden></div>
     </section>`;
-    app.querySelector('#admOut').onclick = () => { log('auth', 'ออกจากระบบ'); sessionStorage.removeItem(AK); toast('ออกจากหลังร้านแล้ว'); gate(); };
+    app.querySelector('#admOut').onclick = () => { log('auth', 'ออกจากระบบ'); kdel(AK); spinStore.logout(); toast('ออกจากหลังร้านแล้ว'); gate(); };
     ro = new ResizeObserver(() => { clearTimeout(ro._t); ro._t = setTimeout(() => app.querySelectorAll('[data-chart]').forEach(drawChart), 120); });
     ro.observe(app.querySelector('#admMain'));
     view();
@@ -133,7 +137,7 @@ export function mountAdmin(app, tab = 'dash') {
   const M = () => app.querySelector('#admMain');
   function view() {
     if (!session()) return gate();
-    if (!me()) { sessionStorage.removeItem(AK); toast('บัญชีนี้ถูกปิดใช้งาน เข้าสู่ระบบใหม่อีกครั้ง'); return gate(); }
+    if (!me()) { kdel(AK); toast('บัญชีนี้ถูกปิดใช้งาน เข้าสู่ระบบใหม่อีกครั้ง'); return gate(); }
     closeDrawer(true); closeEditor(true); closeSheet(true);
     /* a tab you have no right to open sends you to the first one you can */
     if (!can(st.tab)) { const f = TABS.find(([k]) => can(k)), name = TABS.find(([k]) => k === st.tab)?.[1]; if (name) toast(`คุณไม่มีสิทธิ์เปิดหน้า "${name}"`); st.tab = f[0]; history.replaceState(null, '', '#admin' + (f[0] === 'dash' ? '' : '-' + f[0])); }
@@ -901,7 +905,7 @@ export function mountAdmin(app, tab = 'dash') {
       const ch = []; if (!isNew) { if (x0.name !== rec.name) ch.push(`ชื่อเป็น "${rec.name}"`); if (JSON.stringify(permsOf(x0).sort()) !== JSON.stringify(permsOf(rec).sort())) ch.push(`สิทธิ์เป็น ${roleTh(rec)}`); if (x0.on !== rec.on) ch.push(rec.on ? 'เปิดใช้งาน' : 'ปิดใช้งาน'); if (setPin) ch.push('ตั้ง PIN ใหม่'); }
       closeSheet(true);
       did('staff', isNew ? `เพิ่มพนักงาน ${rec.name} (@${d.u}) ตำแหน่ง ${roleTh(rec)}` : ch.length ? `แก้ไข ${rec.name} (@${d.u}): ${ch.join(', ')}` : `บันทึก ${rec.name} (@${d.u}) ไม่มีอะไรเปลี่ยน`, d.u);
-      if (self) { const s = session(); sessionStorage.setItem(AK, JSON.stringify({ ...s, name: rec.name, role: roleTh(rec) })); shell(); return; }
+      if (self) { const s = session(); kset(AK, JSON.stringify({ ...s, name: rec.name, role: roleTh(rec) })); shell(); return; }
       staffV(); requestAnimationFrame(() => M().querySelector(`[data-u="${d.u}"]`)?.classList.add('flash'));
     }
     el.addEventListener('click', e => {
