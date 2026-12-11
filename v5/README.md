@@ -60,7 +60,7 @@ Products, prices and labels are sample data (`js/data.js`). The pouch geometry a
 
 ## Back office (`#admin`, `#admin-<tab>`)
 - **Entry:** tap the paw in the header logo 5 times quickly (taps < 0.9 s apart). A "STAFF ONLY" warp plays, then the staff login.
-- **Test login:** username `admin`, PIN `246810`. The PIN is checked as a SHA-256 hash; 5 wrong tries lock for 30 s; the session lasts 8 h (sessionStorage `aap-admin`).
+- **Test login:** username `admin`, PIN `246810`. The PIN is checked as a SHA-256 hash; 5 wrong tries lock for 30 s; the session lasts 8 h (sessionStorage `aap-admin`), or 30 days in localStorage when "จำเครื่องนี้" is ticked (`js/keep.js`; the staff PIN session `aap-spin-token` follows the same choice). Logging out clears both.
 - **Front-end only:** there is no server, so this gate only hides the screens. It is not real security: anyone with the code can read the data in their own browser. A real shop needs server-side auth.
 - Tabs: Dashboard, Orders, Products, Stock, Customers, Promotions, Excel report, Team. Each tab shows only if the signed-in person has the right.
 - **Date filter** (`js/cal.js`): วันนี้ / 7 วัน / 30 วัน / เดือนนี้ in one row, plus "กำหนดเอง", which opens a calendar (2 months on desktop, a bottom sheet on phones, more presets, keyboard arrows). The line under it states the exact days and the period compared against.

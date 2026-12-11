@@ -104,3 +104,9 @@ Managers set this up in หลังบ้าน → **หน้าแรก**.
   - Writes go through `hero_set(token, cfg)` with a manager PIN. It rebuilds the settings from known fields only.
   - Pictures go to bucket `pack-photos` under `hero-bg/` and `hero-mascot/`, uploaded with `pack_ticket`. Picture links from anywhere else are refused.
 - Until the SQL is run, the page saves to the current browser only, and the admin page says so.
+
+## Remember this device (`20261215000000_remember_device.sql`)
+
+`spin_staff_remember(pin)` is the same PIN login as `spin_staff_login`, but the session lasts 30 days instead of 14 hours.
+The site uses it when "จำเครื่องนี้" is ticked on the back-office login, and falls back to the 14-hour login until this SQL is run.
+Only the session token is kept in the browser, never the PIN. "ออกจากระบบ" ends the session on the server at once.
